@@ -520,13 +520,13 @@ def main():
             watchlist_payload.append(f"###{header}")
             watchlist_payload.append(f"NSE:{item['clean_symbol']}")
             cat_lines.append(
-                f"{idx:02d}. 🟢 {item['clean_symbol']} • Q {item['qty']} • SL {item['sl_pts']} • SL ₹{item['sl_price']} • ₹{item['price']}"
+                f"{idx:02d}. {item.get('stars', 3)}⭐️ 🟢 {item['clean_symbol']} • Q {item['qty']} • SL {item['sl_pts']} • SL ₹{item['sl_price']} • ₹{item['price']} • {item['candle']}"
             )
         telegram_sections.append("\n".join(cat_lines))
 
     output_data = {
         "lastUpdated": datetime.now().strftime("%d.%m.%y %I:%M %p IST"),
-        "scanName": "5SwingGH v2 (PineScript Mega VCP)",
+        "scanName": "2Swing (PineScript Mega VCP)",
         "count": len(qualified),
         "symbols": [
             {
@@ -557,7 +557,7 @@ def main():
 
     # 2. Send Telegram Notification
     tg_msg = (
-        f"<b>5SWING • GH MEGA VCP - DAILY</b>\n\n" +
+        f"<b>🚀 2SWING • NATIVE VCP BREAKOUT ENGINE</b>\n\n" +
         ("\n\n".join(telegram_sections) if telegram_sections else "No qualified VCP candidates today.")
     ).strip()
     send_telegram_alert(tg_msg, title=None)
