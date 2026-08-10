@@ -1,0 +1,49 @@
+# 2Swing — Unified Swing Engine
+
+**Merged from:**
+- `chartink-tv-sync` — Chartink Atlas `VCP - JohnXWick` (https://chartink.com/dashboard/447848) → TV `2Swing`
+- `5SwingGH` — 19-Filter + Mega VCP Indicator → TV `2Swing`
+
+**Single workflow `2Swing — Unified Swing Engine` pushes merged picks to TV watchlist `2Swing` (mirror). Nothing else interferes.**
+
+## How it works
+
+```
+Chartink Atlas VCP (dashboard widget, 1:1 CSV export) 
+  → chartink_to_tradingview.py (TVWLFORMAT 🟢 BUY Q: 219 || SL: 22 || SL ₹: 1852 || ₹1875, RISK_APPETITE 5000)
+   +
+5SwingGH Mega VCP (19-Filter, yfinance + tvDatafeed, EMA stack, 5K risk)
+  → swing_engine.py (same TV 2Swing, same format)
+
+Both write to TV watchlist "2Swing" — last push wins, but unified main.py ensures deduped merge.
+Repo `latest_results.json` is committed as mirror of TV `2Swing`.
+```
+
+## Watchlist `2Swing` — Mirror Rule
+
+- **Name exactly `2Swing`** (like `1Pre` repo ↔ `1Pre` WL) — no other WL touches `2Swing`.
+- **Format:** `🟢 BUY Q: 219 || SL: 22 || SL ₹: 1852 || ₹1875` + `NSE:SYMBOL`
+- **Accounts:** Up to 10 via `TV_SESSIONID` / `TV_SESSIONID_SIGN` (or `ACCOUNTS_JSON` for Chartink)
+
+## Workflow
+
+- `on: schedule 0 13 * * 1-5` → 18:30 IST daily + `workflow_dispatch` manual
+- Secrets needed (in `2Swing` repo → Settings → Secrets):
+  ```
+  TV_SESSIONID, TV_SESSIONID_SIGN ... TV_SESSIONID_10
+  TELEGRAM_BOT_TOKEN, TELEGRAM_CHAT_ID (optional)
+  ACCOUNTS_JSON (optional, for Chartink Atlas widget: {"chartink": {"dashboard_id":..., "widget_name":"VCP - JohnXWick"}})
+  GH_TOKEN (for private tvdatafeed)
+  ```
+
+## Local Test
+
+```bash
+pip install -r requirements.txt
+export TV_SESSIONID=...
+python chartink_to_tradingview.py  # Chartink only
+python swing_engine.py              # 5Swing only
+python main.py                      # Unified → TV 2Swing
+```
+
+> This repo is the successor to the 2 archived sources. They will be archived after verification.

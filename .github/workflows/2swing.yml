@@ -1,0 +1,97 @@
+name: 2Swing — Unified Swing Engine
+
+on:
+  workflow_dispatch:
+  schedule:
+    # Daily 18:30 IST = 13:00 UTC (after market close, Chartink Atlas updated)
+    - cron: '0 13 * * 1-5'
+
+permissions:
+  contents: write
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout 2Swing
+        uses: actions/checkout@v5
+
+      - name: Setup Python 3.11
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+
+      - name: Install dependencies
+        env:
+          GH_TOKEN: ${{ secrets.GH_TOKEN || secrets.GITHUB_TOKEN }}
+        run: |
+          python -m pip install --upgrade pip
+          if grep -q "tvdatafeed" requirements.txt; then
+            sed -i "s|https://github.com/rongardF/tvdatafeed.git|https://${GH_TOKEN}@github.com/rongardF/tvdatafeed.git|g" requirements.txt || true
+          fi
+          pip install -r requirements.txt
+
+      - name: Recreate accounts.json from secret (for Chartink)
+        if: env.ACCOUNTS_JSON != ''
+        env:
+          ACCOUNTS_JSON: ${{ secrets.ACCOUNTS_JSON }}
+        run: |
+          if [ -n "$ACCOUNTS_JSON" ]; then
+            echo "$ACCOUNTS_JSON" > accounts.json
+            echo "Created accounts.json from secret"
+            cat accounts.json | head -c 500
+          else
+            echo "No ACCOUNTS_JSON, using TV_SESSIONID secrets"
+          fi
+
+      - name: Run 2Swing Unified (Chartink + 5Swing → TV 2Swing)
+        env:
+          TV_WATCHLIST_NAME: "2Swing"
+          TV_SESSIONID: ${{ secrets.TV_SESSIONID }}
+          TV_SESSIONID_SIGN: ${{ secrets.TV_SESSIONID_SIGN }}
+          TV_SESSIONID_2: ${{ secrets.TV_SESSIONID_2 }}
+          TV_SESSIONID_SIGN_2: ${{ secrets.TV_SESSIONID_SIGN_2 }}
+          TV_SESSIONID_3: ${{ secrets.TV_SESSIONID_3 }}
+          TV_SESSIONID_SIGN_3: ${{ secrets.TV_SESSIONID_SIGN_3 }}
+          TV_SESSIONID_4: ${{ secrets.TV_SESSIONID_4 }}
+          TV_SESSIONID_SIGN_4: ${{ secrets.TV_SESSIONID_SIGN_4 }}
+          TV_SESSIONID_5: ${{ secrets.TV_SESSIONID_5 }}
+          TV_SESSIONID_SIGN_5: ${{ secrets.TV_SESSIONID_SIGN_5 }}
+          TV_SESSIONID_6: ${{ secrets.TV_SESSIONID_6 }}
+          TV_SESSIONID_SIGN_6: ${{ secrets.TV_SESSIONID_SIGN_6 }}
+          TV_SESSIONID_7: ${{ secrets.TV_SESSIONID_7 }}
+          TV_SESSIONID_SIGN_7: ${{ secrets.TV_SESSIONID_SIGN_7 }}
+          TV_SESSIONID_8: ${{ secrets.TV_SESSIONID_8 }}
+          TV_SESSIONID_SIGN_8: ${{ secrets.TV_SESSIONID_SIGN_8 }}
+          TV_SESSIONID_9: ${{ secrets.TV_SESSIONID_9 }}
+          TV_SESSIONID_SIGN_9: ${{ secrets.TV_SESSIONID_SIGN_9 }}
+          TV_SESSIONID_10: ${{ secrets.TV_SESSIONID_10 }}
+          TV_SESSIONID_SIGN_10: ${{ secrets.TV_SESSIONID_SIGN_10 }}
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          RISK_APPETITE: "5000"
+          ACCOUNTS_JSON: ${{ secrets.ACCOUNTS_JSON }}
+          GH_TOKEN: ${{ secrets.GH_TOKEN || secrets.GITHUB_TOKEN }}
+        run: |
+          echo "TV_WATCHLIST_NAME=$TV_WATCHLIST_NAME (must be exact '2Swing' — mirror)"
+          python main.py
+
+      - name: Commit results (mirror TV)
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add latest_results.json 2Swing_results.json chartink_results.json 2>/dev/null || true
+          git add *.json 2>/dev/null || true
+          git diff --staged --quiet || git commit -m "chore(2Swing): sync TV watchlist '2Swing' mirror [skip ci]"
+          git push origin main || echo "Nothing to push"
+
+      - name: Upload results artifact
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: 2swing-results
+          path: |
+            latest_results.json
+            *_results.json
+          retention-days: 30

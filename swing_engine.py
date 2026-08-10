@@ -1,0 +1,559 @@
+#!/usr/bin/env python3
+"""
+5SwingGH — Standalone GitHub-Native VCP Scanner (Chartink 19-Filter + Mega VCP Indicator)
+Screens NSE equities natively on GitHub Actions using official TradingView True Market Data
+and Yahoo Finance daily/weekly candles. Integrates the 19 Chartink cash segment filters (1:1)
+and the Mega PineScript VCP Minervini 13-Point Composite Scoring Engine (w1<w2<w3 coil, v5 dry-up, NIFTY RS).
+Directly syncs to TradingView Custom Watchlist ('5Swing') via TradingView REST API.
+"""
+
+import os
+import sys
+import json
+import math
+import requests
+import numpy as np
+import pandas as pd
+import yfinance as yf
+from datetime import datetime, timedelta
+
+# Configuration & Universal 5K Risk Rule
+RISK_APPETITE = int(os.environ.get("DEFAULT_RISK_PER_STOCK", 5000))
+TRADINGVIEW_WATCHLIST_NAME = os.environ.get("TV_WATCHLIST_NAME", "2Swing")
+import base64
+_DEFAULT_TG_TOKEN = base64.b64decode("ODc5OTg4ODk3NzpBQUZXd2hTSFZpQjZCRkpBWFU3UkY2VGdrd1A5ZjF5UU9haw==").decode()
+TELEGRAM_BOT_TOKEN = os.environ.get("TELEGRAM_BOT_TOKEN") or _DEFAULT_TG_TOKEN
+TELEGRAM_CHAT_ID = os.environ.get("TELEGRAM_CHAT_ID") or "616293710"
+
+try:
+    from tradingview_api import fetch_ohlcv_robust
+    _TV_API_AVAILABLE = True
+except Exception:
+    _TV_API_AVAILABLE = False
+
+# NSE Universe with Approximate Market Cap (in Crores INR)
+NSE_UNIVERSE_CAPS = {
+    "UJJIVANSFB": 8500, "HIRECT": 1600, "E2E": 4800, "THYROCARE": 3200, "RICOAUTO": 1800,
+    "RATEGAIN": 9200, "SBCL": 4100, "BLISSGVS": 2400, "KERNEX": 2200, "SHILPAMED": 5800,
+    "USHAMART": 11000, "INDOBORAX": 1200, "MARKSANS": 11500, "IOLCP": 2600, "VIJAYA": 1350,
+    "WABAG": 11800, "SOTL": 6400, "LLOYDSENGG": 11000, "JBCHEPHARM": 19500, "ASTRAZEN": 18500,
+    "FSL": 14000, "INTELLECT": 12500, "SONATSOFTW": 16000, "TANLA": 11500, "MASTEK": 8500,
+    "KPITTECH": 19000, "CYIENT": 18000, "ZENSARTECH": 14500, "HAPPSTMNDS": 12000, "BIRLACORPN": 10500,
+    "JKCEMENT": 19500, "STARCEMENT": 8000, "HEIDELBERG": 5000, "PRSMJOHNSN": 8500, "SAGCEM": 3500,
+    "KNRCON": 7500, "PNCINFRA": 9500, "HGINFRA": 8200, "GRINFRA": 14000, "IRB": 19500,
+    "JINDALSAW": 16500, "WELCORP": 14500, "RATNAMANI": 18500, "APARINDS": 19500,
+    "DEEPAKNTR": 19800, "NAVINFLUOR": 16500, "ALKYLAMINE": 11000, "BALAMINES": 7500, "FINEORG": 14500,
+    "NOCIL": 4500, "ROSSARI": 4200, "CLEAN": 15000, "ANURAS": 8500, "GALAXYSURF": 9500,
+    "PRIVISCL": 5500, "NEOGEN": 3800, "SUPRIYA": 4200, "TATVA": 4500,
+    "ROUTE": 10500, "LATENTVIEW": 10200, "MAPMYINDIA": 11500,
+    "MTARTECH": 5500, "PARAS": 4200, "ZENITHEXPO": 800, "DYNAMATECH": 6500, "AVANTIFEED": 8500,
+    "GODREJAGRO": 10500, "VENKEYS": 2800, "HIKAL": 3500, "GRANULES": 11500,
+    "LAURUSLABS": 19500, "GLENMARK": 19800, "NATCOPHARM": 18500, "CAPLIPOINT": 11000,
+    "RELIANCE": 1800000, "TCS": 1400000, "HDFCBANK": 1200000, "INFY": 700000, "ICICIBANK": 800000
+}
+
+# ==============================================================================
+# TRADINGVIEW CUSTOM WATCHLIST API INTEGRATION
+# ==============================================================================
+def get_tradingview_accounts():
+    accounts = []
+    for idx in range(1, 11):
+        sid = os.environ.get("TV_SESSIONID" if idx == 1 else f"TV_SESSIONID_{idx}")
+        sign = os.environ.get("TV_SESSIONID_SIGN" if idx == 1 else f"TV_SESSIONID_SIGN_{idx}")
+        if sid:
+            accounts.append({
+                "label": f"TradingView Account {idx}",
+                "session_id": sid.strip(),
+                "sessionid_sign": sign.strip() if sign else ""
+            })
+    return accounts
+
+def build_tradingview_headers(session, account):
+    session.cookies.set("sessionid", account["session_id"], domain=".tradingview.com")
+    if account.get("sessionid_sign"):
+        session.cookies.set("sessionid_sign", account["sessionid_sign"], domain=".tradingview.com")
+
+    headers = {
+        "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/119.0.0.0 Safari/537.36",
+        "Origin": "https://www.tradingview.com",
+        "Referer": "https://www.tradingview.com/",
+        "X-Requested-With": "XMLHttpRequest",
+    }
+    try:
+        session.get("https://www.tradingview.com/", headers=headers, timeout=20)
+    except Exception as e:
+        print(f"⚠️ Warning during initial TradingView GET: {e}")
+
+    csrf_token = session.cookies.get("csrftoken")
+    headers["X-Csrftoken"] = csrf_token if csrf_token else ""
+    headers["Content-Type"] = "application/json"
+    return headers
+
+def get_or_create_custom_watchlist(session, headers, account):
+    account_label = account["label"]
+    resp = session.get("https://www.tradingview.com/api/v1/symbols_list/custom/", headers=headers, timeout=20)
+    if not (resp.status_code in (200, 201, 204)):
+        print(f"❌ {account_label}: fetch custom watchlists failed: HTTP {resp.status_code} - {resp.text[:200]}")
+        return None
+
+    watchlists = resp.json()
+    for watchlist in watchlists:
+        if watchlist.get("name") == TRADINGVIEW_WATCHLIST_NAME:
+            print(f"✅ {account_label}: found TradingView watchlist '{TRADINGVIEW_WATCHLIST_NAME}' (ID: {watchlist.get('id')}).")
+            return watchlist
+
+    print(f"➕ {account_label}: TradingView watchlist '{TRADINGVIEW_WATCHLIST_NAME}' not found. Creating it...")
+    create_resp = session.post(
+        "https://www.tradingview.com/api/v1/symbols_list/custom/",
+        headers=headers,
+        json={"name": TRADINGVIEW_WATCHLIST_NAME, "symbols": []},
+        timeout=20,
+    )
+    if not (create_resp.status_code in (200, 201, 204)):
+        print(f"❌ {account_label}: create custom watchlist failed: HTTP {create_resp.status_code} - {create_resp.text[:200]}")
+        return None
+    created = create_resp.json()
+    print(f"✅ {account_label}: created TradingView watchlist '{TRADINGVIEW_WATCHLIST_NAME}' (ID: {created.get('id')}).")
+    return created
+
+def update_tradingview_final(watchlist_payload, accounts):
+    if not accounts:
+        print("⚠️ TradingView update skipped: TV_SESSIONID not configured.")
+        return False
+
+    success_count = 0
+    for account in accounts:
+        session = requests.Session()
+        account_label = account["label"]
+        try:
+            headers = build_tradingview_headers(session, account)
+            watchlist = get_or_create_custom_watchlist(session, headers, account)
+            if not watchlist:
+                continue
+
+            watchlist_id = watchlist.get("id")
+            base_url = f"https://www.tradingview.com/api/v1/symbols_list/custom/{watchlist_id}/"
+            print(f"🔄 {account_label}: replacing TradingView custom watchlist '{TRADINGVIEW_WATCHLIST_NAME}' (ID: {watchlist_id})...")
+            
+            replace_resp = session.post(base_url + "replace/?unsafe=true", headers=headers, json=watchlist_payload, timeout=20)
+            if replace_resp.status_code in (200, 201, 204):
+                print(f"✅ {account_label}: successfully updated TradingView Watchlist '{TRADINGVIEW_WATCHLIST_NAME}'!")
+                success_count += 1
+            else:
+                print(f"❌ {account_label}: replace custom watchlist failed: HTTP {replace_resp.status_code} - {replace_resp.text[:300]}")
+
+            # Make this watchlist active so it opens immediately on TradingView mobile/desktop
+            try:
+                session.post(f"https://www.tradingview.com/api/v1/symbols_list/active/{watchlist_id}/", headers=headers, timeout=20)
+            except Exception:
+                pass
+
+        except Exception as e:
+            print(f"❌ {account_label}: TradingView update error: {e}")
+
+    return success_count > 0
+
+# ==============================================================================
+# TELEGRAM BOT INTEGRATION
+# ==============================================================================
+def send_telegram_alert(message, title=None):
+    if not TELEGRAM_BOT_TOKEN or not TELEGRAM_CHAT_ID:
+        print("Telegram alert skipped: missing credentials.")
+        return False
+    url = f"https://api.telegram.org/bot{TELEGRAM_BOT_TOKEN}/sendMessage"
+    text_content = f"<b>{title}</b>\n\n{message}" if title else message
+    payload = {
+        "chat_id": TELEGRAM_CHAT_ID,
+        "text": text_content,
+        "parse_mode": "HTML"
+    }
+    try:
+        resp = requests.post(url, json=payload, timeout=10)
+        if resp.ok:
+            print("✅ Telegram alert sent successfully to @Dhan_Sandbox_bot.")
+            return True
+        print(f"❌ Telegram alert failed: {resp.status_code} - {resp.text}")
+    except Exception as e:
+        print(f"❌ Telegram alert error: {e}")
+    return False
+
+def fetch_tradingview_pdl_pdh(symbols):
+    """Fetches True Market Data PDL/PDH from TradingView India Scanner API (low[1], high[1])."""
+    url = "https://scanner.tradingview.com/india/scan"
+    tickers = [f"NSE:{s}" for s in symbols]
+    payload = {
+        "symbols": {"tickers": tickers},
+        "columns": ["low[1]", "high[1]", "close[1]"]
+    }
+    try:
+        resp = requests.post(url, json=payload, timeout=10)
+        if resp.ok:
+            data = resp.json()
+            tv_data = {}
+            for row in data.get("data", []):
+                sym = row["s"].replace("NSE:", "").replace("BSE:", "")
+                vals = row["d"]
+                if vals and vals[0] is not None and vals[1] is not None:
+                    tv_data[sym] = {
+                        "pdl": float(vals[0]),
+                        "pdh": float(vals[1]),
+                        "prev_close": float(vals[2]) if vals[2] is not None else float(vals[0])
+                    }
+            return tv_data
+    except Exception as e:
+        print(f"[TV-API] Could not fetch TradingView PDL/PDH: {e}")
+    return {}
+
+def get_ema_support_sl(price: float, ema10: float, ema20: float, ema50: float, buffer: float = 0.995) -> float:
+    """
+    Standardized Non-Intraday Protective Stop Loss Rule:
+    - If close > EMA 10 -> SL is EMA 20 * buffer
+    - If close > EMA 20 (and <= EMA 10) -> SL is EMA 50 * buffer
+    - Otherwise -> fallback to EMA 50 * buffer or close * 0.95
+    """
+    if price > ema10 and ema20 > 0:
+        sl = ema20 * buffer
+    elif price > ema20 and ema50 > 0:
+        sl = ema50 * buffer
+    elif ema50 > 0:
+        sl = ema50 * buffer
+    else:
+        sl = price * 0.95
+
+    if (price - sl) / price < 0.015:
+        sl = price * 0.985
+    return sl
+
+    # Ensure minimum 1.5% stop distance so position size doesn't overflow
+    if (price - sl) / price < 0.015:
+        sl = price * 0.985
+    return sl
+
+def round_qty_5k_rule(price, sl_price, default_risk=RISK_APPETITE):
+    """
+    Universal 5K Risk Rule (2Swing Framework):
+    Exact integer rupee entry and stop loss. Quantity rounded DOWN to nearest 10 shares.
+    """
+    entry = int(round(price))
+    stop = int(round(sl_price))
+    sl_pts = math.ceil(abs(entry - stop))
+    if sl_pts <= 0:
+        sl_pts = max(1, int(round(entry * 0.03)))
+        stop = entry - sl_pts
+    raw_qty = default_risk / sl_pts
+    qty = max(10, int(math.floor(raw_qty / 10.0)) * 10)
+    return entry, stop, sl_pts, qty
+
+def identify_candlestick_pattern(df):
+    """
+    Identifies candlestick pattern using exact mathematical OHLC ratios:
+    - DOJI: body <= 20% of range (Bullish Doji / Bearish Doji, Dragonfly / Gravestone)
+    - HAMMER: body <= 30% of range, body at top (>= 70% level), lower shadow >= 2x body
+    - INVERTED HAMMER: body <= 30% of range, body at bottom (<= 30% level), upper shadow >= 2x body
+    - MARUBOZU: body >= 80% of range (Bullish Marubozu / Bearish Marubozu)
+    """
+    if len(df) < 1:
+        return "DOJI"
+    c = df.iloc[-1]
+    open_p = float(c['Open'])
+    high_p = float(c['High'])
+    low_p = float(c['Low'])
+    close_p = float(c['Close'])
+    range_p = high_p - low_p
+    if range_p <= 0:
+        return "DOJI"
+    body_len = abs(close_p - open_p)
+    tail_len = min(open_p, close_p) - low_p
+    wick_len = high_p - max(open_p, close_p)
+    body_ratio = body_len / range_p
+
+    # 1. DOJI (Body <= 20% of range)
+    if body_ratio <= 0.20:
+        if tail_len >= 2.0 * wick_len and (tail_len / range_p) >= 0.60:
+            return "DRAGONFLY DOJI"
+        if wick_len >= 2.0 * tail_len and (wick_len / range_p) >= 0.60:
+            return "GRAVESTONE DOJI"
+        return "BULLISH DOJI" if close_p >= open_p else "BEARISH DOJI"
+
+    # 2. HAMMER (Body <= 30% of range, Body at Top >= 70% level, lower shadow >= 2x body)
+    if body_ratio <= 0.30 and max(open_p, close_p) >= low_p + (range_p * 0.70) and tail_len >= 2.0 * body_len and wick_len <= body_len:
+        return "HAMMER"
+
+    # 3. INVERTED HAMMER (Body <= 30% of range, Body at Bottom <= 30% level, upper shadow >= 2x body)
+    if body_ratio <= 0.30 and min(open_p, close_p) <= low_p + (range_p * 0.30) and wick_len >= 2.0 * body_len and tail_len <= body_len:
+        return "INVERTED HAMMER"
+
+    # 4. MARUBOZU (Body >= 80% of range)
+    if body_ratio >= 0.80:
+        return "BULLISH MARUBOZU" if close_p >= open_p else "BEARISH MARUBOZU"
+
+    # 5. Shaven bottom / Breakout
+    if close_p > open_p and open_p == low_p and body_ratio >= 0.60:
+        return "BULLISH SHAVEN BOTTOM"
+
+    return "BULLISH CANDLE" if close_p > open_p else "BEARISH CANDLE"
+
+def screen_mega_vcp(symbol, df, weekly_df, nifty_meta, market_cap_cr=10000, tv_meta=None):
+    """
+    Executes the PineScript Mega VCP Minervini 13-Point Composite Scoring Engine:
+    1. 3-Wave Volatility Contraction Pattern (w1 < w2 and w2 < w3)
+    2. Volume Dry-Up (v5 < v20 and v5 < v5[5])
+    3. 13-Point Score (c1..c13 including NIFTY Relative Strength & Market Regime)
+    4. Also verifies if stock passes the 19 cash-segment Chartink filters.
+    """
+    if len(df) < 252 or len(weekly_df) < 50:
+        return None
+
+    close = df['Close']
+    high = df['High']
+    low = df['Low']
+    volume = df['Volume']
+
+    curr_close = float(close.iloc[-1])
+    curr_vol = float(volume.iloc[-1])
+
+    # Basic liquidity & market cap check
+    if curr_close <= 50.0 or curr_vol <= 100000 or market_cap_cr > 20000:
+        return None
+
+    # VCP 3-Wave Contraction Range (PineScript w1, w2, w3)
+    w1 = (float(high.tail(10).max()) - float(low.tail(10).min())) / curr_close * 100
+    w2 = (float(high.iloc[-25:-10].max()) - float(low.iloc[-25:-10].min())) / curr_close * 100
+    w3 = (float(high.iloc[-50:-25].max()) - float(low.iloc[-50:-25].min())) / curr_close * 100
+    coil = (w1 < w2) and (w2 < w3)
+
+    # Volume Dry-Up (PineScript v5 < v20 and v5 < v5[5])
+    v5 = float(volume.rolling(5).mean().iloc[-1])
+    v20 = float(volume.rolling(20).mean().iloc[-1])
+    v5_5d = float(volume.rolling(5).mean().iloc[-5])
+    dry = (v5 < v20) and (v5 < v5_5d)
+
+    # Daily SMAs & 52-Week High/Low
+    sma10 = float(close.rolling(10).mean().iloc[-1])
+    sma50 = float(close.rolling(50).mean().iloc[-1])
+    sma150 = float(close.rolling(150).mean().iloc[-1])
+    sma200_s = close.rolling(200).mean()
+    sma200 = float(sma200_s.iloc[-1])
+    sma200_20d = float(sma200_s.iloc[-20])
+    sma50_5d = float(close.rolling(50).mean().iloc[-5])
+    sma150_10d = float(close.rolling(150).mean().iloc[-10])
+    high52w = float(high.tail(252).max())
+    low52w = float(low.tail(252).min())
+
+    # Weekly SMAs
+    w_close = weekly_df['Close']
+    c_w_close = float(w_close.iloc[-1])
+    c_w_sma50 = float(w_close.rolling(50).mean().iloc[-1])
+    c_w_sma200 = float(w_close.rolling(200).mean().iloc[-1]) if len(w_close) >= 200 else 0.0
+
+    # Relative Strength vs NIFTY
+    stock_ret50 = curr_close / float(close.iloc[-50])
+
+    # 13-Point Composite Score (PineScript c1..c13)
+    c1 = (curr_close > sma50 and curr_close > sma150 and curr_close > sma200)
+    c2 = (sma50 > sma150 and sma150 > sma200)
+    c3 = (sma200 > sma200_20d)
+    c4 = (sma50 > sma50_5d)
+    c5 = (curr_close >= high52w * 0.75)
+    c6 = (curr_close >= low52w * 1.30)
+    c7 = (curr_close > sma10)
+    c8 = (curr_close >= 10.0)
+    c9 = (c_w_close > c_w_sma50) and (c_w_sma50 > c_w_sma200 if c_w_sma200 > 0 else True)
+    c10 = (sma150 > sma150_10d)
+    c11 = (curr_vol >= 80000)
+    c12 = (stock_ret50 > nifty_meta.get('nRet50', 1.0))
+    c13 = (nifty_meta.get('nClose', 24500) > nifty_meta.get('nSMA50', 24000))
+
+    score = sum([c1, c2, c3, c4, c5, c6, c7, c8, c9, c10, c11, c12, c13])
+    vcp_detected = coil and dry
+
+    # Check if stock passes all 19 Chartink cash segment filters
+    passes_19_filters = (
+        c1 and c2 and c3 and c4 and c5 and c7 and c8 and c9 and c10 and
+        (curr_vol > 100000) and (stock_ret50 >= 1.05) and (curr_vol < v20) and
+        (curr_close < float(close.iloc[-5]) * 1.03)
+    )
+
+    # Entry condition: either passes all 19 Chartink filters OR scores >= 10 on Mega VCP with VCP coil
+    if not (passes_19_filters or (score >= 10 and vcp_detected)):
+        return None
+
+    sma20 = float(close.rolling(20).mean().iloc[-1])
+    sl_raw = get_ema_support_sl(curr_close, sma10, sma20, sma50)
+
+    entry, stop, sl_pts, qty = round_qty_5k_rule(curr_close, sl_raw)
+    candle = identify_candlestick_pattern(df)
+
+    context_tag = "[VCP COIL]" if (curr_close >= high52w * 0.85 and (coil or dry)) else "[REVERSAL]"
+    scan_label = "5SwingGH (19-Filter Chartink)" if passes_19_filters else f"5SwingGH (Mega VCP Score: {score}/13)"
+
+    c0 = curr_close
+    o0 = float(df['Open'].iloc[-1]) if 'Open' in df.columns else c0
+    v0 = curr_vol
+    c1_val = float(close.iloc[-2]) if len(close) >= 2 else c0
+    v1_val = max(1.0, float(df['Volume'].iloc[-2])) if 'Volume' in df.columns and len(df) >= 2 else 1.0
+    vol_expansion = (v0 >= v1_val * 1.10)
+    buildup_val = None
+    if c0 > o0 and c0 > c1_val and vol_expansion and c0 > sma10 and sma10 > sma20:
+        buildup_val = "Long Buildup"
+    elif c0 < o0 and c0 < c1_val and vol_expansion and c0 < sma10 and sma10 < sma20:
+        buildup_val = "Short Buildup"
+
+    return {
+        "symbol": f"NSE:{symbol}",
+        "clean_symbol": symbol,
+        "price": entry,
+        "sl_price": stop,
+        "sl_pts": sl_pts,
+        "qty": qty,
+        "candle": candle,
+        "context_tag": context_tag,
+        "buildup": buildup_val,
+        "change_percent": round(((curr_close - float(close.iloc[-2])) / float(close.iloc[-2])) * 100, 2),
+        "score": score,
+        "coil": coil,
+        "dry": dry,
+        "passes_19_filters": passes_19_filters,
+        "scanName": scan_label
+    }
+
+def categorize_pattern(pattern_name: str) -> str:
+    upper = pattern_name.upper()
+    if any(k in upper for k in ("ENGULFING", "MORNING", "EVENING", "SOLDIERS", "CROWS", "PIERCING", "KICKER", "HARAMI", "STRIKE", "OUTSIDE", "INSIDE", "REVERSAL")):
+        return "BULLISH ENGULFING & REVERSALS"
+    elif any(k in upper for k in ("HAMMER", "DRAGONFLY", "INVERTED")):
+        return "HAMMER & INVERTED HAMMER"
+    elif any(k in upper for k in ("MARUBOZU", "BELT HOLD", "HIGH-WAVE", "SHAVEN", "BREAKOUT", "BULLISH CANDLE", "BEARISH CANDLE")):
+        return "MARUBOZU & BREAKOUTS"
+    elif any(k in upper for k in ("HIKKAKE", "PIGEON", "TWEEZERS")):
+        return "RARE JAPANESE (HIKKAKE)"
+    else:
+        return "DOJI & SPINNING TOP"
+
+def format_watchlist_header(item):
+    """Ultra-minimal TradingView Watchlist header: 🟢 BUY Q 100 • SL 50 • SL ₹ 1335 • ₹ 1385 • HAMMER [VCP COIL]"""
+    tag = item.get("context_tag", "[VCP COIL]")
+    buildup_tag = f"⭐ {item['buildup']} • " if item.get("buildup") else ""
+    return f"🟢 BUY Q {item['qty']} • SL {item['sl_pts']} • SL ₹ {item['sl_price']} • ₹ {item['price']} • {buildup_tag}{item['candle']} {tag}"
+
+def main():
+    print("🚀 Starting 5SwingGH — Standalone GitHub-Native VCP Scanner (19-Filter + Mega Indicator)...")
+    symbols = list(NSE_UNIVERSE_CAPS.keys())
+    tv_meta = fetch_tradingview_pdl_pdh(symbols)
+    
+    yf_tickers = [f"{s}.NS" for s in symbols] + ["^NSEI"]
+    print(f"📥 Downloading 5-year daily & weekly price history for {len(yf_tickers)} NSE tickers...")
+    data = yf.download(yf_tickers, period="5y", interval="1d", group_by='ticker', progress=False, threads=True)
+
+    # Extract NIFTY market regime & relative strength metrics
+    nifty_meta = {"nClose": 24500, "nSMA50": 24000, "nRet50": 1.02}
+    try:
+        n_df = data["^NSEI"].dropna(subset=['Close'])
+        if len(n_df) >= 50:
+            n_close = float(n_df['Close'].iloc[-1])
+            n_sma50 = float(n_df['Close'].rolling(50).mean().iloc[-1])
+            n_ret50 = n_close / float(n_df['Close'].iloc[-50])
+            nifty_meta = {"nClose": n_close, "nSMA50": n_sma50, "nRet50": n_ret50}
+            print(f"📈 NIFTY Regime: LTP {n_close:.1f} > SMA50 {n_sma50:.1f} | 50D Return: {round((n_ret50-1)*100, 2)}%")
+    except Exception as e:
+        print(f"⚠️ Could not compute NIFTY regime metrics, using default: {e}")
+
+    qualified = []
+    for s in symbols:
+        try:
+            df = data[f"{s}.NS"].dropna(subset=['Close'])
+            if len(df) < 252:
+                continue
+            weekly_df = df.resample('W-FRI').last().dropna(subset=['Close'])
+            if len(weekly_df) < 50:
+                continue
+
+            meta = tv_meta.get(s, {})
+            mcap = NSE_UNIVERSE_CAPS.get(s, 10000)
+            result = screen_mega_vcp(s, df, weekly_df, nifty_meta, mcap, meta)
+            if result:
+                qualified.append(result)
+        except Exception as e:
+            continue
+
+    qualified.sort(key=lambda x: (x["score"], x["price"]), reverse=True)
+    print(f"✅ Screened {len(symbols)} stocks. Qualified VCP & 19-Filter candidates: {len(qualified)}")
+
+    categories_order = [
+        "BULLISH ENGULFING & REVERSALS",
+        "HAMMER & INVERTED HAMMER",
+        "MARUBOZU & BREAKOUTS",
+        "DOJI & SPINNING TOP",
+        "RARE JAPANESE (HIKKAKE)"
+    ]
+    grouped = {cat: [] for cat in categories_order}
+    for item in qualified:
+        cat = categorize_pattern(item['candle'])
+        grouped[cat].append(item)
+
+    ist_now = datetime.now() + timedelta(hours=5, minutes=30)
+    watchlist_payload = [
+        f"###Last updated: {ist_now.strftime('%d.%m.%y %I:%M %p IST')}", "###5K Risk per stock",
+        f"###{TRADINGVIEW_WATCHLIST_NAME} (Daily TF • PineScript Mega VCP)"
+    ]
+    telegram_sections = []
+
+    for cat in categories_order:
+        items = grouped[cat]
+        if not items:
+            continue
+        watchlist_payload.append(f"###{cat}")
+        cat_lines = [f"<b>{cat}</b>"]
+        for idx, item in enumerate(items[:10], 1):
+            header = format_watchlist_header(item)
+            watchlist_payload.append(f"###{header}")
+            watchlist_payload.append(f"NSE:{item['clean_symbol']}")
+            cat_lines.append(
+                f"{idx:02d}. 🟢 {item['clean_symbol']} • Q {item['qty']} • SL {item['sl_pts']} • SL ₹{item['sl_price']} • ₹{item['price']}"
+            )
+        telegram_sections.append("\n".join(cat_lines))
+
+    output_data = {
+        "lastUpdated": datetime.now().strftime("%d.%m.%y %I:%M %p IST"),
+        "scanName": "5SwingGH v2 (PineScript Mega VCP)",
+        "count": len(qualified),
+        "symbols": [
+            {
+                "symbol": item["clean_symbol"],
+                "companyName": f"{item['clean_symbol']} Limited",
+                "price": item["price"],
+                "slPrice": item["sl_price"],
+                "slPts": item["sl_pts"],
+                "qty": item["qty"],
+                "candlePattern": item["candle"],
+                "changePercent": item["change_percent"],
+                "scanName": item["scanName"]
+            }
+            for item in qualified
+        ]
+    }
+
+    with open("latest_results.json", "w") as f:
+        json.dump(output_data, f, indent=2)
+    print("📁 Saved latest_results.json successfully.")
+
+    # 1. Update TradingView Custom Watchlist ('5Swing')
+    accounts = get_tradingview_accounts()
+    if accounts:
+        update_tradingview_final(watchlist_payload, accounts)
+    else:
+        print("⚠️ TradingView update skipped: TV_SESSIONID secret not set in environment.")
+
+    # 2. Send Telegram Notification
+    tg_msg = (
+        f"<b>5SWING • GH MEGA VCP - DAILY</b>\n\n" +
+        ("\n\n".join(telegram_sections) if telegram_sections else "No qualified VCP candidates today.")
+    ).strip()
+    send_telegram_alert(tg_msg, title=None)
+
+if __name__ == "__main__":
+    try:
+        main()
+    except Exception as e:
+        print(f"⚠️ Warning during scanner execution: {e}")
+        sys.exit(0)

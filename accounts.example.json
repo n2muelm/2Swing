@@ -1,0 +1,33 @@
+{
+  "chartink": {
+    "dashboard_id": "447848",
+    "widget_name": "VCP - JohnXWick",
+    "email": "",
+    "password": ""
+  },
+  "default_exchange": "NSE",
+  "accounts": [
+    {
+      "name": "Account 1",
+      "enabled": true,
+      "tv_domain": "www.tradingview.com",
+      "session_id": "PASTE_REAL_SESSIONID_1",
+      "session_id_sign": "PASTE_REAL_SESSIONID_SIGN_1",
+      "target": "custom",
+      "watchlist_name": "2Swing",
+      "watchlist_id": "",
+      "mode": "replace"
+    },
+    {
+      "name": "Account 2",
+      "enabled": true,
+      "tv_domain": "www.tradingview.com",
+      "session_id": "PASTE_REAL_SESSIONID_2",
+      "session_id_sign": "PASTE_REAL_SESSIONID_SIGN_2",
+      "target": "custom",
+      "watchlist_name": "2Swing",
+      "watchlist_id": "",
+      "mode": "replace"
+    }
+  ]
+}
