@@ -14,6 +14,15 @@ import math
 import requests
 import numpy as np
 import pandas as pd
+try:
+    from ema_angle_rating import calc_ema_angle, get_ema_angle_stars, calc_ema_extension_guard
+    _EMA_STARS_AVAILABLE = True
+except:
+    _EMA_STARS_AVAILABLE = False
+    def calc_ema_angle(a,b): return 0.0
+    def get_ema_angle_stars(*a, **k): return 3
+    def calc_ema_extension_guard(*a, **k): return {"is_over_extended": False}
+
 import yfinance as yf
 from datetime import datetime, timedelta
 
@@ -406,6 +415,7 @@ def screen_mega_vcp(symbol, df, weekly_df, nifty_meta, market_cap_cr=10000, tv_m
         "sl_price": stop,
         "sl_pts": sl_pts,
         "qty": qty,
+            "stars": stars,
         "candle": candle,
         "context_tag": context_tag,
         "buildup": buildup_val,
@@ -433,8 +443,10 @@ def categorize_pattern(pattern_name: str) -> str:
 def format_watchlist_header(item):
     """Ultra-minimal TradingView Watchlist header: 🟢 BUY Q 100 • SL 50 • SL ₹ 1335 • ₹ 1385 • HAMMER [VCP COIL]"""
     tag = item.get("context_tag", "[VCP COIL]")
+    stars = item.get("stars", item.get("ema_stars", 3))
     buildup_tag = f"⭐ {item['buildup']} • " if item.get("buildup") else ""
-    return f"🟢 BUY Q {item['qty']} • SL {item['sl_pts']} • SL ₹ {item['sl_price']} • ₹ {item['price']} • {buildup_tag}{item['candle']} {tag}"
+    stars = item.get("stars", item.get("ema_stars", 3))
+    return f"🟢 BUY Q {item['qty']} • SL {item['sl_pts']} • SL ₹ {item['sl_price']} • ₹ {item['price']} • {buildup_tag}{item['candle']} {tag} • {stars}★"
 
 def main():
     print("🚀 Starting 5SwingGH — Standalone GitHub-Native VCP Scanner (19-Filter + Mega Indicator)...")
