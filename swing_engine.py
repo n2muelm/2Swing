@@ -322,7 +322,7 @@ def screen_mega_vcp(symbol, df, weekly_df, nifty_meta, market_cap_cr=10000, tv_m
     curr_vol = float(volume.iloc[-1])
 
     # Basic liquidity & market cap check
-    if curr_close <= 50.0 or curr_vol <= 100000 or market_cap_cr > 20000:
+    if curr_close <= 50.0 or curr_vol <= 100000 :
         return None
 
     # VCP 3-Wave Contraction Range (PineScript w1, w2, w3)
@@ -384,7 +384,7 @@ def screen_mega_vcp(symbol, df, weekly_df, nifty_meta, market_cap_cr=10000, tv_m
     )
 
     # Entry condition: either passes all 19 Chartink filters OR scores >= 10 on Mega VCP with VCP coil
-    if not (passes_19_filters or (score >= 10 and vcp_detected)):
+    if not (passes_19_filters or (score >= 10 and (vcp_detected or (c1 and c2 and c3 and curr_close > sma10)))):
         return None
 
     sma20 = float(close.rolling(20).mean().iloc[-1])
@@ -407,6 +407,8 @@ def screen_mega_vcp(symbol, df, weekly_df, nifty_meta, market_cap_cr=10000, tv_m
         buildup_val = "Long Buildup"
     elif c0 < o0 and c0 < c1_val and vol_expansion and c0 < sma10 and sma10 < sma20:
         buildup_val = "Short Buildup"
+
+    stars = 5 if (score >= 11 and coil) else (4 if score >= 10 else 3)
 
     return {
         "symbol": f"NSE:{symbol}",
