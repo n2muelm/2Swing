@@ -441,12 +441,11 @@ def categorize_pattern(pattern_name: str) -> str:
         return "DOJI & SPINNING TOP"
 
 def format_watchlist_header(item):
-    """Ultra-minimal TradingView Watchlist header: 🟢 BUY Q 100 • SL 50 • SL ₹ 1335 • ₹ 1385 • HAMMER [VCP COIL]"""
+    """TradingView Watchlist header with ⭐️ rating at front: 5⭐️ 🟢 BUY Q 100 • SL 50 • SL ₹ 1335 • ₹ 1385 • HAMMER [VCP COIL]"""
     tag = item.get("context_tag", "[VCP COIL]")
-    stars = item.get("stars", item.get("ema_stars", 3))
     buildup_tag = f"⭐ {item['buildup']} • " if item.get("buildup") else ""
-    stars = item.get("stars", item.get("ema_stars", 3))
-    return f"🟢 BUY Q {item['qty']} • SL {item['sl_pts']} • SL ₹ {item['sl_price']} • ₹ {item['price']} • {buildup_tag}{item['candle']} {tag} • {stars}★"
+    stars_val = item.get("stars", item.get("ema_stars", 3))
+    return f"{stars_val}⭐️ 🟢 BUY Q {item['qty']} • SL {item['sl_pts']} • SL ₹ {item['sl_price']} • ₹ {item['price']} • {buildup_tag}{item['candle']} {tag}"
 
 def main():
     print("🚀 Starting 5SwingGH — Standalone GitHub-Native VCP Scanner (19-Filter + Mega Indicator)...")
