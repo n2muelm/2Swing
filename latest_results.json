@@ -1,0 +1,95 @@
+{
+  "lastUpdated": "10.08.26 06:03 PM IST",
+  "scanName": "5SwingGH v2 (PineScript Mega VCP)",
+  "count": 8,
+  "symbols": [
+    {
+      "symbol": "CAPLIPOINT",
+      "companyName": "CAPLIPOINT Limited",
+      "price": 2624,
+      "slPrice": 2568,
+      "slPts": 56,
+      "qty": 80,
+      "candlePattern": "BULLISH CANDLE",
+      "changePercent": 1.93,
+      "scanName": "5SwingGH (Mega VCP Score: 13/13)"
+    },
+    {
+      "symbol": "WABAG",
+      "companyName": "WABAG Limited",
+      "price": 1974,
+      "slPrice": 1944,
+      "slPts": 30,
+      "qty": 160,
+      "candlePattern": "DRAGONFLY DOJI",
+      "changePercent": 0.82,
+      "scanName": "5SwingGH (19-Filter Chartink)"
+    },
+    {
+      "symbol": "LAURUSLABS",
+      "companyName": "LAURUSLABS Limited",
+      "price": 1854,
+      "slPrice": 1690,
+      "slPts": 164,
+      "qty": 30,
+      "candlePattern": "BULLISH CANDLE",
+      "changePercent": 0.53,
+      "scanName": "5SwingGH (19-Filter Chartink)"
+    },
+    {
+      "symbol": "GRANULES",
+      "companyName": "GRANULES Limited",
+      "price": 855,
+      "slPrice": 842,
+      "slPts": 13,
+      "qty": 380,
+      "candlePattern": "BEARISH CANDLE",
+      "changePercent": -2.14,
+      "scanName": "5SwingGH (Mega VCP Score: 13/13)"
+    },
+    {
+      "symbol": "THYROCARE",
+      "companyName": "THYROCARE Limited",
+      "price": 622,
+      "slPrice": 569,
+      "slPts": 53,
+      "qty": 90,
+      "candlePattern": "BULLISH CANDLE",
+      "changePercent": 3.12,
+      "scanName": "5SwingGH (19-Filter Chartink)"
+    },
+    {
+      "symbol": "MARKSANS",
+      "companyName": "MARKSANS Limited",
+      "price": 271,
+      "slPrice": 262,
+      "slPts": 9,
+      "qty": 550,
+      "candlePattern": "BEARISH CANDLE",
+      "changePercent": -0.88,
+      "scanName": "5SwingGH (19-Filter Chartink)"
+    },
+    {
+      "symbol": "USHAMART",
+      "companyName": "USHAMART Limited",
+      "price": 517,
+      "slPrice": 502,
+      "slPts": 15,
+      "qty": 330,
+      "candlePattern": "GRAVESTONE DOJI",
+      "changePercent": 0.34,
+      "scanName": "5SwingGH (19-Filter Chartink)"
+    },
+    {
+      "symbol": "GLENMARK",
+      "companyName": "GLENMARK Limited",
+      "price": 2251,
+      "slPrice": 2218,
+      "slPts": 33,
+      "qty": 150,
+      "candlePattern": "BEARISH MARUBOZU",
+      "changePercent": -1.22,
+      "scanName": "5SwingGH (Mega VCP Score: 10/13)"
+    }
+  ]
+}
