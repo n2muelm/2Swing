@@ -1,5 +1,5 @@
 {
-  "lastUpdated": "10.08.26 06:03 PM IST",
+  "lastUpdated": "10.08.26 06:09 PM IST",
   "scanName": "5SwingGH v2 (PineScript Mega VCP)",
   "count": 8,
   "symbols": [
@@ -59,6 +59,17 @@
       "scanName": "5SwingGH (19-Filter Chartink)"
     },
     {
+      "symbol": "USHAMART",
+      "companyName": "USHAMART Limited",
+      "price": 517,
+      "slPrice": 503,
+      "slPts": 14,
+      "qty": 350,
+      "candlePattern": "GRAVESTONE DOJI",
+      "changePercent": 0.34,
+      "scanName": "5SwingGH (19-Filter Chartink)"
+    },
+    {
       "symbol": "MARKSANS",
       "companyName": "MARKSANS Limited",
       "price": 271,
@@ -67,17 +78,6 @@
       "qty": 550,
       "candlePattern": "BEARISH CANDLE",
       "changePercent": -0.88,
-      "scanName": "5SwingGH (19-Filter Chartink)"
-    },
-    {
-      "symbol": "USHAMART",
-      "companyName": "USHAMART Limited",
-      "price": 517,
-      "slPrice": 502,
-      "slPts": 15,
-      "qty": 330,
-      "candlePattern": "GRAVESTONE DOJI",
-      "changePercent": 0.34,
       "scanName": "5SwingGH (19-Filter Chartink)"
     },
     {
