@@ -238,18 +238,22 @@ def get_ema_support_sl(price: float, ema10: float, ema20: float, ema50: float, b
         sl = price * 0.985
     return sl
 
-def round_qty_5k_rule(price, sl_price, default_risk=RISK_APPETITE):
+def round_qty_5k_rule(price, sl_price, default_risk=RISK_APPETITE, nifty_meta=None):
     """
-    Universal 5K Risk Rule (2Swing Framework):
+    Universal 5K Risk Rule (2Swing Framework) with Minervini Progressive Exposure:
     Exact integer rupee entry and stop loss. Quantity rounded DOWN to nearest 10 shares.
+    If Nifty < 50-day SMA, risk is halved (₹2,500 INR test exposure).
     """
+    effective_risk = default_risk
+    if nifty_meta and nifty_meta.get('nClose', 24500) < nifty_meta.get('nSMA50', 24000):
+        effective_risk = int(default_risk * 0.5)
     entry = int(round(price))
     stop = int(round(sl_price))
     sl_pts = math.ceil(abs(entry - stop))
     if sl_pts <= 0:
         sl_pts = max(1, int(round(entry * 0.03)))
         stop = entry - sl_pts
-    raw_qty = default_risk / sl_pts
+    raw_qty = effective_risk / sl_pts
     qty = max(10, int(math.floor(raw_qty / 10.0)) * 10)
     return entry, stop, sl_pts, qty
 
@@ -283,6 +287,16 @@ def identify_candlestick_pattern(df):
         if wick_len >= 2.0 * tail_len and (wick_len / range_p) >= 0.60:
             return "GRAVESTONE DOJI"
         return "BULLISH DOJI" if close_p >= open_p else "BEARISH DOJI"
+
+    # SQUAT REVERSAL RECOVERY (Minervini: breaking out above recent squat/inverted-hammer high)
+    if len(df) >= 4:
+        prev_high = float(high.iloc[-2])
+        prev_open = float(open_s.iloc[-2])
+        prev_close = float(close.iloc[-2])
+        prev_upper_wick = prev_high - max(prev_close, prev_open)
+        prev_body = max(0.05, abs(prev_close - prev_open))
+        if (prev_upper_wick > prev_body * 1.5) and (close_p > prev_high):
+            return "SQUAT REVERSAL RECOVERY"
 
     # 2. HAMMER (Body <= 30% of range, Body at Top >= 70% level, lower shadow >= 2x body)
     if body_ratio <= 0.30 and max(open_p, close_p) >= low_p + (range_p * 0.70) and tail_len >= 2.0 * body_len and wick_len <= body_len:
@@ -390,7 +404,7 @@ def screen_mega_vcp(symbol, df, weekly_df, nifty_meta, market_cap_cr=10000, tv_m
     sma20 = float(close.rolling(20).mean().iloc[-1])
     sl_raw = get_ema_support_sl(curr_close, sma10, sma20, sma50)
 
-    entry, stop, sl_pts, qty = round_qty_5k_rule(curr_close, sl_raw)
+    entry, stop, sl_pts, qty = round_qty_5k_rule(curr_close, sl_raw, default_risk=RISK_APPETITE, nifty_meta=nifty_meta)
     candle = identify_candlestick_pattern(df)
 
     context_tag = "[VCP COIL]" if (curr_close >= high52w * 0.85 and (coil or dry)) else "[REVERSAL]"
@@ -408,7 +422,10 @@ def screen_mega_vcp(symbol, df, weekly_df, nifty_meta, market_cap_cr=10000, tv_m
     elif c0 < o0 and c0 < c1_val and vol_expansion and c0 < sma10 and sma10 < sma20:
         buildup_val = "Short Buildup"
 
-    stars = 5 if (score >= 11 and coil) else (4 if score >= 10 else 3)
+    # Minervini Tennis Ball Action: closing in top 25% of daily range
+    range_pct = (curr_close - float(low.iloc[-1])) / max(0.01, (float(high.iloc[-1]) - float(low.iloc[-1])))
+    is_tennis_ball = range_pct >= 0.75
+    stars = 5 if ((score >= 11 and coil) or (candle == "SQUAT REVERSAL RECOVERY") or (score >= 10 and is_tennis_ball)) else (4 if score >= 10 else 3)
 
     return {
         "symbol": f"NSE:{symbol}",
