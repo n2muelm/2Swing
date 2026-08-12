@@ -447,15 +447,19 @@ def screen_mega_vcp(symbol, df, weekly_df, nifty_meta, market_cap_cr=10000, tv_m
     range_pct = (curr_close - float(low.iloc[-1])) / max(0.01, (float(high.iloc[-1]) - float(low.iloc[-1])))
     is_tennis_ball = range_pct >= 0.75
     stars = 5 if ((score >= 11 and coil) or (candle == "SQUAT REVERSAL RECOVERY") or (score >= 10 and is_tennis_ball)) else (4 if score >= 10 else 3)
+    t1, t2 = compute_targets(entry, sl_pts)
 
     return {
-        "symbol": f"NSE:{symbol}",
+        "symbol": nse_to_tv_ticker(symbol),
         "clean_symbol": symbol,
+        "tv_symbol": nse_to_tv_ticker(symbol),
         "price": entry,
         "sl_price": stop,
         "sl_pts": sl_pts,
+        "t1": t1,
+        "t2": t2,
         "qty": qty,
-            "stars": stars,
+        "stars": stars,
         "candle": candle,
         "context_tag": context_tag,
         "buildup": buildup_val,
