@@ -33,7 +33,7 @@ Repo `latest_results.json` is committed as mirror of TV `2Swing`.
 | **4★** | score ≥ 10 but no coil / squat / tennis-ball |
 | **3★** | everything else that still passed the 19-filter door |
 
-TV watchlist keeps **5★ only**. Full tape stays in `latest_results.json`.
+TV watchlist is a **flat 5★ → 4★ → 3★** list (no candle-category sections). Candle type is only on the line above each symbol. Full tape stays in `latest_results.json`.
 
 **Stop:** if close > SMA10 → SMA20 × 0.995; else SMA50 × 0.995; never tighter than 1.5%. Qty = floor(₹5,000 / SL pts / 10) × 10.
 

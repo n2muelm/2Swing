@@ -2,6 +2,12 @@
 
 All notable changes to **2Swing** are recorded here.
 
+## 2026-08-12 — Flat 5/4/3★ watchlist, no category sections
+
+- Dropped HAMMER / DOJI / MARUBOZU section headers (clutter). Candle type stays **only** on the `###` line above each ticker.
+- Sort **5★ → 4★ → 3★**. Only those three ratings are kept.
+- TV list includes 5, 4 and 3 star (`TV_MIN_STARS=3`).
+
 ## 2026-08-12 — 5★ watchlist, TV ticker underscores, T1/T2
 
 - TradingView list is **5★ only** (all names still written to `latest_results.json`). Override with `TV_MIN_STARS`.

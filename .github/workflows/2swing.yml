@@ -72,7 +72,7 @@ jobs:
           GH_TOKEN: ${{ secrets.GH_TOKEN || secrets.GH_PAT_FOR_SECRETS || secrets.GITHUB_TOKEN }}
           GH_PAT_FOR_SECRETS: ${{ secrets.GH_PAT_FOR_SECRETS }}
           STOCKS_REPO: n2mu2/Stocks
-          TV_MIN_STARS: "5"
+          TV_MIN_STARS: "3"
         run: |
           echo "TV_WATCHLIST_NAME=$TV_WATCHLIST_NAME (must be exact '2Swing' — mirror)"
           python main.py

@@ -604,57 +604,42 @@ def main():
                 print(f"⚠️ skip {s}: {type(e).__name__}: {e}")
             continue
 
-    qualified.sort(key=lambda x: (x["score"], x["price"]), reverse=True)
+    # Clamp to 3/4/5 only, then 5★ first.
+    for item in qualified:
+        s = int(item.get("stars") or 3)
+        item["stars"] = 5 if s >= 5 else (4 if s == 4 else 3)
+    qualified = [it for it in qualified if it["stars"] in (5, 4, 3)]
+    qualified.sort(key=lambda x: (x["stars"], x.get("score", 0), x["price"]), reverse=True)
     print(
         f"✅ Universe {len(symbols)} | Yahoo+history {screened} | no/short history {skipped_history} | "
         f"crashes {crash_count} | Qualified: {len(qualified)}"
     )
 
-    categories_order = [
-        "BULLISH ENGULFING & REVERSALS",
-        "HAMMER & INVERTED HAMMER",
-        "MARUBOZU & BREAKOUTS",
-        "DOJI & SPINNING TOP",
-        "RARE JAPANESE (HIKKAKE)"
-    ]
-    min_stars = int(os.environ.get("TV_MIN_STARS", "5"))
-    watchlist_items = [it for it in qualified if int(it.get("stars", 0)) >= min_stars]
+    min_stars = int(os.environ.get("TV_MIN_STARS", "3"))
+    watchlist_items = [it for it in qualified if it["stars"] >= min_stars]
     print(
-        f"⭐ Stars: 5={sum(1 for i in qualified if i.get('stars')==5)} "
-        f"4={sum(1 for i in qualified if i.get('stars')==4)} "
-        f"3={sum(1 for i in qualified if i.get('stars')==3)} "
-        f"→ TV watchlist keeps {len(watchlist_items)} with ≥{min_stars}★"
+        f"⭐ Stars: 5={sum(1 for i in qualified if i['stars']==5)} "
+        f"4={sum(1 for i in qualified if i['stars']==4)} "
+        f"3={sum(1 for i in qualified if i['stars']==3)} "
+        f"→ TV flat list {len(watchlist_items)} (5★ then 4★ then 3★, no category sections)"
     )
-
-    grouped = {cat: [] for cat in categories_order}
-    for item in watchlist_items:
-        cat = categorize_pattern(item['candle'])
-        grouped[cat].append(item)
 
     ist_now = datetime.now() + timedelta(hours=5, minutes=30)
     watchlist_payload = [
         f"###Last updated: {ist_now.strftime('%d.%m.%y %I:%M %p IST')}",
-        "###5K Risk per stock • T1=2R • T2=3R",
-        f"###{TRADINGVIEW_WATCHLIST_NAME} (Daily TF • {min_stars}★+ only)",
     ]
-    telegram_sections = []
+    telegram_lines = []
 
-    for cat in categories_order:
-        items = grouped[cat]
-        if not items:
-            continue
-        watchlist_payload.append(f"###{cat}")
-        cat_lines = [f"<b>{cat}</b>"]
-        for idx, item in enumerate(items[:10], 1):
-            header = format_watchlist_header(item)
-            watchlist_payload.append(f"###{header}")
-            watchlist_payload.append(item.get("tv_symbol") or nse_to_tv_ticker(item["clean_symbol"]))
-            cat_lines.append(
-                f"{idx:02d}. {item.get('stars', 3)}⭐️ 🟢 {item['clean_symbol']} • Q {item['qty']} • "
-                f"SL {item['sl_pts']} • SL ₹{item['sl_price']} • T1 ₹{item.get('t1')} • T2 ₹{item.get('t2')} • "
-                f"₹{item['price']} • {item['candle']}"
-            )
-        telegram_sections.append("\n".join(cat_lines))
+    for item in watchlist_items:
+        # Candle type lives only on the ### line directly above the ticker.
+        watchlist_payload.append(f"###{format_watchlist_header(item)}")
+        watchlist_payload.append(item.get("tv_symbol") or nse_to_tv_ticker(item["clean_symbol"]))
+        telegram_lines.append(
+            f"{item.get('stars', 3)}⭐️ 🟢 {item['clean_symbol']} • Q {item['qty']} • "
+            f"SL {item['sl_pts']} • SL ₹{item['sl_price']} • T1 ₹{item.get('t1')} • T2 ₹{item.get('t2')} • "
+            f"₹{item['price']}"
+        )
+    telegram_sections = ["\n".join(telegram_lines)] if telegram_lines else []
 
     output_data = {
         "lastUpdated": datetime.now().strftime("%d.%m.%y %I:%M %p IST"),
