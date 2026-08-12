@@ -1,39 +1,39 @@
 {
-  "lastUpdated": "12.08.26 09:37 AM IST",
+  "lastUpdated": "12.08.26 02:21 PM IST",
   "scanName": "2Swing (PineScript Mega VCP)",
   "count": 3,
   "symbols": [
     {
-      "symbol": "SOTL",
-      "companyName": "SOTL Limited",
-      "price": 698,
-      "slPrice": 640,
-      "slPts": 58,
-      "qty": 80,
+      "symbol": "PARAS",
+      "companyName": "PARAS Limited",
+      "price": 1281,
+      "slPrice": 1235,
+      "slPts": 46,
+      "qty": 100,
       "candlePattern": "BEARISH DOJI",
-      "changePercent": -0.34,
+      "changePercent": -0.26,
       "scanName": "5SwingGH (19-Filter Chartink)"
     },
     {
       "symbol": "E2E",
       "companyName": "E2E Limited",
-      "price": 628,
+      "price": 631,
       "slPrice": 522,
-      "slPts": 106,
+      "slPts": 109,
       "qty": 40,
-      "candlePattern": "BEARISH DOJI",
-      "changePercent": 0.15,
+      "candlePattern": "BULLISH DOJI",
+      "changePercent": 0.64,
       "scanName": "5SwingGH (Mega VCP Score: 13/13)"
     },
     {
       "symbol": "BLISSGVS",
       "companyName": "BLISSGVS Limited",
-      "price": 487,
+      "price": 490,
       "slPrice": 472,
-      "slPts": 15,
-      "qty": 330,
+      "slPts": 18,
+      "qty": 270,
       "candlePattern": "BEARISH DOJI",
-      "changePercent": -1.43,
+      "changePercent": -0.91,
       "scanName": "5SwingGH (19-Filter Chartink)"
     }
   ]
