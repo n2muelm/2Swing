@@ -233,30 +233,21 @@ def compute_targets(entry: int, sl_pts: int) -> tuple[int, int]:
     return t1, t2
 
 
-def get_ema_support_sl(price: float, ema10: float, ema20: float, ema50: float, buffer: float = 0.995) -> float:
+def get_ema_support_sl(price: float, ema10: float, ema20: float, ema50: float) -> float:
     """
-    Standardized Non-Intraday Protective Stop Loss Rule:
-    - If close > EMA 10 -> SL is EMA 20 * buffer
-    - If close > EMA 20 (and <= EMA 10) -> SL is EMA 50 * buffer
-    - Otherwise -> fallback to EMA 50 * buffer or close * 0.95
+    2Swing stop is always the lower EMA:
+      close > EMA10            → SL = EMA20
+      EMA20 < close ≤ EMA10    → SL = EMA50
+      otherwise                → SL = EMA50 (or 5% below close)
+    Qty is then sized from ₹5,000 / SL points, floored to 10.
     """
     if price > ema10 and ema20 > 0:
-        sl = ema20 * buffer
-    elif price > ema20 and ema50 > 0:
-        sl = ema50 * buffer
-    elif ema50 > 0:
-        sl = ema50 * buffer
-    else:
-        sl = price * 0.95
-
-    if (price - sl) / price < 0.015:
-        sl = price * 0.985
-    return sl
-
-    # Ensure minimum 1.5% stop distance so position size doesn't overflow
-    if (price - sl) / price < 0.015:
-        sl = price * 0.985
-    return sl
+        return float(ema20)
+    if price > ema20 and ema50 > 0:
+        return float(ema50)
+    if ema50 > 0:
+        return float(ema50)
+    return float(price * 0.95)
 
 def round_qty_5k_rule(price, sl_price, default_risk=RISK_APPETITE, nifty_meta=None):
     """
@@ -423,7 +414,10 @@ def screen_mega_vcp(symbol, df, weekly_df, nifty_meta, market_cap_cr=10000, tv_m
         return None
 
     sma20 = float(close.rolling(20).mean().iloc[-1])
-    sl_raw = get_ema_support_sl(curr_close, sma10, sma20, sma50)
+    ema10 = float(close.ewm(span=10, adjust=False).mean().iloc[-1])
+    ema20 = float(close.ewm(span=20, adjust=False).mean().iloc[-1])
+    ema50 = float(close.ewm(span=50, adjust=False).mean().iloc[-1])
+    sl_raw = get_ema_support_sl(curr_close, ema10, ema20, ema50)
 
     entry, stop, sl_pts, qty = round_qty_5k_rule(curr_close, sl_raw, default_risk=RISK_APPETITE, nifty_meta=nifty_meta)
     candle = identify_candlestick_pattern(df)

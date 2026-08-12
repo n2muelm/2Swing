@@ -2,6 +2,12 @@
 
 All notable changes to **2Swing** are recorded here.
 
+## 2026-08-13 — 2Swing SL is the lower EMA
+
+- Stop was SMA10/20/50 with a 0.995 buffer and a 1.5% floor. That is gone.
+- Rule: **close > EMA10 → SL = EMA20**; **EMA20 < close ≤ EMA10 → SL = EMA50**; else EMA50.
+- Qty is recut from ₹5,000 / SL points, floored to 10.
+
 ## 2026-08-12 — Flat 5/4/3★ watchlist, no category sections
 
 - Dropped HAMMER / DOJI / MARUBOZU section headers (clutter). Candle type stays **only** on the `###` line above each ticker.
