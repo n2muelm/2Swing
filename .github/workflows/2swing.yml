@@ -69,7 +69,9 @@ jobs:
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
           RISK_APPETITE: "5000"
           ACCOUNTS_JSON: ${{ secrets.ACCOUNTS_JSON }}
-          GH_TOKEN: ${{ secrets.GH_TOKEN || secrets.GITHUB_TOKEN }}
+          GH_TOKEN: ${{ secrets.GH_TOKEN || secrets.GH_PAT_FOR_SECRETS || secrets.GITHUB_TOKEN }}
+          GH_PAT_FOR_SECRETS: ${{ secrets.GH_PAT_FOR_SECRETS }}
+          STOCKS_REPO: n2mu2/Stocks
         run: |
           echo "TV_WATCHLIST_NAME=$TV_WATCHLIST_NAME (must be exact '2Swing' — mirror)"
           python main.py

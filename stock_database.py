@@ -9,10 +9,21 @@ Provides clean access to:
 
 import os
 import csv
-from typing import List, Dict, Optional
+import io
+import re
+import json
+import base64
+from typing import List, Dict, Optional, Tuple
+
+import requests
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 DATA_DIR = os.path.join(BASE_DIR, "data")
+
+STOCKS_REPO = os.environ.get("STOCKS_REPO", "n2mu2/Stocks")
+STOCKS_JSON_PATH = os.environ.get("STOCKS_JSON_PATH", "india/Indian_Stocks.json")
+STOCKS_TXT_PATH = os.environ.get("STOCKS_TXT_PATH", "india/Indian_Symbols.txt")
+INDEX_SYMBOLS = {"NIFTY", "BANKNIFTY", "FINNIFTY", "MIDCPNIFTY", "NIFTYNXT50", "SENSEX"}
 
 def _get_data_path(filename: str) -> str:
     path = os.path.join(DATA_DIR, filename)
@@ -101,6 +112,163 @@ def get_swings_symbols() -> List[str]:
     records = get_swings_stocks_db()
     return sorted([r["Name"].strip() for r in records if r.get("Name")])
 
+
+def _gh_headers() -> dict:
+    token = (
+        os.environ.get("GH_TOKEN")
+        or os.environ.get("GH_PAT_FOR_SECRETS")
+        or os.environ.get("GITHUB_TOKEN")
+        or ""
+    ).strip()
+    headers = {"User-Agent": "2Swing-universe", "Accept": "application/vnd.github+json"}
+    if token:
+        headers["Authorization"] = f"Bearer {token}"
+    return headers
+
+
+def _norm_name(text: str) -> str:
+    text = (text or "").upper()
+    text = re.sub(r"\b(LIMITED|LTD|PVT|PRIVATE|THE|AND|&|OF|INDIA|INDIAN)\b", " ", text)
+    return re.sub(r"[^A-Z0-9]", "", text)
+
+
+def fetch_stocks_repo_rows() -> List[dict]:
+    """Load india/Indian_Stocks.json from n2mu2/Stocks (private, via GitHub API)."""
+    url = f"https://api.github.com/repos/{STOCKS_REPO}/contents/{STOCKS_JSON_PATH}"
+    resp = requests.get(url, headers=_gh_headers(), timeout=30)
+    resp.raise_for_status()
+    payload = resp.json()
+    if payload.get("encoding") == "base64" and payload.get("content"):
+        raw = base64.b64decode(payload["content"]).decode("utf-8")
+    else:
+        raw_headers = dict(_gh_headers())
+        raw_headers["Accept"] = "application/vnd.github.raw"
+        raw_resp = requests.get(url, headers=raw_headers, timeout=30)
+        raw_resp.raise_for_status()
+        raw = raw_resp.text
+    data = json.loads(raw)
+    rows = data.get("stocks", data if isinstance(data, list) else [])
+    print(f"[universe] {STOCKS_REPO}/{STOCKS_JSON_PATH}: {len(rows)} rows")
+    return rows
+
+
+def fetch_nse_equity_map() -> Tuple[Dict[str, str], Dict[str, str]]:
+    """Official NSE SYMBOL → company name. Fallback: TradingView India scanner."""
+    by_sym: Dict[str, str] = {}
+    by_name: Dict[str, str] = {}
+    nse_urls = (
+        "https://nsearchives.nseindia.com/content/equities/EQUITY_L.csv",
+        "https://archives.nseindia.com/content/equities/EQUITY_L.csv",
+    )
+    headers = {"User-Agent": "Mozilla/5.0", "Referer": "https://www.nseindia.com/"}
+    text = ""
+    for url in nse_urls:
+        try:
+            resp = requests.get(url, headers=headers, timeout=25)
+            if resp.ok and "SYMBOL" in resp.text[:200]:
+                text = resp.text
+                break
+        except Exception as exc:
+            print(f"[universe] NSE list miss {url}: {exc}")
+    if text:
+        reader = csv.DictReader(io.StringIO(text))
+        for row in reader:
+            sym = (row.get("SYMBOL") or "").strip().upper()
+            name = (row.get("NAME OF COMPANY") or "").strip()
+            if not sym:
+                continue
+            by_sym[sym] = name
+            by_name[_norm_name(name)] = sym
+            by_name[_norm_name(sym)] = sym
+        print(f"[universe] NSE equity list: {len(by_sym)} official tickers")
+        return by_sym, by_name
+
+    print("[universe] NSE CSV blocked — falling back to TradingView India scanner")
+    try:
+        payload = {
+            "filter": [
+                {"left": "exchange", "operation": "equal", "right": "NSE"},
+                {"left": "type", "operation": "equal", "right": "stock"},
+            ],
+            "columns": ["name", "description"],
+            "range": [0, 4000],
+            "markets": ["india"],
+        }
+        resp = requests.post(
+            "https://scanner.tradingview.com/india/scan",
+            json=payload,
+            timeout=30,
+            headers={"User-Agent": "Mozilla/5.0", "Content-Type": "application/json"},
+        )
+        resp.raise_for_status()
+        for row in resp.json().get("data", []):
+            vals = row.get("d") or []
+            if len(vals) < 2 or not vals[0]:
+                continue
+            sym = str(vals[0]).replace("NSE:", "").strip().upper()
+            name = str(vals[1] or "")
+            by_sym[sym] = name
+            by_name[_norm_name(name)] = sym
+            by_name[_norm_name(sym)] = sym
+        print(f"[universe] TradingView NSE map: {len(by_sym)} tickers")
+    except Exception as exc:
+        print(f"[universe] TV scanner fallback failed: {exc}")
+    return by_sym, by_name
+
+
+def resolve_stocks_to_nse(rows: List[dict], by_sym: Dict[str, str], by_name: Dict[str, str]) -> List[str]:
+    """Map Stocks Symbol/Company (often mashed names) onto official NSE tickers."""
+    resolved = []
+    exact = name_hit = missed = 0
+    for row in rows:
+        if row.get("IsIndex") is True:
+            continue
+        raw = (row.get("Symbol") or "").strip().upper()
+        if raw in INDEX_SYMBOLS:
+            continue
+        company = row.get("Company") or row.get("Swings_Name") or ""
+        if raw in by_sym:
+            resolved.append(raw)
+            exact += 1
+            continue
+        hit = by_name.get(_norm_name(company)) or by_name.get(_norm_name(raw))
+        if hit:
+            resolved.append(hit)
+            name_hit += 1
+            continue
+        missed += 1
+    unique = sorted(set(resolved))
+    print(
+        f"[universe] mapped exact={exact} name={name_hit} miss={missed} "
+        f"unique_nse={len(unique)}"
+    )
+    return unique
+
+
+def get_nse_scan_symbols() -> List[str]:
+    """
+    Primary 2Swing universe: n2mu2/Stocks Indian master, resolved to NSE codes.
+    Falls back to local F&O files if the private repo cannot be read.
+    """
+    try:
+        rows = fetch_stocks_repo_rows()
+        by_sym, by_name = fetch_nse_equity_map()
+        if rows and by_sym:
+            symbols = resolve_stocks_to_nse(rows, by_sym, by_name)
+            if symbols:
+                return symbols
+    except Exception as exc:
+        print(f"[universe] Stocks repo fetch failed: {exc}")
+
+    local = []
+    try:
+        local.extend(get_fno_symbols(include_indices=False))
+    except Exception:
+        pass
+    print(f"[universe] fallback local F&O symbols: {len(local)}")
+    return sorted(set(local))
+
+
 if __name__ == "__main__":
     us_syms = get_us_stocks_db()
     fno_lots = get_nse_fno_lot_sizes()
@@ -108,3 +276,5 @@ if __name__ == "__main__":
     print(f"✅ US Stocks DB: {len(us_syms)} symbols loaded.")
     print(f"✅ NSE F&O DB: {len(fno_lots)} F&O symbols loaded.")
     print(f"✅ Indian Swings DB: {len(swing_recs)} swing stocks loaded.")
+    live = get_nse_scan_symbols()
+    print(f"✅ Live n2mu2/Stocks NSE universe: {len(live)} symbols. sample={live[:8]}")

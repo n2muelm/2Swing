@@ -25,6 +25,10 @@ except:
 
 import yfinance as yf
 from datetime import datetime, timedelta
+try:
+    from stock_database import get_nse_scan_symbols
+except Exception:
+    get_nse_scan_symbols = None
 
 # Configuration & Universal 5K Risk Rule
 RISK_APPETITE = int(os.environ.get("DEFAULT_RISK_PER_STOCK", 5000))
@@ -290,9 +294,10 @@ def identify_candlestick_pattern(df):
 
     # SQUAT REVERSAL RECOVERY (Minervini: breaking out above recent squat/inverted-hammer high)
     if len(df) >= 4:
-        prev_high = float(high.iloc[-2])
-        prev_open = float(open_s.iloc[-2])
-        prev_close = float(close.iloc[-2])
+        prev = df.iloc[-2]
+        prev_high = float(prev["High"])
+        prev_open = float(prev["Open"])
+        prev_close = float(prev["Close"])
         prev_upper_wick = prev_high - max(prev_close, prev_open)
         prev_body = max(0.05, abs(prev_close - prev_open))
         if (prev_upper_wick > prev_body * 1.5) and (close_p > prev_high):
@@ -466,48 +471,118 @@ def format_watchlist_header(item):
     stars_val = item.get("stars", item.get("ema_stars", 3))
     return f"{stars_val}⭐️ 🟢 BUY Q {item['qty']} • SL {item['sl_pts']} • SL ₹ {item['sl_price']} • ₹ {item['price']} • {buildup_tag}{item['candle']} {tag}"
 
+def _download_yahoo_batched(tickers, period="5y", batch_size=80):
+    """Download Yahoo daily bars in chunks so a 1,000+ NSE universe fits in Actions."""
+    frames = {}
+    total = len(tickers)
+    for i in range(0, total, batch_size):
+        chunk = tickers[i:i + batch_size]
+        print(f"📥 Yahoo batch {i // batch_size + 1}/{(total + batch_size - 1) // batch_size} ({len(chunk)} tickers)...")
+        try:
+            data = yf.download(
+                chunk, period=period, interval="1d", group_by="ticker",
+                progress=False, threads=True, auto_adjust=False,
+            )
+        except Exception as exc:
+            print(f"⚠️ Yahoo batch failed: {exc}")
+            continue
+        for tkr in chunk:
+            try:
+                if len(chunk) == 1:
+                    df = data
+                else:
+                    df = data[tkr]
+                df = df.dropna(subset=["Close"])
+                if len(df) >= 50:
+                    frames[tkr] = df
+            except Exception:
+                continue
+    return frames
+
+
+def load_scan_universe():
+    """n2mu2/Stocks Indian master (resolved NSE codes). Fallback: hardcoded 79."""
+    symbols = []
+    if get_nse_scan_symbols:
+        try:
+            symbols = get_nse_scan_symbols()
+        except Exception as exc:
+            print(f"⚠️ Stocks universe loader failed: {exc}")
+    if not symbols:
+        symbols = list(NSE_UNIVERSE_CAPS.keys())
+        print(f"⚠️ Using hardcoded fallback universe ({len(symbols)} names)")
+    else:
+        # Keep any legacy 79 tickers that Stocks missed so old names are never dropped.
+        extra = [s for s in NSE_UNIVERSE_CAPS if s not in symbols]
+        if extra:
+            symbols.extend(extra)
+            print(f"[universe] added {len(extra)} legacy tickers missing from Stocks map")
+    # de-dupe, drop indices
+    skip = {"NIFTY", "BANKNIFTY", "FINNIFTY", "MIDCPNIFTY", "NIFTYNXT50", "SENSEX"}
+    symbols = sorted({s.strip().upper() for s in symbols if s and s.strip().upper() not in skip})
+    print(f"📚 Scan universe: {len(symbols)} NSE symbols (source n2mu2/Stocks)")
+    return symbols
+
+
 def main():
     print("🚀 Starting 5SwingGH — Standalone GitHub-Native VCP Scanner (19-Filter + Mega Indicator)...")
-    symbols = list(NSE_UNIVERSE_CAPS.keys())
-    tv_meta = fetch_tradingview_pdl_pdh(symbols)
-    
+    symbols = load_scan_universe()
+    tv_meta = {}
+    for i in range(0, len(symbols), 150):
+        tv_meta.update(fetch_tradingview_pdl_pdh(symbols[i:i + 150]))
+
     yf_tickers = [f"{s}.NS" for s in symbols] + ["^NSEI"]
-    print(f"📥 Downloading 5-year daily & weekly price history for {len(yf_tickers)} NSE tickers...")
-    data = yf.download(yf_tickers, period="5y", interval="1d", group_by='ticker', progress=False, threads=True)
+    print(f"📥 Downloading 5-year daily history for {len(yf_tickers)} tickers in batches...")
+    frames = _download_yahoo_batched(yf_tickers, period="5y", batch_size=80)
 
     # Extract NIFTY market regime & relative strength metrics
     nifty_meta = {"nClose": 24500, "nSMA50": 24000, "nRet50": 1.02}
     try:
-        n_df = data["^NSEI"].dropna(subset=['Close'])
+        n_df = frames["^NSEI"].dropna(subset=["Close"])
         if len(n_df) >= 50:
-            n_close = float(n_df['Close'].iloc[-1])
-            n_sma50 = float(n_df['Close'].rolling(50).mean().iloc[-1])
-            n_ret50 = n_close / float(n_df['Close'].iloc[-50])
+            n_close = float(n_df["Close"].iloc[-1])
+            n_sma50 = float(n_df["Close"].rolling(50).mean().iloc[-1])
+            n_ret50 = n_close / float(n_df["Close"].iloc[-50])
             nifty_meta = {"nClose": n_close, "nSMA50": n_sma50, "nRet50": n_ret50}
             print(f"📈 NIFTY Regime: LTP {n_close:.1f} > SMA50 {n_sma50:.1f} | 50D Return: {round((n_ret50-1)*100, 2)}%")
     except Exception as e:
         print(f"⚠️ Could not compute NIFTY regime metrics, using default: {e}")
 
     qualified = []
+    screened = 0
+    skipped_history = 0
+    crash_count = 0
     for s in symbols:
         try:
-            df = data[f"{s}.NS"].dropna(subset=['Close'])
+            df = frames.get(f"{s}.NS")
+            if df is None:
+                skipped_history += 1
+                continue
+            df = df.dropna(subset=["Close"])
             if len(df) < 252:
+                skipped_history += 1
                 continue
-            weekly_df = df.resample('W-FRI').last().dropna(subset=['Close'])
+            weekly_df = df.resample("W-FRI").last().dropna(subset=["Close"])
             if len(weekly_df) < 50:
+                skipped_history += 1
                 continue
-
+            screened += 1
             meta = tv_meta.get(s, {})
             mcap = NSE_UNIVERSE_CAPS.get(s, 10000)
             result = screen_mega_vcp(s, df, weekly_df, nifty_meta, mcap, meta)
             if result:
                 qualified.append(result)
         except Exception as e:
+            crash_count += 1
+            if crash_count <= 15:
+                print(f"⚠️ skip {s}: {type(e).__name__}: {e}")
             continue
 
     qualified.sort(key=lambda x: (x["score"], x["price"]), reverse=True)
-    print(f"✅ Screened {len(symbols)} stocks. Qualified VCP & 19-Filter candidates: {len(qualified)}")
+    print(
+        f"✅ Universe {len(symbols)} | Yahoo+history {screened} | no/short history {skipped_history} | "
+        f"crashes {crash_count} | Qualified: {len(qualified)}"
+    )
 
     categories_order = [
         "BULLISH ENGULFING & REVERSALS",

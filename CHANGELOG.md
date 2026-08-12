@@ -2,6 +2,14 @@
 
 All notable changes to **2Swing** are recorded here.
 
+## 2026-08-12 — Universe from n2mu2/Stocks + candle crash fix
+
+- 2Swing no longer screens a hardcoded 79-name dict. Universe is pulled live from [`n2mu2/Stocks`](https://github.com/n2mu2/Stocks) `india/Indian_Stocks.json` (1,178 Indian names).
+- Swings rows are company-style strings, not NSE codes — they are mapped through the official NSE equity list (TradingView scanner fallback) before Yahoo download.
+- Batched Yahoo (80) and TradingView PDL fetches so ~1,000 names fit in Actions.
+- Fixed `identify_candlestick_pattern` NameError (`high` / `open_s` / `close` undefined) that silently dropped every non-doji pass (SOTL, IOLCP, LLOYDSENGG, …).
+- Hardcoded 79 remains only as a fallback / missing-ticker merge.
+
 ## 2026-08-12 — Remove scheduled run
 
 - Dropped the weekday cron (`0 13 * * 1-5`, 18:30 IST) from `2swing.yml`.

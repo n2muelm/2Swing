@@ -25,15 +25,19 @@ Repo `latest_results.json` is committed as mirror of TV `2Swing`.
 - **Format:** `🟢 BUY Q: 219 || SL: 22 || SL ₹: 1852 || ₹1875` + `NSE:SYMBOL`
 - **Accounts:** Up to 10 via `TV_SESSIONID` / `TV_SESSIONID_SIGN` (or `ACCOUNTS_JSON` for Chartink)
 
+## Universe
+
+5SwingGH no longer uses a hardcoded 79-name list. It pulls `india/Indian_Stocks.json` from private [`n2mu2/Stocks`](https://github.com/n2mu2/Stocks) and maps company-style Swings names onto official NSE tickers before Yahoo download.
+
 ## Workflow
 
-- `on: schedule 0 13 * * 1-5` → 18:30 IST daily + `workflow_dispatch` manual
+- **Manual only** (`workflow_dispatch`). Trigger from Actions or APTrade.
 - Secrets needed (in `2Swing` repo → Settings → Secrets):
   ```
   TV_SESSIONID, TV_SESSIONID_SIGN ... TV_SESSIONID_10
   TELEGRAM_BOT_TOKEN, TELEGRAM_CHAT_ID (optional)
   ACCOUNTS_JSON (optional, for Chartink Atlas widget: {"chartink": {"dashboard_id":..., "widget_name":"VCP - JohnXWick"}})
-  GH_TOKEN (for private tvdatafeed)
+  GH_TOKEN or GH_PAT_FOR_SECRETS (private tvdatafeed + n2mu2/Stocks)
   ```
 
 ## Local Test
