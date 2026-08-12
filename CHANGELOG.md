@@ -2,6 +2,12 @@
 
 All notable changes to **2Swing** are recorded here.
 
+## 2026-08-12 — 5★ watchlist, TV ticker underscores, T1/T2
+
+- TradingView list is **5★ only** (all names still written to `latest_results.json`). Override with `TV_MIN_STARS`.
+- NSE tickers with `-` / `&` are pushed as TV underscores: `BAJAJ-AUTO` → `NSE:BAJAJ_AUTO`, `NAM-INDIA` → `NSE:NAM_INDIA`.
+- Narration now includes **T1 = 2R** and **T2 = 3R** from the 5K stop. Watchlists cannot draw on the chart — add `2swing_targets.pine` on the layout for Stop / Target 1 / Target 2 lines.
+
 ## 2026-08-12 — Universe from n2mu2/Stocks + candle crash fix
 
 - 2Swing no longer screens a hardcoded 79-name dict. Universe is pulled live from [`n2mu2/Stocks`](https://github.com/n2mu2/Stocks) `india/Indian_Stocks.json` (1,178 Indian names).

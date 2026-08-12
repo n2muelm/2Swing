@@ -1,0 +1,40 @@
+//@version=5
+indicator("2Swing SL / Target 1 / Target 2", overlay=true, max_lines_count=8, max_labels_count=8)
+
+// Same protective stop as swing_engine.py (SMA stand-in for the Python MA stack):
+// if close > SMA10 → SL = SMA20 × 0.995
+// else if close > SMA20 → SL = SMA50 × 0.995
+// else SL = SMA50 × 0.995
+// floor: stop at least 1.5% below close
+// T1 = 2R, T2 = 3R
+
+sma10 = ta.sma(close, 10)
+sma20 = ta.sma(close, 20)
+sma50 = ta.sma(close, 50)
+
+raw_sl = close > sma10 ? sma20 * 0.995 : sma50 * 0.995
+sl = (close - raw_sl) / close < 0.015 ? close * 0.985 : raw_sl
+risk = close - sl
+t1 = close + 2.0 * risk
+t2 = close + 3.0 * risk
+
+var line slLine = na
+var line t1Line = na
+var line t2Line = na
+var label slLab = na
+var label t1Lab = na
+var label t2Lab = na
+
+if barstate.islast
+    line.delete(slLine)
+    line.delete(t1Line)
+    line.delete(t2Line)
+    label.delete(slLab)
+    label.delete(t1Lab)
+    label.delete(t2Lab)
+    slLine := line.new(bar_index - 8, sl, bar_index + 8, sl, color=color.new(color.red, 0), width=2, style=line.style_solid, extend=extend.both)
+    t1Line := line.new(bar_index - 8, t1, bar_index + 8, t1, color=color.new(color.teal, 0), width=2, style=line.style_solid, extend=extend.both)
+    t2Line := line.new(bar_index - 8, t2, bar_index + 8, t2, color=color.new(color.lime, 0), width=2, style=line.style_solid, extend=extend.both)
+    slLab := label.new(bar_index + 4, sl, "Stop  ₹" + str.tostring(math.round(sl)), style=label.style_label_left, color=color.new(color.red, 70), textcolor=color.red, size=size.small)
+    t1Lab := label.new(bar_index + 4, t1, "Target 1  ₹" + str.tostring(math.round(t1)), style=label.style_label_left, color=color.new(color.teal, 70), textcolor=color.teal, size=size.small)
+    t2Lab := label.new(bar_index + 4, t2, "Target 2  ₹" + str.tostring(math.round(t2)), style=label.style_label_left, color=color.new(color.lime, 70), textcolor=color.lime, size=size.small)

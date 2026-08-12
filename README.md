@@ -25,6 +25,22 @@ Repo `latest_results.json` is committed as mirror of TV `2Swing`.
 - **Format:** `🟢 BUY Q: 219 || SL: 22 || SL ₹: 1852 || ₹1875` + `NSE:SYMBOL`
 - **Accounts:** Up to 10 via `TV_SESSIONID` / `TV_SESSIONID_SIGN` (or `ACCOUNTS_JSON` for Chartink)
 
+## Stars, stop, targets
+
+| Stars | Rule |
+|---|---|
+| **5★** | score ≥ 11 **and** VCP coil, **or** squat-reversal recovery candle, **or** score ≥ 10 and tennis-ball close (top 25% of the day) |
+| **4★** | score ≥ 10 but no coil / squat / tennis-ball |
+| **3★** | everything else that still passed the 19-filter door |
+
+TV watchlist keeps **5★ only**. Full tape stays in `latest_results.json`.
+
+**Stop:** if close > SMA10 → SMA20 × 0.995; else SMA50 × 0.995; never tighter than 1.5%. Qty = floor(₹5,000 / SL pts / 10) × 10.
+
+**Targets:** T1 = entry + 2×SL pts (2R), T2 = entry + 3×SL pts (3R). On the chart, add `2swing_targets.pine` (watchlists cannot draw lines).
+
+**TV tickers:** `BAJAJ-AUTO` → `NSE:BAJAJ_AUTO`.
+
 ## Universe
 
 5SwingGH no longer uses a hardcoded 79-name list. It pulls `india/Indian_Stocks.json` from private [`n2mu2/Stocks`](https://github.com/n2mu2/Stocks) and maps company-style Swings names onto official NSE tickers before Yahoo download.

@@ -193,7 +193,7 @@ def send_telegram_alert(message, title=None):
 def fetch_tradingview_pdl_pdh(symbols):
     """Fetches True Market Data PDL/PDH from TradingView India Scanner API (low[1], high[1])."""
     url = "https://scanner.tradingview.com/india/scan"
-    tickers = [f"NSE:{s}" for s in symbols]
+    tickers = [nse_to_tv_ticker(s) for s in symbols]
     payload = {
         "symbols": {"tickers": tickers},
         "columns": ["low[1]", "high[1]", "close[1]"]
@@ -216,6 +216,22 @@ def fetch_tradingview_pdl_pdh(symbols):
     except Exception as e:
         print(f"[TV-API] Could not fetch TradingView PDL/PDH: {e}")
     return {}
+
+def nse_to_tv_ticker(symbol: str) -> str:
+    """TradingView NSE symbols use underscore. Yahoo/NSE use hyphen.
+    BAJAJ-AUTO → NSE:BAJAJ_AUTO, NAM-INDIA → NSE:NAM_INDIA, M&M → NSE:M_M.
+    """
+    clean = (symbol or "").strip().upper().replace("NSE:", "").replace("BSE:", "")
+    clean = clean.replace("-", "_").replace("&", "_").replace(" ", "_")
+    return f"NSE:{clean}"
+
+
+def compute_targets(entry: int, sl_pts: int) -> tuple[int, int]:
+    """T1 = 2R, T2 = 3R measured from the 5K stop distance."""
+    t1 = int(entry + 2 * sl_pts)
+    t2 = int(entry + 3 * sl_pts)
+    return t1, t2
+
 
 def get_ema_support_sl(price: float, ema10: float, ema20: float, ema50: float, buffer: float = 0.995) -> float:
     """
@@ -469,7 +485,13 @@ def format_watchlist_header(item):
     tag = item.get("context_tag", "[VCP COIL]")
     buildup_tag = f"⭐ {item['buildup']} • " if item.get("buildup") else ""
     stars_val = item.get("stars", item.get("ema_stars", 3))
-    return f"{stars_val}⭐️ 🟢 BUY Q {item['qty']} • SL {item['sl_pts']} • SL ₹ {item['sl_price']} • ₹ {item['price']} • {buildup_tag}{item['candle']} {tag}"
+    t1 = item.get("t1")
+    t2 = item.get("t2")
+    tgt = f" • T1 ₹ {t1} • T2 ₹ {t2}" if t1 and t2 else ""
+    return (
+        f"{stars_val}⭐️ 🟢 BUY Q {item['qty']} • SL {item['sl_pts']} • SL ₹ {item['sl_price']}"
+        f"{tgt} • ₹ {item['price']} • {buildup_tag}{item['candle']} {tag}"
+    )
 
 def _download_yahoo_batched(tickers, period="5y", batch_size=80):
     """Download Yahoo daily bars in chunks so a 1,000+ NSE universe fits in Actions."""
@@ -591,15 +613,25 @@ def main():
         "DOJI & SPINNING TOP",
         "RARE JAPANESE (HIKKAKE)"
     ]
+    min_stars = int(os.environ.get("TV_MIN_STARS", "5"))
+    watchlist_items = [it for it in qualified if int(it.get("stars", 0)) >= min_stars]
+    print(
+        f"⭐ Stars: 5={sum(1 for i in qualified if i.get('stars')==5)} "
+        f"4={sum(1 for i in qualified if i.get('stars')==4)} "
+        f"3={sum(1 for i in qualified if i.get('stars')==3)} "
+        f"→ TV watchlist keeps {len(watchlist_items)} with ≥{min_stars}★"
+    )
+
     grouped = {cat: [] for cat in categories_order}
-    for item in qualified:
+    for item in watchlist_items:
         cat = categorize_pattern(item['candle'])
         grouped[cat].append(item)
 
     ist_now = datetime.now() + timedelta(hours=5, minutes=30)
     watchlist_payload = [
-        f"###Last updated: {ist_now.strftime('%d.%m.%y %I:%M %p IST')}", "###5K Risk per stock",
-        f"###{TRADINGVIEW_WATCHLIST_NAME} (Daily TF • PineScript Mega VCP)"
+        f"###Last updated: {ist_now.strftime('%d.%m.%y %I:%M %p IST')}",
+        "###5K Risk per stock • T1=2R • T2=3R",
+        f"###{TRADINGVIEW_WATCHLIST_NAME} (Daily TF • {min_stars}★+ only)",
     ]
     telegram_sections = []
 
@@ -612,9 +644,11 @@ def main():
         for idx, item in enumerate(items[:10], 1):
             header = format_watchlist_header(item)
             watchlist_payload.append(f"###{header}")
-            watchlist_payload.append(f"NSE:{item['clean_symbol']}")
+            watchlist_payload.append(item.get("tv_symbol") or nse_to_tv_ticker(item["clean_symbol"]))
             cat_lines.append(
-                f"{idx:02d}. {item.get('stars', 3)}⭐️ 🟢 {item['clean_symbol']} • Q {item['qty']} • SL {item['sl_pts']} • SL ₹{item['sl_price']} • ₹{item['price']} • {item['candle']}"
+                f"{idx:02d}. {item.get('stars', 3)}⭐️ 🟢 {item['clean_symbol']} • Q {item['qty']} • "
+                f"SL {item['sl_pts']} • SL ₹{item['sl_price']} • T1 ₹{item.get('t1')} • T2 ₹{item.get('t2')} • "
+                f"₹{item['price']} • {item['candle']}"
             )
         telegram_sections.append("\n".join(cat_lines))
 
@@ -622,14 +656,21 @@ def main():
         "lastUpdated": datetime.now().strftime("%d.%m.%y %I:%M %p IST"),
         "scanName": "2Swing (PineScript Mega VCP)",
         "count": len(qualified),
+        "watchlistCount": len(watchlist_items),
+        "watchlistMinStars": min_stars,
         "symbols": [
             {
                 "symbol": item["clean_symbol"],
+                "tvSymbol": item.get("tv_symbol") or nse_to_tv_ticker(item["clean_symbol"]),
                 "companyName": f"{item['clean_symbol']} Limited",
                 "price": item["price"],
                 "slPrice": item["sl_price"],
                 "slPts": item["sl_pts"],
+                "t1": item.get("t1"),
+                "t2": item.get("t2"),
                 "qty": item["qty"],
+                "stars": item.get("stars"),
+                "onWatchlist": int(item.get("stars", 0)) >= min_stars,
                 "candlePattern": item["candle"],
                 "changePercent": item["change_percent"],
                 "scanName": item["scanName"]
