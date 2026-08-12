@@ -2,9 +2,6 @@ name: 2Swing — Unified Swing Engine
 
 on:
   workflow_dispatch:
-  schedule:
-    # Daily 18:30 IST = 13:00 UTC (after market close, Chartink Atlas updated)
-    - cron: '0 13 * * 1-5'
 
 permissions:
   contents: write
