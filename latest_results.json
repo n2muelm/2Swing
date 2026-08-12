@@ -1,5 +1,5 @@
 {
-  "lastUpdated": "12.08.26 05:13 PM IST",
+  "lastUpdated": "12.08.26 05:35 PM IST",
   "scanName": "2Swing (PineScript Mega VCP)",
   "count": 3,
   "symbols": [
@@ -18,8 +18,8 @@
       "symbol": "E2E",
       "companyName": "E2E Limited",
       "price": 631,
-      "slPrice": 522,
-      "slPts": 109,
+      "slPrice": 515,
+      "slPts": 116,
       "qty": 40,
       "candlePattern": "BULLISH DOJI",
       "changePercent": 0.64,
@@ -29,12 +29,12 @@
       "symbol": "BLISSGVS",
       "companyName": "BLISSGVS Limited",
       "price": 490,
-      "slPrice": 472,
-      "slPts": 18,
-      "qty": 270,
+      "slPrice": 480,
+      "slPts": 10,
+      "qty": 500,
       "candlePattern": "BEARISH DOJI",
       "changePercent": -0.91,
-      "scanName": "5SwingGH (19-Filter Chartink)"
+      "scanName": "5SwingGH (Mega VCP Score: 13/13)"
     }
   ]
 }
