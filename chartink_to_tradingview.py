@@ -53,6 +53,13 @@ TELEGRAM_CHAT_ID = os.environ.get("TELEGRAM_CHAT_ID", "")
 TVWLFORMAT_NAME = "TVWLFORMAT"
 TRADINGVIEW_WATCHLIST_NAME = os.environ.get("TV_WATCHLIST_NAME", "2Swing")
 RISK_APPETITE = float(os.environ.get("RISK_APPETITE", "5000"))
+TV_SEPARATOR_MARK = "🔶"
+TV_SEPARATOR_LEN = 22
+
+
+def tv_separator(index: int = 0) -> str:
+    """TradingView drops duplicate ### lines, so each bar is a unique length."""
+    return "###" + (TV_SEPARATOR_MARK * (TV_SEPARATOR_LEN + int(index)))
 
 # ========================================================================= #
 

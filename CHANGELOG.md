@@ -2,6 +2,11 @@
 
 All notable changes to **2Swing** are recorded here.
 
+## 2026-08-13 — 🔶 bar between 5★ / 4★ / 3★
+
+- Same `🔶🔶🔶…` separator as the other desks, before each star group.
+- Each bar is a unique length (TradingView drops duplicate `###` lines).
+
 ## 2026-08-13 — Actions title shows narration
 
 - `workflow_dispatch` now has a **narration** input. That text is the GitHub Actions run title so you can see *what changed* instead of a generic name.

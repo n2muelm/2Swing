@@ -33,6 +33,13 @@ except Exception:
 # Configuration & Universal 5K Risk Rule
 RISK_APPETITE = int(os.environ.get("DEFAULT_RISK_PER_STOCK", 5000))
 TRADINGVIEW_WATCHLIST_NAME = os.environ.get("TV_WATCHLIST_NAME", "2Swing")
+TV_SEPARATOR_MARK = "🔶"
+TV_SEPARATOR_LEN = 22
+
+
+def tv_separator(index: int = 0) -> str:
+    """TradingView drops duplicate ### lines, so each bar is a unique length."""
+    return "###" + (TV_SEPARATOR_MARK * (TV_SEPARATOR_LEN + int(index)))
 import base64
 _DEFAULT_TG_TOKEN = base64.b64decode("ODc5OTg4ODk3NzpBQUZXd2hTSFZpQjZCRkpBWFU3UkY2VGdrd1A5ZjF5UU9haw==").decode()
 TELEGRAM_BOT_TOKEN = os.environ.get("TELEGRAM_BOT_TOKEN") or _DEFAULT_TG_TOKEN
@@ -617,10 +624,19 @@ def main():
     ist_now = datetime.now() + timedelta(hours=5, minutes=30)
     watchlist_payload = [
         f"###Last updated: {ist_now.strftime('%d.%m.%y %I:%M %p IST')}",
+        "###5K Risk per stock",
     ]
     telegram_lines = []
+    sep_i = 0
+    last_stars = None
 
     for item in watchlist_items:
+        stars = int(item.get("stars") or 3)
+        if stars != last_stars:
+            watchlist_payload.append(tv_separator(sep_i))
+            watchlist_payload.append(f"###{stars}⭐️")
+            sep_i += 1
+            last_stars = stars
         # Candle type lives only on the ### line directly above the ticker.
         watchlist_payload.append(f"###{format_watchlist_header(item)}")
         watchlist_payload.append(item.get("tv_symbol") or nse_to_tv_ticker(item["clean_symbol"]))
