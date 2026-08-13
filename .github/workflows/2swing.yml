@@ -1,7 +1,14 @@
 name: 2Swing — Unified Swing Engine
+run-name: "${{ inputs.narration || '2Swing scan — no narration given' }}"
 
 on:
   workflow_dispatch:
+    inputs:
+      narration:
+        description: "What changed / why this run (this is the Actions title)"
+        required: false
+        default: ""
+        type: string
 
 permissions:
   contents: write

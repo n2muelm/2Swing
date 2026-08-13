@@ -2,6 +2,10 @@
 
 All notable changes to **2Swing** are recorded here.
 
+## 2026-08-13 — Actions title shows narration
+
+- `workflow_dispatch` now has a **narration** input. That text is the GitHub Actions run title so you can see *what changed* instead of a generic name.
+
 ## 2026-08-13 — Always ₹5,000 risk
 
 - Removed Nifty&lt;SMA50 half-size (₹2,500). 2Swing is **₹5,000 or skip**, same as Stocks `rules/TRADING_RULES.md`.
