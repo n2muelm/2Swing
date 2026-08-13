@@ -425,7 +425,13 @@ def screen_mega_vcp(symbol, df, weekly_df, nifty_meta, market_cap_cr=10000, tv_m
     entry, stop, sl_pts, qty = round_qty_5k_rule(curr_close, sl_raw, default_risk=RISK_APPETITE, nifty_meta=nifty_meta)
     candle = identify_candlestick_pattern(df)
 
-    context_tag = "[VCP COIL]" if (curr_close >= high52w * 0.85 and (coil or dry)) else "[REVERSAL]"
+    near_high = curr_close >= high52w * 0.85
+    stage2 = bool(c1 and c2 and c3)
+    beats_nifty = bool(c12)
+    # Tight AI overlay (the 2Swing-exp gate): stage-2 + coil + dry + ≥12 + near 52w + RS.
+    ai_pick = bool(stage2 and coil and dry and score >= 12 and near_high and beats_nifty)
+    ai_stars = 5 if (ai_pick and passes_19_filters and score >= 12 and coil) else (4 if ai_pick else 0)
+    context_tag = "[VCP COIL]" if (near_high and (coil or dry)) else "[REVERSAL]"
     scan_label = "5SwingGH (19-Filter Chartink)" if passes_19_filters else f"5SwingGH (Mega VCP Score: {score}/13)"
 
     c0 = curr_close
@@ -481,11 +487,11 @@ def categorize_pattern(pattern_name: str) -> str:
     else:
         return "DOJI & SPINNING TOP"
 
-def format_watchlist_header(item):
+def format_watchlist_header(item, stars=None):
     """TradingView Watchlist header with ⭐️ rating at front: 5⭐️ 🟢 BUY Q 100 • SL 50 • SL ₹ 1335 • ₹ 1385 • HAMMER [VCP COIL]"""
     tag = item.get("context_tag", "[VCP COIL]")
     buildup_tag = f"⭐ {item['buildup']} • " if item.get("buildup") else ""
-    stars_val = item.get("stars", item.get("ema_stars", 3))
+    stars_val = stars if stars is not None else item.get("stars", item.get("ema_stars", 3))
     t1 = item.get("t1")
     t2 = item.get("t2")
     tgt = f" • T1 ₹ {t1} • T2 ₹ {t2}" if t1 and t2 else ""
@@ -618,41 +624,76 @@ def main():
         f"⭐ Stars: 5={sum(1 for i in qualified if i['stars']==5)} "
         f"4={sum(1 for i in qualified if i['stars']==4)} "
         f"3={sum(1 for i in qualified if i['stars']==3)} "
-        f"→ TV flat list {len(watchlist_items)} (5★ then 4★ then 3★, no category sections)"
+        f"→ TV {len(watchlist_items)} (AI block first, then 2Swing 5★→3★)"
+    )
+
+    MAX_AI = 12
+    ai_items = [it for it in qualified if it.get("ai_pick")]
+    for it in ai_items:
+        it["ai_stars"] = 5 if (it.get("passes_19_filters") and it.get("score", 0) >= 12 and it.get("coil")) else 4
+    ai_items.sort(key=lambda x: (x["ai_stars"], x.get("score", 0), x["price"]), reverse=True)
+    ai_items = ai_items[:MAX_AI]
+    ai_syms = {it["clean_symbol"] for it in ai_items}
+    rest_items = [it for it in watchlist_items if it["clean_symbol"] not in ai_syms]
+    print(
+        f"🧪 AI overlay: {len(ai_items)} (5={sum(1 for i in ai_items if i['ai_stars']==5)} "
+        f"4={sum(1 for i in ai_items if i['ai_stars']==4)}) · 2Swing rest {len(rest_items)}"
     )
 
     ist_now = datetime.now() + timedelta(hours=5, minutes=30)
     watchlist_payload = [
         f"###Last updated: {ist_now.strftime('%d.%m.%y %I:%M %p IST')}",
         "###5K Risk per stock",
+        "###Order: 🧪 AI first, then 2Swing · 5⭐️→3⭐️",
     ]
-    telegram_lines = []
     sep_i = 0
-    last_stars = None
 
-    for item in watchlist_items:
-        stars = int(item.get("stars") or 3)
-        if stars != last_stars:
-            watchlist_payload.append(tv_separator(sep_i))
-            watchlist_payload.append(f"###{stars}⭐️")
-            sep_i += 1
-            last_stars = stars
-        # Candle type lives only on the ### line directly above the ticker.
-        watchlist_payload.append(f"###{format_watchlist_header(item)}")
-        watchlist_payload.append(item.get("tv_symbol") or nse_to_tv_ticker(item["clean_symbol"]))
-        telegram_lines.append(
-            f"{item.get('stars', 3)}⭐️ 🟢 {item['clean_symbol']} • Q {item['qty']} • "
+    def append_star_block(items, star_key, section_label):
+        nonlocal sep_i
+        last_stars = None
+        for item in items:
+            stars = int(item.get(star_key) or 3)
+            if stars != last_stars:
+                watchlist_payload.append(tv_separator(sep_i))
+                sep_i += 1
+                watchlist_payload.append(f"###{section_label} · {stars}⭐️")
+                last_stars = stars
+            watchlist_payload.append(f"###{format_watchlist_header(item, stars=stars)}")
+            watchlist_payload.append(item.get("tv_symbol") or nse_to_tv_ticker(item["clean_symbol"]))
+
+    watchlist_payload.append(tv_separator(sep_i))
+    sep_i += 1
+    watchlist_payload.append("###🧪 AI · stage2 + coil + dry + ≥12 + RS")
+    if ai_items:
+        append_star_block(ai_items, "ai_stars", "🧪 AI")
+    watchlist_payload.append(tv_separator(sep_i))
+    sep_i += 1
+    watchlist_payload.append("###2Swing")
+    if rest_items:
+        append_star_block(rest_items, "stars", "2Swing")
+
+    def tg_line(item, stars):
+        return (
+            f"{stars}⭐️ 🟢 {item['clean_symbol']} • Q {item['qty']} • "
             f"SL {item['sl_pts']} • SL ₹{item['sl_price']} • T1 ₹{item.get('t1')} • T2 ₹{item.get('t2')} • "
             f"₹{item['price']}"
         )
-    telegram_sections = ["\n".join(telegram_lines)] if telegram_lines else []
+
+    ai_tg = [tg_line(it, it["ai_stars"]) for it in ai_items]
+    rest_tg = [tg_line(it, it.get("stars", 3)) for it in rest_items]
+    telegram_sections = [
+        "<b>🧪 AI · stage2 + coil + dry + ≥12 + RS</b>\n" + ("\n".join(ai_tg) if ai_tg else "No AI names today."),
+        f"<b>2SWING · rest ({len(rest_items)})</b>\n" + ("\n".join(rest_tg) if rest_tg else "None."),
+    ]
 
     output_data = {
         "lastUpdated": datetime.now().strftime("%d.%m.%y %I:%M %p IST"),
-        "scanName": "2Swing (PineScript Mega VCP)",
+        "scanName": "2Swing (PineScript Mega VCP + AI overlay)",
         "count": len(qualified),
-        "watchlistCount": len(watchlist_items),
+        "watchlistCount": len(ai_items) + len(rest_items),
         "watchlistMinStars": min_stars,
+        "aiCount": len(ai_items),
+        "aiSymbols": [it["clean_symbol"] for it in ai_items],
         "symbols": [
             {
                 "symbol": item["clean_symbol"],
@@ -665,6 +706,8 @@ def main():
                 "t2": item.get("t2"),
                 "qty": item["qty"],
                 "stars": item.get("stars"),
+                "aiPick": bool(item.get("ai_pick")),
+                "aiStars": item.get("ai_stars") or 0,
                 "onWatchlist": int(item.get("stars", 0)) >= min_stars,
                 "candlePattern": item["candle"],
                 "changePercent": item["change_percent"],
@@ -687,9 +730,18 @@ def main():
 
     # 2. Send Telegram Notification
     tg_msg = (
-        f"<b>🚀 2SWING • NATIVE VCP BREAKOUT ENGINE</b>\n\n" +
+        f"<b>🚀 2SWING • AI on top, then full tape</b>\n\n" +
         ("\n\n".join(telegram_sections) if telegram_sections else "No qualified VCP candidates today.")
     ).strip()
+    if len(tg_msg) > 3900:
+        # Keep the AI block intact; trim the rest so Telegram does not drop the message.
+        head = f"<b>🚀 2SWING • AI on top, then full tape</b>\n\n{telegram_sections[0]}\n\n"
+        tail = telegram_sections[1] if len(telegram_sections) > 1 else ""
+        room = 3900 - len(head) - 40
+        if room > 80:
+            tg_msg = head + tail[:room] + "\n… (rest on TV 2Swing)"
+        else:
+            tg_msg = head[:3900]
     send_telegram_alert(tg_msg, title=None)
 
 if __name__ == "__main__":

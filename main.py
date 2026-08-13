@@ -79,7 +79,7 @@ if __name__ == "__main__":
     # Ensure TV watchlist name is exactly 2Swing (mirror)
     os.environ["TV_WATCHLIST_NAME"] = "2Swing"
     print("2Swing — Unified Swing Engine")
-    print("Chartink Atlas + 5SwingGH → TV watchlist '2Swing' (mirror, nothing else interferes)")
+    print("Chartink Atlas + 5SwingGH → TV watchlist '2Swing' (🧪 AI block first, then full tape)")
     print(f"TV_WATCHLIST_NAME={os.environ['TV_WATCHLIST_NAME']}")
 
     # For the merged repo, we run swing_engine as primary (it has full 5K risk, TV push)
@@ -93,4 +93,4 @@ if __name__ == "__main__":
     run_swing()
     merge_results()
 
-    print("\n✅ 2Swing unified run done — TV watchlist '2Swing' is mirror of repo")
+    print("\n✅ 2Swing unified run done — TV '2Swing' is 🧪 AI first, then full tape")
