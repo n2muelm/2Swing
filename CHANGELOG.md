@@ -2,6 +2,10 @@
 
 All notable changes to **2Swing** are recorded here.
 
+## 2026-08-13 — Always ₹5,000 risk
+
+- Removed Nifty&lt;SMA50 half-size (₹2,500). 2Swing is **₹5,000 or skip**, same as Stocks `rules/TRADING_RULES.md`.
+
 ## 2026-08-13 — 2Swing SL is the lower EMA
 
 - Stop was SMA10/20/50 with a 0.995 buffer and a 1.5% floor. That is gone.

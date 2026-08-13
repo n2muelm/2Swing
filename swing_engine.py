@@ -251,20 +251,16 @@ def get_ema_support_sl(price: float, ema10: float, ema20: float, ema50: float) -
 
 def round_qty_5k_rule(price, sl_price, default_risk=RISK_APPETITE, nifty_meta=None):
     """
-    Universal 5K Risk Rule (2Swing Framework) with Minervini Progressive Exposure:
-    Exact integer rupee entry and stop loss. Quantity rounded DOWN to nearest 10 shares.
-    If Nifty < 50-day SMA, risk is halved (₹2,500 INR test exposure).
+    Universal 5K Risk Rule: ₹5,000 per stock or nothing.
+    Exact integer rupee entry and stop. Qty rounded DOWN to nearest 10. Min 10.
     """
-    effective_risk = default_risk
-    if nifty_meta and nifty_meta.get('nClose', 24500) < nifty_meta.get('nSMA50', 24000):
-        effective_risk = int(default_risk * 0.5)
     entry = int(round(price))
     stop = int(round(sl_price))
     sl_pts = math.ceil(abs(entry - stop))
     if sl_pts <= 0:
         sl_pts = max(1, int(round(entry * 0.03)))
         stop = entry - sl_pts
-    raw_qty = effective_risk / sl_pts
+    raw_qty = default_risk / sl_pts
     qty = max(10, int(math.floor(raw_qty / 10.0)) * 10)
     return entry, stop, sl_pts, qty
 
