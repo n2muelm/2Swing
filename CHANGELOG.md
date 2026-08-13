@@ -2,6 +2,13 @@
 
 All notable changes to **2Swing** are recorded here.
 
+## 2026-08-13 — RestorePoint1
+
+- Locked production `main` as tag **`RestorePoint1`** (see `RESTORE_POINT.md`).
+- Snapshot includes ₹5k-or-skip, lower-EMA SL, T1/T2, narration title, and `🔶` star-group bars.
+- Verified on Actions run `🔶 bar between 5★ / 4★ / 3★` (green on `842d57e`).
+- Paired with 1Pre `RestorePoint1`.
+
 ## 2026-08-13 — 🔶 bar between 5★ / 4★ / 3★
 
 - Same `🔶🔶🔶…` separator as the other desks, before each star group.
