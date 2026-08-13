@@ -470,6 +470,11 @@ def screen_mega_vcp(symbol, df, weekly_df, nifty_meta, market_cap_cr=10000, tv_m
         "score": score,
         "coil": coil,
         "dry": dry,
+        "stage2": stage2,
+        "near_high": near_high,
+        "beats_nifty": beats_nifty,
+        "ai_pick": ai_pick,
+        "ai_stars": ai_stars,
         "passes_19_filters": passes_19_filters,
         "scanName": scan_label
     }

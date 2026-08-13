@@ -7,6 +7,7 @@ All notable changes to **2Swing** are recorded here.
 - Live list `2Swing` now opens with the tight EXP gate (**stage-2 + coil + dry + score ≥ 12 + near 52w + beats Nifty**), max 12, 5★ only if also 19-Filter.
 - 🔶 bar, then **your** full 2Swing tape (5★ → 4★ → 3★). AI names are not repeated below.
 - Production entry gate / ₹5k / lower-EMA SL / RestorePoint1 tag unchanged. This is a publish-order upgrade.
+- Hotfix: `ai_pick` was computed then dropped from the return dict, so the first publish had an empty AI block. Flags now travel with each name.
 
 ## 2026-08-13 — RestorePoint1
 
