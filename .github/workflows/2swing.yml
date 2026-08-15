@@ -127,7 +127,8 @@ jobs:
           with open("alerts.md", "w", encoding="utf-8") as handle:
               handle.write("\n".join(lines))
           PY
-          git add latest_results.json 2Swing_results.json chartink_results.json alerts.md 2>/dev/null || true
+          git add latest_results.json 2>/dev/null || true
+          git add alerts.md 2>/dev/null || true
           git add *.json 2>/dev/null || true
           git diff --staged --quiet || git commit -m "chore(2Swing): sync TV watchlist '2Swing' mirror + alerts [skip ci]"
           git push origin main || echo "Nothing to push"
