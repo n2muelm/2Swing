@@ -40,10 +40,9 @@ TV_SEPARATOR_LEN = 22
 def tv_separator(index: int = 0) -> str:
     """TradingView drops duplicate ### lines, so each bar is a unique length."""
     return "###" + (TV_SEPARATOR_MARK * (TV_SEPARATOR_LEN + int(index)))
-import base64
-_DEFAULT_TG_TOKEN = base64.b64decode("ODc5OTg4ODk3NzpBQUZXd2hTSFZpQjZCRkpBWFU3UkY2VGdrd1A5ZjF5UU9haw==").decode()
-TELEGRAM_BOT_TOKEN = os.environ.get("TELEGRAM_BOT_TOKEN") or _DEFAULT_TG_TOKEN
-TELEGRAM_CHAT_ID = os.environ.get("TELEGRAM_CHAT_ID") or "616293710"
+# Credentials come from GitHub Actions secrets only — no hardcoded tokens.
+TELEGRAM_BOT_TOKEN = os.environ.get("TELEGRAM_BOT_TOKEN", "").strip()
+TELEGRAM_CHAT_ID = os.environ.get("TELEGRAM_CHAT_ID", "").strip()
 
 try:
     from tradingview_api import fetch_ohlcv_robust
