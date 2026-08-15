@@ -94,43 +94,9 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
-          python3 - <<'PY'
-          import json
-          try:
-              data = json.load(open("latest_results.json"))
-              symbols = (data.get("symbols") or [])[:12]
-          except Exception:
-              symbols = []
-          lines = [
-              "# 2Swing Alert Checklist — Swing [1D]",
-              "",
-              "Create one TradingView alert per line below (chart timeframe: 1D).",
-              "",
-              "**Naming:** `[TF] REPO SYMBOL • EVENT • LEVEL`",
-              "**Alert message:** `{{ticker}} • {{interval}} • {{close}} • alert fired {{time}}`",
-              "**Alert sound:** 4H-1D → **Ding** · 1W-1M → Ding Ding · 15m-1H → Beep",
-              "",
-              "## SWING — tradeable (stop: EMA ladder 20/50)",
-              "",
-          ]
-          for s in symbols:
-              sym = str(s.get("symbol") or "?")
-              lines.append(
-                  f"- `[1D] 2Swing {sym} • BUY above {s.get('price')}`"
-                  f" — condition: Crossing Up entry • sound: Ding"
-              )
-              lines.append(
-                  f"- `[1D] 2Swing {sym} • SL EMA ladder break {s.get('slPrice')}`"
-                  f" — condition: Crossing Down EMA ladder level • sound: Ding"
-              )
-          lines.append("")
-          with open("alerts.md", "w", encoding="utf-8") as handle:
-              handle.write("\n".join(lines))
-          PY
-          git add latest_results.json 2>/dev/null || true
-          git add alerts.md 2>/dev/null || true
+          git add latest_results.json 2Swing_results.json chartink_results.json 2>/dev/null || true
           git add *.json 2>/dev/null || true
-          git diff --staged --quiet || git commit -m "chore(2Swing): sync TV watchlist '2Swing' mirror + alerts [skip ci]"
+          git diff --staged --quiet || git commit -m "chore(2Swing): sync TV watchlist '2Swing' mirror [skip ci]"
           git push origin main || echo "Nothing to push"
 
       - name: Upload results artifact
