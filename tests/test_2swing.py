@@ -1,0 +1,92 @@
+"""2Swing pure-logic tests — Chartink half + Mega VCP risk math.
+
+No network calls. Includes the regression for the `math` import bug that
+killed the Chartink half on every run.
+"""
+import unittest
+
+import pandas as pd
+
+import chartink_to_tradingview as ctv
+import swing_engine as se
+
+
+class ChartinkTests(unittest.TestCase):
+    def test_conservative_long_rounding_math_regression(self):
+        # Previously raised NameError: name 'math' is not defined.
+        price, sl_price, sl_points, qty = ctv.conservative_long_rounding(1875, 1852, 5000)
+        self.assertEqual(price, 1875)
+        self.assertEqual(sl_price, 1852)
+        self.assertEqual(sl_points, 23)   # ceil(|1875-1852|)
+        self.assertEqual(qty, 210)        # floor(5000/23 /10)*10
+
+    def test_floor_qty_to_10(self):
+        self.assertEqual(ctv.floor_qty_to_10(151.5), 150)
+        self.assertEqual(ctv.floor_qty_to_10(5000 / 9), 550)
+
+    def test_ema_support_sl_ladder_with_buffer(self):
+        # close > EMA10 → SL = EMA20 * 0.995
+        self.assertAlmostEqual(ctv.get_ema_support_sl(105.0, 104.0, 100.0, 95.0), 99.5)
+        # EMA20 < close <= EMA10 → EMA50 * 0.995
+        self.assertAlmostEqual(ctv.get_ema_support_sl(103.0, 105.0, 100.0, 95.0), 94.525)
+        # nothing above → 5% below close
+        sl = ctv.get_ema_support_sl(100.0, 0, 0, 0)
+        self.assertAlmostEqual(sl, 95.0)
+
+    def test_min_1_5_pct_stop_floor(self):
+        # EMA50 stop sits only 0.7% below price → floor forces 1.5% distance
+        # price(100) <= ema10(101), price <= ema20(100.5) → ladder gives
+        # ema50*0.995 = 99.301 → (100-99.301)/100 = 0.7% < 1.5% → floored.
+        sl = ctv.get_ema_support_sl(100.0, 101.0, 100.5, 99.8)
+        self.assertAlmostEqual(sl, 98.5)  # 100 * 0.985
+
+    def test_format_tvwl_line_shape(self):
+        line = ctv.format_tvwl_line("BUY", 210, 23, 1852, 1875)
+        self.assertIn("BUY", line)
+        self.assertIn("Q 210", line)
+        self.assertIn("SL 23", line)
+
+
+class SwingEngineTests(unittest.TestCase):
+    def test_ema_support_ladder(self):
+        # close > EMA10 → EMA20
+        self.assertEqual(se.get_ema_support_sl(105.0, 104.0, 100.0, 95.0), 100.0)
+        # EMA20 < close <= EMA10 → EMA50
+        self.assertEqual(se.get_ema_support_sl(103.0, 105.0, 100.0, 95.0), 95.0)
+        # no valid EMA → 5% below close
+        self.assertAlmostEqual(se.get_ema_support_sl(100.0, 0, 0, 0), 95.0)
+
+    def test_round_qty_5k_rule(self):
+        entry, stop, sl_pts, qty = se.round_qty_5k_rule(1875, 1852, 5000)
+        self.assertEqual((entry, stop, sl_pts), (1875, 1852, 23))
+        self.assertEqual(qty, 210)  # floor(5000/23 /10)*10
+        self.assertLessEqual(qty * sl_pts, 5000)
+
+    def test_round_qty_min_10(self):
+        # wide stop → tiny qty still floored to minimum 10
+        _, _, _, qty = se.round_qty_5k_rule(2000, 1500, 5000)
+        self.assertEqual(qty, 10)
+
+    def test_round_qty_invalid_stop_uses_3pct(self):
+        entry, stop, sl_pts, qty = se.round_qty_5k_rule(2000, 2000, 5000)
+        self.assertEqual(sl_pts, 60)       # 3% of 2000
+        self.assertEqual(qty, 80)          # floor(5000/60 /10)*10
+
+    def test_compute_targets_2r_3r(self):
+        self.assertEqual(se.compute_targets(1875, 23), (1921, 1944))
+
+    def test_candlestick_patterns(self):
+        def row(o, h, l, c):
+            return pd.DataFrame([{"Open": o, "High": h, "Low": l, "Close": c}])
+
+        # body 6.25% of range → DOJI branch
+        self.assertIn("DOJI", se.identify_candlestick_pattern(row(100, 104, 96, 100.5)))
+        # body 23% of range (>20% doji threshold, <=30%), body at top,
+        # lower shadow 3.3x body, no upper wick → HAMMER
+        self.assertEqual(se.identify_candlestick_pattern(row(100, 101.5, 95, 101.5)), "HAMMER")
+        # body = 100% of range → MARUBOZU
+        self.assertEqual(se.identify_candlestick_pattern(row(100, 110, 100, 110)), "BULLISH MARUBOZU")
+
+
+if __name__ == "__main__":
+    unittest.main()
