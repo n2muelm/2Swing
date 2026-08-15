@@ -83,12 +83,15 @@ if __name__ == "__main__":
     print(f"TV_WATCHLIST_NAME={os.environ['TV_WATCHLIST_NAME']}")
 
     # For the merged repo, we run swing_engine as primary (it has full 5K risk, TV push)
-    # Chartink is optional if ACCOUNTS_JSON is set
+    # Chartink (Engine 1) is optional: it runs when ACCOUNTS_JSON is present,
+    # or when the workflow passes INCLUDE_CHARTINK=1 (the Atlas dashboard
+    # 447848 widget is public — no login needed).
     has_accounts = os.environ.get("ACCOUNTS_JSON") or os.path.exists("accounts.json")
-    if has_accounts:
+    include_chartink = os.environ.get("INCLUDE_CHARTINK") == "1"
+    if has_accounts or include_chartink:
         run_chartink()
     else:
-        print("Skipping Chartink (no ACCOUNTS_JSON) — running 5SwingGH only")
+        print("Skipping Chartink (no ACCOUNTS_JSON and INCLUDE_CHARTINK != 1) — running 5SwingGH only")
 
     run_swing()
     merge_results()

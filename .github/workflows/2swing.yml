@@ -9,6 +9,11 @@ on:
         required: false
         default: ""
         type: string
+      include_chartink:
+        description: "Engine 1 — pull the public Chartink Atlas widget (Swing - JohnXWick, dashboard 447848) and merge it into the 2Swing watchlist"
+        required: true
+        default: false
+        type: boolean
 
 permissions:
   contents: write
@@ -80,6 +85,7 @@ jobs:
           GH_PAT_FOR_SECRETS: ${{ secrets.GH_PAT_FOR_SECRETS }}
           STOCKS_REPO: n2mu2/Stocks
           TV_MIN_STARS: "3"
+          INCLUDE_CHARTINK: ${{ inputs.include_chartink && '1' || '0' }}
         run: |
           echo "TV_WATCHLIST_NAME=$TV_WATCHLIST_NAME (must be exact '2Swing' — mirror)"
           python main.py
