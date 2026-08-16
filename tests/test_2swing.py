@@ -88,8 +88,8 @@ class SwingEngineTests(unittest.TestCase):
         # 5000/246=20.3 -> 20 ; 1000/246=4.06 -> 10 (min lot)
         self.assertIn("Q 20", h1)
         self.assertIn("Q 10", h2)
-        self.assertIn("₹5000 risk per stock", p1)
-        self.assertIn("₹1000 risk per stock", p2)
+        self.assertIn("###₹5000 risk per stock", p1)
+        self.assertIn("###₹1000 risk per stock", p2)
 
     def test_compute_targets_2r_3r(self):
         self.assertEqual(se.compute_targets(1875, 23), (1921, 1944))
