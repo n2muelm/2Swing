@@ -32,6 +32,9 @@ except Exception:
 
 # Configuration & Universal 5K Risk Rule
 RISK_APPETITE = int(os.environ.get("DEFAULT_RISK_PER_STOCK", 5000))
+# Risk per TradingView account: Account 1 = ₹5,000, Account 2 = ₹1,000.
+RISK_ACCOUNT1 = int(os.environ.get("RISK_ACCOUNT1", "5000"))
+RISK_ACCOUNT2 = int(os.environ.get("RISK_ACCOUNT2", "1000"))
 TRADINGVIEW_WATCHLIST_NAME = os.environ.get("TV_WATCHLIST_NAME", "2Swing")
 TV_SEPARATOR_MARK = "🔶"
 TV_SEPARATOR_LEN = 22
@@ -83,7 +86,8 @@ def get_tradingview_accounts():
             accounts.append({
                 "label": f"TradingView Account {idx}",
                 "session_id": sid.strip(),
-                "sessionid_sign": sign.strip() if sign else ""
+                "sessionid_sign": sign.strip() if sign else "",
+                "risk": RISK_ACCOUNT2 if idx == 2 else RISK_ACCOUNT1,
             })
     return accounts
 
@@ -135,7 +139,7 @@ def get_or_create_custom_watchlist(session, headers, account):
     print(f"✅ {account_label}: created TradingView watchlist '{TRADINGVIEW_WATCHLIST_NAME}' (ID: {created.get('id')}).")
     return created
 
-def update_tradingview_final(watchlist_payload, accounts):
+def update_tradingview_final(watchlist_payload, accounts, per_account_payloads=None):
     if not accounts:
         print("⚠️ TradingView update skipped: TV_SESSIONID not configured.")
         return False
@@ -144,6 +148,7 @@ def update_tradingview_final(watchlist_payload, accounts):
     for account in accounts:
         session = requests.Session()
         account_label = account["label"]
+        payload = (per_account_payloads or {}).get(account_label, watchlist_payload)
         try:
             headers = build_tradingview_headers(session, account)
             watchlist = get_or_create_custom_watchlist(session, headers, account)
@@ -154,7 +159,7 @@ def update_tradingview_final(watchlist_payload, accounts):
             base_url = f"https://www.tradingview.com/api/v1/symbols_list/custom/{watchlist_id}/"
             print(f"🔄 {account_label}: replacing TradingView custom watchlist '{TRADINGVIEW_WATCHLIST_NAME}' (ID: {watchlist_id})...")
             
-            replace_resp = session.post(base_url + "replace/?unsafe=true", headers=headers, json=watchlist_payload, timeout=20)
+            replace_resp = session.post(base_url + "replace/?unsafe=true", headers=headers, json=payload, timeout=20)
             if replace_resp.status_code in (200, 201, 204):
                 print(f"✅ {account_label}: successfully updated TradingView Watchlist '{TRADINGVIEW_WATCHLIST_NAME}'!")
                 success_count += 1
@@ -557,6 +562,46 @@ def load_scan_universe():
     return symbols
 
 
+def build_watchlist_payload(ai_items, rest_items, risk=RISK_APPETITE):
+    """TradingView payload with per-account risk sizing (A1 ₹5K / A2 ₹1K)."""
+    ist_now = datetime.now() + timedelta(hours=5, minutes=30)
+    payload = [
+        f"###Last updated: {ist_now.strftime('%d.%m.%y %I:%M %p IST')}",
+        f"###₹{risk} risk per stock",
+        "###Order: 🧪 AI first, then 2Swing · 5⭐️→3⭐️",
+    ]
+    sep_i = 0
+
+    def append_star_block(items, star_key, section_label):
+        nonlocal sep_i
+        last_stars = None
+        for item in items:
+            stars = int(item.get(star_key) or 3)
+            if stars != last_stars:
+                payload.append(tv_separator(sep_i))
+                sep_i += 1
+                payload.append(f"###{section_label} · {stars}⭐️")
+                last_stars = stars
+            row = dict(item)
+            sl_pts = row.get("sl_pts") or 0
+            if sl_pts > 0:
+                row["qty"] = max(10, int(math.floor((risk / sl_pts) / 10.0)) * 10)
+            payload.append(f"###{format_watchlist_header(row, stars=stars)}")
+            payload.append(row.get("tv_symbol") or nse_to_tv_ticker(row["clean_symbol"]))
+
+    payload.append(tv_separator(sep_i))
+    sep_i += 1
+    payload.append("###🧪 AI · stage2 + coil + dry + ≥12 + RS")
+    if ai_items:
+        append_star_block(ai_items, "ai_stars", "🧪 AI")
+    payload.append(tv_separator(sep_i))
+    sep_i += 1
+    payload.append("###2Swing")
+    if rest_items:
+        append_star_block(rest_items, "stars", "2Swing")
+    return payload
+
+
 def main():
     print("🚀 Starting 5SwingGH — Standalone GitHub-Native VCP Scanner (19-Filter + Mega Indicator)...")
     symbols = load_scan_universe()
@@ -644,37 +689,7 @@ def main():
         f"4={sum(1 for i in ai_items if i['ai_stars']==4)}) · 2Swing rest {len(rest_items)}"
     )
 
-    ist_now = datetime.now() + timedelta(hours=5, minutes=30)
-    watchlist_payload = [
-        f"###Last updated: {ist_now.strftime('%d.%m.%y %I:%M %p IST')}",
-        "###5K Risk per stock",
-        "###Order: 🧪 AI first, then 2Swing · 5⭐️→3⭐️",
-    ]
-    sep_i = 0
-
-    def append_star_block(items, star_key, section_label):
-        nonlocal sep_i
-        last_stars = None
-        for item in items:
-            stars = int(item.get(star_key) or 3)
-            if stars != last_stars:
-                watchlist_payload.append(tv_separator(sep_i))
-                sep_i += 1
-                watchlist_payload.append(f"###{section_label} · {stars}⭐️")
-                last_stars = stars
-            watchlist_payload.append(f"###{format_watchlist_header(item, stars=stars)}")
-            watchlist_payload.append(item.get("tv_symbol") or nse_to_tv_ticker(item["clean_symbol"]))
-
-    watchlist_payload.append(tv_separator(sep_i))
-    sep_i += 1
-    watchlist_payload.append("###🧪 AI · stage2 + coil + dry + ≥12 + RS")
-    if ai_items:
-        append_star_block(ai_items, "ai_stars", "🧪 AI")
-    watchlist_payload.append(tv_separator(sep_i))
-    sep_i += 1
-    watchlist_payload.append("###2Swing")
-    if rest_items:
-        append_star_block(rest_items, "stars", "2Swing")
+    watchlist_payload = build_watchlist_payload(ai_items, rest_items, RISK_APPETITE)
 
     def tg_line(item, stars):
         return (
@@ -725,10 +740,14 @@ def main():
         json.dump(output_data, f, indent=2)
     print("📁 Saved latest_results.json successfully.")
 
-    # 1. Update TradingView Custom Watchlist ('5Swing')
+    # 1. Update TradingView Custom Watchlist ('2Swing') — A1 ₹5K / A2 ₹1K
     accounts = get_tradingview_accounts()
     if accounts:
-        update_tradingview_final(watchlist_payload, accounts)
+        per_account = {
+            acc["label"]: build_watchlist_payload(ai_items, rest_items, acc["risk"])
+            for acc in accounts
+        }
+        update_tradingview_final(watchlist_payload, accounts, per_account_payloads=per_account)
     else:
         print("⚠️ TradingView update skipped: TV_SESSIONID secret not set in environment.")
 

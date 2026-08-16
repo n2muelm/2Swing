@@ -54,6 +54,9 @@ TELEGRAM_CHAT_ID = os.environ.get("TELEGRAM_CHAT_ID", "")
 TVWLFORMAT_NAME = "TVWLFORMAT"
 TRADINGVIEW_WATCHLIST_NAME = os.environ.get("TV_WATCHLIST_NAME", "2Swing")
 RISK_APPETITE = float(os.environ.get("RISK_APPETITE", "5000"))
+# Risk per TradingView account: Account 1 = ₹5,000, Account 2 = ₹1,000.
+RISK_ACCOUNT1 = float(os.environ.get("RISK_ACCOUNT1", "5000"))
+RISK_ACCOUNT2 = float(os.environ.get("RISK_ACCOUNT2", "1000"))
 TV_SEPARATOR_MARK = "🔶"
 TV_SEPARATOR_LEN = 22
 
@@ -423,12 +426,23 @@ def get_swing_trade_rows(tv_symbols: list[str]) -> dict[str, dict]:
     return rows
 
 
-def build_2swing_watchlist_symbols(tv_symbols: list[str], trade_rows: dict[str, dict]) -> list[str]:
-    """Create the 2Swing custom watchlist payload using TVWLFORMAT labels."""
-    final_list = [tradingview_sync_time_section(), "###SWING PICKS"]
+def build_2swing_watchlist_symbols(
+    tv_symbols: list[str], trade_rows: dict[str, dict], risk: float = RISK_APPETITE
+) -> list[str]:
+    """Create the 2Swing custom watchlist payload using TVWLFORMAT labels,
+    with quantity re-sized for the given per-account risk."""
+    final_list = [tradingview_sync_time_section(), f"###₹{int(risk)} RISK PER STOCK", "###SWING PICKS"]
     for tv_symbol in tv_symbols:
         row = trade_rows.get(tv_symbol)
         if row:
+            sl_points = float(row.get("sl") or 0)
+            if sl_points > 0:
+                row = dict(row)
+                row["qty"] = floor_qty_to_10(risk / sl_points)
+                row["tvwl_line"] = format_tvwl_line(
+                    row.get("action", "BUY"), row["qty"], row["sl"],
+                    row["sl_price"], row["price"], row.get("buildup"),
+                )
             final_list.append(f"###{row['tvwl_line']}")
         final_list.append(tv_symbol)
     return final_list
@@ -598,7 +612,8 @@ def main():
     exchange = cfg.get("default_exchange", DEFAULT_EXCHANGE)
     tv_symbols = to_tv_symbols(nse_codes, exchange)
     trade_rows = get_swing_trade_rows(tv_symbols)
-    tv_watchlist_symbols = build_2swing_watchlist_symbols(tv_symbols, trade_rows)
+    # Default payload (Account-1 risk) used for any push without explicit risk
+    tv_watchlist_symbols = build_2swing_watchlist_symbols(tv_symbols, trade_rows, RISK_ACCOUNT1)
 
     accounts = cfg.get("accounts", [])
     enabled_accounts = [a for a in accounts if a.get("enabled", True)]
@@ -616,9 +631,15 @@ def main():
           f"{[a.get('name', '?') for a in enabled_accounts]}")
 
     account_results = []
-    for account in enabled_accounts:
+    for idx, account in enumerate(enabled_accounts):
+        # Account 1 = ₹5,000, Account 2+ = ₹1,000 (per-account risk sizing)
+        risk = RISK_ACCOUNT2 if idx > 0 else RISK_ACCOUNT1
+        symbols = (
+            tv_watchlist_symbols if idx == 0
+            else build_2swing_watchlist_symbols(tv_symbols, trade_rows, risk)
+        )
         try:
-            account_results.append(push_to_account(account, tv_watchlist_symbols))
+            account_results.append(push_to_account(account, symbols))
         except Exception as e:
             print(f"[tradingview:{account.get('name', '?')}] ERROR: {e}")
             account_results.append({"name": account.get("name", "?"), "status": "error", "message": str(e)})

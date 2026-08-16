@@ -72,6 +72,25 @@ class SwingEngineTests(unittest.TestCase):
         self.assertEqual(sl_pts, 60)       # 3% of 2000
         self.assertEqual(qty, 80)          # floor(5000/60 /10)*10
 
+    def test_build_watchlist_payload_per_account_risk(self):
+        """A1 ₹5K / A2 ₹1K: same rows, different Q in captions."""
+        import swing_engine as se
+        item = {
+            "clean_symbol": "HIRECT", "tv_symbol": "NSE:HIRECT",
+            "sl_pts": 246, "sl_price": 1000, "price": 1256,
+            "stars": 5, "qty": 20, "candle": "HAMMER",
+            "ai_stars": 0, "ai_pick": False,
+        }
+        p1 = se.build_watchlist_payload([], [item], risk=5000)
+        p2 = se.build_watchlist_payload([], [item], risk=1000)
+        h1 = [x for x in p1 if x.startswith("###") and "BUY Q" in x][0]
+        h2 = [x for x in p2 if x.startswith("###") and "BUY Q" in x][0]
+        # 5000/246=20.3 -> 20 ; 1000/246=4.06 -> 10 (min lot)
+        self.assertIn("Q 20", h1)
+        self.assertIn("Q 10", h2)
+        self.assertIn("₹5000 risk per stock", p1)
+        self.assertIn("₹1000 risk per stock", p2)
+
     def test_compute_targets_2r_3r(self):
         self.assertEqual(se.compute_targets(1875, 23), (1921, 1944))
 
