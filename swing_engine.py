@@ -337,10 +337,15 @@ def identify_candlestick_pattern(df):
 
 def screen_mega_vcp(symbol, df, weekly_df, nifty_meta, market_cap_cr=10000, tv_meta=None):
     """
-    Executes the PineScript Mega VCP Minervini 13-Point Composite Scoring Engine:
+    Executes the PineScript Mega VCP Minervini Composite Scoring Engine:
     1. 3-Wave Volatility Contraction Pattern (w1 < w2 and w2 < w3)
     2. Volume Dry-Up (v5 < v20 and v5 < v5[5])
-    3. 13-Point Score (c1..c13 including NIFTY Relative Strength & Market Regime)
+    3. 11-Point Score (c1..c7, c9, c10, c12, c13 incl. NIFTY RS & Market Regime).
+       Clean-up 2026-08-18: removed c8 (Close>=10) and c11 (Vol>=80K) — both
+       are ALWAYS true because the hard gates (price>50, vol>1L) run first.
+       c1 simplified to close > SMA50 (close > SMA150/200 already follow
+       from the c2 stack by transitivity). Thresholds scaled -2 accordingly:
+       gate >=8/11, 4-star >=8, 5-star >=9, AI >=10.
     4. Also verifies if stock passes the 19 cash-segment Chartink filters.
     """
     if len(df) < 252 or len(weekly_df) < 50:
@@ -391,33 +396,34 @@ def screen_mega_vcp(symbol, df, weekly_df, nifty_meta, market_cap_cr=10000, tv_m
     # Relative Strength vs NIFTY
     stock_ret50 = curr_close / float(close.iloc[-50])
 
-    # 13-Point Composite Score (PineScript c1..c13)
-    c1 = (curr_close > sma50 and curr_close > sma150 and curr_close > sma200)
+    # 11-Point Composite Score (clean — redundancy removed 2026-08-18)
+    # c8 (Close>=10) and c11 (Vol>=80K) dropped: the price>50 / vol>1L hard
+    # gates guarantee them, so they were free points.
+    c1 = (curr_close > sma50)  # >SMA150/200 implied by the c2 stack
     c2 = (sma50 > sma150 and sma150 > sma200)
     c3 = (sma200 > sma200_20d)
     c4 = (sma50 > sma50_5d)
     c5 = (curr_close >= high52w * 0.75)
     c6 = (curr_close >= low52w * 1.30)
     c7 = (curr_close > sma10)
-    c8 = (curr_close >= 10.0)
     c9 = (c_w_close > c_w_sma50) and (c_w_sma50 > c_w_sma200 if c_w_sma200 > 0 else True)
     c10 = (sma150 > sma150_10d)
-    c11 = (curr_vol >= 80000)
     c12 = (stock_ret50 > nifty_meta.get('nRet50', 1.0))
     c13 = (nifty_meta.get('nClose', 24500) > nifty_meta.get('nSMA50', 24000))
 
-    score = sum([c1, c2, c3, c4, c5, c6, c7, c8, c9, c10, c11, c12, c13])
+    score = sum([c1, c2, c3, c4, c5, c6, c7, c9, c10, c12, c13])
     vcp_detected = coil and dry
 
     # Check if stock passes all 19 Chartink cash segment filters
     passes_19_filters = (
-        c1 and c2 and c3 and c4 and c5 and c7 and c8 and c9 and c10 and
-        (curr_vol > 100000) and (stock_ret50 >= 1.05) and (curr_vol < v20) and
+        c1 and c2 and c3 and c4 and c5 and c7 and c9 and c10 and
+        (stock_ret50 >= 1.05) and (curr_vol < v20) and
         (curr_close < float(close.iloc[-5]) * 1.03)
     )
 
-    # Entry condition: either passes all 19 Chartink filters OR scores >= 10 on Mega VCP with VCP coil
-    if not (passes_19_filters or (score >= 10 and (vcp_detected or (c1 and c2 and c3 and curr_close > sma10)))):
+    # Entry condition: either passes all 19 Chartink filters OR scores >= 8/11
+    # on Mega VCP with VCP coil (scaled -2 after the redundancy clean-up)
+    if not (passes_19_filters or (score >= 8 and (vcp_detected or (c1 and c2 and c3 and curr_close > sma10)))):
         return None
 
     sma20 = float(close.rolling(20).mean().iloc[-1])
@@ -432,11 +438,11 @@ def screen_mega_vcp(symbol, df, weekly_df, nifty_meta, market_cap_cr=10000, tv_m
     near_high = curr_close >= high52w * 0.85
     stage2 = bool(c1 and c2 and c3)
     beats_nifty = bool(c12)
-    # Tight AI overlay (the 2Swing-exp gate): stage-2 + coil + dry + ≥12 + near 52w + RS.
-    ai_pick = bool(stage2 and coil and dry and score >= 12 and near_high and beats_nifty)
-    ai_stars = 5 if (ai_pick and passes_19_filters and score >= 12 and coil) else (4 if ai_pick else 0)
+    # Tight AI overlay (the 2Swing-exp gate): stage-2 + coil + dry + ≥10 + near 52w + RS.
+    ai_pick = bool(stage2 and coil and dry and score >= 10 and near_high and beats_nifty)
+    ai_stars = 5 if (ai_pick and passes_19_filters and score >= 10 and coil) else (4 if ai_pick else 0)
     context_tag = "[VCP COIL]" if (near_high and (coil or dry)) else "[REVERSAL]"
-    scan_label = "5SwingGH (19-Filter Chartink)" if passes_19_filters else f"5SwingGH (Mega VCP Score: {score}/13)"
+    scan_label = "5SwingGH (19-Filter Chartink)" if passes_19_filters else f"5SwingGH (Mega VCP Score: {score}/11)"
 
     c0 = curr_close
     o0 = float(df['Open'].iloc[-1]) if 'Open' in df.columns else c0
@@ -453,7 +459,7 @@ def screen_mega_vcp(symbol, df, weekly_df, nifty_meta, market_cap_cr=10000, tv_m
     # Minervini Tennis Ball Action: closing in top 25% of daily range
     range_pct = (curr_close - float(low.iloc[-1])) / max(0.01, (float(high.iloc[-1]) - float(low.iloc[-1])))
     is_tennis_ball = range_pct >= 0.75
-    stars = 5 if ((score >= 11 and coil) or (candle == "SQUAT REVERSAL RECOVERY") or (score >= 10 and is_tennis_ball)) else (4 if score >= 10 else 3)
+    stars = 5 if ((score >= 9 and coil) or (candle == "SQUAT REVERSAL RECOVERY") or (score >= 8 and is_tennis_ball)) else (4 if score >= 8 else 3)
     t1, t2 = compute_targets(entry, sl_pts)
 
     return {

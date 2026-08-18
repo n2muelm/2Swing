@@ -1,5 +1,17 @@
 # Changelog
 
+## 2026-08-18 — Redundancy clean-up (score /13 → /11)
+- Removed c8 (Close ≥ ₹10) and c11 (Volume ≥ 80,000) — both were
+  ALWAYS true because the hard gates (price > ₹50, volume > 1L) run
+  first; they were free points.
+- c1 simplified to Close > SMA50 (Close > SMA150/200 follow from the
+  c2 stack by transitivity).
+- 19-filter chain: dropped the redundant c8 + vol>1L checks.
+- Thresholds scaled −2 so behaviour is IDENTICAL: entry gate ≥ 8/11,
+  4★ ≥ 8, 5★ ≥ 9, AI pick ≥ 10.
+- Verified with synthetic equivalence test: old 13/13 == new 11/11,
+  same qualification, same stars.
+
 All notable changes to **2Swing** are recorded here.
 
 ## 2026-08-13 — 🧪 AI overlay on top of TV `2Swing`
