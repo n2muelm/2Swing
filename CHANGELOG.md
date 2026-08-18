@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026-08-18 — EMA angle removed (moved to APTools)
+- ema_angle_rating.py deleted: the import was dead code — angle and
+  VCP coil are contradictory (tight range = flat EMA), so 2Swing's
+  score has never used it. Angle stays primary in 1Pre.
+- Canonical copies now live in n2mu2/APTools (with 9 tests).
+- Docstring fixed: 13-Point → 11-Point.
+
 ## 2026-08-18 — Redundancy clean-up (score /13 → /11)
 - Removed c8 (Close ≥ ₹10) and c11 (Volume ≥ 80,000) — both were
   ALWAYS true because the hard gates (price > ₹50, volume > 1L) run

@@ -3,7 +3,9 @@
 5SwingGH — Standalone GitHub-Native VCP Scanner (Chartink 19-Filter + Mega VCP Indicator)
 Screens NSE equities natively on GitHub Actions using official TradingView True Market Data
 and Yahoo Finance daily/weekly candles. Integrates the 19 Chartink cash segment filters (1:1)
-and the Mega PineScript VCP Minervini 13-Point Composite Scoring Engine (w1<w2<w3 coil, v5 dry-up, NIFTY RS).
+and the Mega PineScript VCP Minervini 11-Point Composite Scoring Engine (w1<w2<w3 coil, v5 dry-up, NIFTY RS).
+(EMA angle removed 2026-08-18: a tight coil means a flat EMA — angle lives in
+1Pre, canonical copy in n2mu2/APTools.)
 Directly syncs to TradingView Custom Watchlist ('5Swing') via TradingView REST API.
 """
 
@@ -14,15 +16,6 @@ import math
 import requests
 import numpy as np
 import pandas as pd
-try:
-    from ema_angle_rating import calc_ema_angle, get_ema_angle_stars, calc_ema_extension_guard
-    _EMA_STARS_AVAILABLE = True
-except:
-    _EMA_STARS_AVAILABLE = False
-    def calc_ema_angle(a,b): return 0.0
-    def get_ema_angle_stars(*a, **k): return 3
-    def calc_ema_extension_guard(*a, **k): return {"is_over_extended": False}
-
 import yfinance as yf
 from datetime import datetime, timedelta
 try:
