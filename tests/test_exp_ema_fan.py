@@ -1,0 +1,59 @@
+"""2Swing-Exp (exp branch) — EMA angle fan tests. Branch-only."""
+
+import os
+import sys
+import unittest
+
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+
+import numpy as np
+import pandas as pd
+
+import swing_engine as m
+
+
+def make_close(n=260, drift=0.005):
+    """Deterministic rising series (steep enough for a positive fan)."""
+    return pd.Series([100.0 * (1.0 + drift) ** i for i in range(n)])
+
+
+class EmaFanTests(unittest.TestCase):
+    def test_fan_shape(self):
+        fan = m.ema_fan(make_close())
+        for k in ("a10", "a20", "a50", "a200"):
+            self.assertIn(k, fan)
+            self.assertIsInstance(fan[k], float)
+
+    def test_steep_rally_is_preferred(self):
+        # steep rally → strong angles on all four EMAs
+        fan = m.ema_fan(make_close(drift=0.012))
+        self.assertTrue(fan["a10"] >= m.FAN_A10_MIN, fan)
+        self.assertTrue(m.is_preferred_fan(fan), fan)
+
+    def test_flat_series_not_preferred(self):
+        flat = pd.Series([100.0] * 260)
+        fan = m.ema_fan(flat)
+        self.assertFalse(m.is_preferred_fan(fan))
+
+    def test_declining_series_not_preferred(self):
+        declining = make_close(drift=-0.005)
+        fan = m.ema_fan(declining)
+        self.assertFalse(m.is_preferred_fan(fan))
+
+    def test_fan_label_format(self):
+        fan = m.ema_fan(make_close(drift=0.012))
+        label = m.fan_label(fan)
+        self.assertTrue(label.startswith("FAN "))
+        self.assertEqual(label.count("/"), 3)
+
+    def test_angle_formula_matches_pine(self):
+        # canonical formula: atan(((e - e[1]) / e[1]) * 100) * 180/pi
+        if m.calc_ema_angle is None:
+            self.skipTest("ema_angle_rating not importable")
+        ang = m.calc_ema_angle(101.0, 100.0)
+        import math
+        self.assertAlmostEqual(ang, math.degrees(math.atan(1.0)), places=3)
+
+
+if __name__ == "__main__":
+    unittest.main()

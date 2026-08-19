@@ -5,19 +5,20 @@ Merged from:
   - chartink-tv-sync: Chartink Atlas "VCP - JohnXWick" → TV 2Swing
   - 5SwingGH: 19-Filter + Mega VCP Indicator → TV 2Swing
 
-Single workflow pushes merged picks to TV watchlist "2Swing" (mirror).
+EXP BRANCH: pushes merged picks to TV watchlist "2Swing-Exp" (mirror) —
+original main keeps pushing to "2Swing" and is untouched.
 """
 import os, json, sys, subprocess, pathlib
 
 def run_chartink():
     print("\n" + "="*60)
-    print("📊 Step 1: Chartink Atlas VCP - JohnXWick")
+    print("📊 Step 1: Chartink Atlas VCP - JohnXWick (2Swing-Exp)")
     print("="*60)
     try:
         # chartink_to_tradingview.py expects ACCOUNTS_JSON or TV_SESSIONID
-        # It will use TV_WATCHLIST_NAME=2Swing
+        # It will use TV_WATCHLIST_NAME=2Swing-Exp
         env = os.environ.copy()
-        env["TV_WATCHLIST_NAME"] = "2Swing"
+        env["TV_WATCHLIST_NAME"] = "2Swing-Exp"
         # If ACCOUNTS_JSON secret is set, it will create accounts.json
         result = subprocess.run([sys.executable, "chartink_to_tradingview.py"], env=env, capture_output=False)
         print(f"Chartink exit: {result.returncode}")
@@ -32,7 +33,7 @@ def run_swing():
     print("="*60)
     try:
         env = os.environ.copy()
-        env["TV_WATCHLIST_NAME"] = "2Swing"
+        env["TV_WATCHLIST_NAME"] = "2Swing-Exp"
         result = subprocess.run([sys.executable, "swing_engine.py"], env=env, capture_output=False)
         print(f"5Swing exit: {result.returncode}")
         return result.returncode == 0
@@ -77,9 +78,9 @@ def merge_results():
 
 if __name__ == "__main__":
     # Ensure TV watchlist name is exactly 2Swing (mirror)
-    os.environ["TV_WATCHLIST_NAME"] = "2Swing"
+    os.environ["TV_WATCHLIST_NAME"] = "2Swing-Exp"
     print("2Swing — Unified Swing Engine")
-    print("Chartink Atlas + 5SwingGH → TV watchlist '2Swing' (🧪 AI block first, then full tape)")
+    print("Chartink Atlas + 5SwingGH → TV watchlist '2Swing-Exp' (🏆 preferred EMA fan first, then 🧪 AI, then full tape)")
     print(f"TV_WATCHLIST_NAME={os.environ['TV_WATCHLIST_NAME']}")
 
     # For the merged repo, we run swing_engine as primary (it has full 5K risk, TV push)
@@ -96,4 +97,4 @@ if __name__ == "__main__":
     run_swing()
     merge_results()
 
-    print("\n✅ 2Swing unified run done — TV '2Swing' is 🧪 AI first, then full tape")
+    print("\n✅ 2Swing-Exp unified run done — TV '2Swing-Exp' is 🏆 preferred EMA fan first, then 🧪 AI, then full tape")

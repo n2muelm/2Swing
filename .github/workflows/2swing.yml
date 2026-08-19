@@ -1,5 +1,5 @@
-name: 2Swing — Unified Swing Engine
-run-name: "${{ inputs.narration || '2Swing scan — no narration given' }}"
+name: 2Swing-Exp — EMA Angle Fan (Experimental)
+run-name: "${{ inputs.narration || '2Swing-Exp scan — no narration given' }}"
 
 on:
   workflow_dispatch:
@@ -56,7 +56,7 @@ jobs:
 
       - name: Run 2Swing Unified (Chartink + 5Swing → TV 2Swing)
         env:
-          TV_WATCHLIST_NAME: "2Swing"
+          TV_WATCHLIST_NAME: "2Swing-Exp"
           TV_SESSIONID: ${{ secrets.TV_SESSIONID }}
           TV_SESSIONID_SIGN: ${{ secrets.TV_SESSIONID_SIGN }}
           TV_SESSIONID_2: ${{ secrets.TV_SESSIONID_2 }}
@@ -87,7 +87,7 @@ jobs:
           TV_MIN_STARS: "3"
           INCLUDE_CHARTINK: ${{ inputs.include_chartink && '1' || '0' }}
         run: |
-          echo "TV_WATCHLIST_NAME=$TV_WATCHLIST_NAME (must be exact '2Swing' — mirror)"
+          echo "TV_WATCHLIST_NAME=$TV_WATCHLIST_NAME (must be exact '2Swing-Exp' — mirror)"
           python main.py
 
       - name: Commit results (mirror TV)
@@ -96,8 +96,8 @@ jobs:
           git config user.email "github-actions[bot]@users.noreply.github.com"
           git add latest_results.json 2Swing_results.json chartink_results.json 2>/dev/null || true
           git add *.json 2>/dev/null || true
-          git diff --staged --quiet || git commit -m "chore(2Swing): sync TV watchlist '2Swing' mirror [skip ci]"
-          git push origin main || echo "Nothing to push"
+          git diff --staged --quiet || git commit -m "chore(2Swing-Exp): sync TV watchlist '2Swing-Exp' mirror [skip ci]"
+          git push origin "${{ github.ref_name }}" || echo "Nothing to push"
 
       - name: Upload results artifact
         if: always()

@@ -6,7 +6,11 @@ and Yahoo Finance daily/weekly candles. Integrates the 19 Chartink cash segment 
 and the Mega PineScript VCP Minervini 11-Point Composite Scoring Engine (w1<w2<w3 coil, v5 dry-up, NIFTY RS).
 (EMA angle removed 2026-08-18: a tight coil means a flat EMA — angle lives in
 1Pre, canonical copy in n2mu2/APTools.)
-Directly syncs to TradingView Custom Watchlist ('5Swing') via TradingView REST API.
+EXP BRANCH (2Swing-Exp): EMA angle FAN ranking re-added as a ranking/badge
+layer only (score & thresholds untouched) — steep fan picks
+(EMA10≥40° & EMA20≥30° & EMA50>0° & EMA200>0°, JohnXWick style) are pushed
+to a dedicated TradingView watchlist '2Swing-Exp', preferred-first.
+Directly syncs to TradingView Custom Watchlist ('2Swing-Exp') via TradingView REST API.
 """
 
 import os
@@ -19,6 +23,10 @@ import pandas as pd
 import yfinance as yf
 from datetime import datetime, timedelta
 try:
+    from ema_angle_rating import calc_ema_angle
+except Exception:
+    calc_ema_angle = None
+try:
     from stock_database import get_nse_scan_symbols
 except Exception:
     get_nse_scan_symbols = None
@@ -28,7 +36,7 @@ RISK_APPETITE = int(os.environ.get("DEFAULT_RISK_PER_STOCK", 5000))
 # Risk per TradingView account: Account 1 = ₹5,000, Account 2 = ₹1,000.
 RISK_ACCOUNT1 = int(os.environ.get("RISK_ACCOUNT1", "5000"))
 RISK_ACCOUNT2 = int(os.environ.get("RISK_ACCOUNT2", "1000"))
-TRADINGVIEW_WATCHLIST_NAME = os.environ.get("TV_WATCHLIST_NAME", "2Swing")
+TRADINGVIEW_WATCHLIST_NAME = os.environ.get("TV_WATCHLIST_NAME", "2Swing-Exp")
 TV_SEPARATOR_MARK = "🔶"
 TV_SEPARATOR_LEN = 22
 
@@ -235,6 +243,49 @@ def compute_targets(entry: int, sl_pts: int) -> tuple[int, int]:
     t1 = int(entry + 2 * sl_pts)
     t2 = int(entry + 3 * sl_pts)
     return t1, t2
+
+
+# ---------------------------------------------------------------------------
+# EXP: EMA ANGLE FAN (JohnXWick preferred profile)
+#   From the user's best-pick screenshots: EMA10 ≈ 40–70°, EMA20 30–68°,
+#   EMA50/200 positive — a steep aligned fan, ranked ON TOP of the watchlist.
+#   Score/star thresholds are untouched: this is ranking + badge only.
+# ---------------------------------------------------------------------------
+FAN_A10_MIN = 40.0   # EMA10 angle floor
+FAN_A20_MIN = 30.0   # EMA20 angle floor
+FAN_A50_MIN = 0.0    # EMA50 must be positive
+FAN_A200_MIN = 0.0   # EMA200 must be positive
+
+
+def ema_fan(close: pd.Series) -> dict:
+    """Daily EMA angle fan {a10, a20, a50, a200} using the canonical
+    PineScript formula: atan(((e - e[1]) / e[1]) * 100) * 180/π."""
+    out = {"a10": 0.0, "a20": 0.0, "a50": 0.0, "a200": 0.0}
+    if calc_ema_angle is None or close is None or len(close) < 10:
+        return out
+    try:
+        for span, key in ((10, "a10"), (20, "a20"), (50, "a50"), (200, "a200")):
+            if len(close) < span + 1:
+                continue
+            ema = close.ewm(span=span, adjust=False).mean()
+            out[key] = round(calc_ema_angle(float(ema.iloc[-1]), float(ema.iloc[-2])), 1)
+    except Exception:
+        pass
+    return out
+
+
+def is_preferred_fan(fan: dict) -> bool:
+    """Steep aligned fan — matches all 10 screenshots in the user's profile."""
+    return bool(
+        fan.get("a10", 0.0) >= FAN_A10_MIN
+        and fan.get("a20", 0.0) >= FAN_A20_MIN
+        and fan.get("a50", 0.0) > FAN_A50_MIN
+        and fan.get("a200", 0.0) > FAN_A200_MIN
+    )
+
+
+def fan_label(fan: dict) -> str:
+    return f"FAN {fan.get('a10', 0):.0f}°/{fan.get('a20', 0):.0f}°/{fan.get('a50', 0):.0f}°/{fan.get('a200', 0):.0f}°"
 
 
 def get_ema_support_sl(price: float, ema10: float, ema20: float, ema50: float) -> float:
@@ -455,6 +506,10 @@ def screen_mega_vcp(symbol, df, weekly_df, nifty_meta, market_cap_cr=10000, tv_m
     stars = 5 if ((score >= 9 and coil) or (candle == "SQUAT REVERSAL RECOVERY") or (score >= 8 and is_tennis_ball)) else (4 if score >= 8 else 3)
     t1, t2 = compute_targets(entry, sl_pts)
 
+    # EXP: EMA angle fan (ranking/badge only — score untouched)
+    fan = ema_fan(close)
+    preferred = is_preferred_fan(fan)
+
     return {
         "symbol": nse_to_tv_ticker(symbol),
         "clean_symbol": symbol,
@@ -479,7 +534,10 @@ def screen_mega_vcp(symbol, df, weekly_df, nifty_meta, market_cap_cr=10000, tv_m
         "ai_pick": ai_pick,
         "ai_stars": ai_stars,
         "passes_19_filters": passes_19_filters,
-        "scanName": scan_label
+        "scanName": scan_label,
+        "fan": fan,
+        "preferred": preferred,
+        "fan_label": fan_label(fan)
     }
 
 def categorize_pattern(pattern_name: str) -> str:
@@ -496,16 +554,20 @@ def categorize_pattern(pattern_name: str) -> str:
         return "DOJI & SPINNING TOP"
 
 def format_watchlist_header(item, stars=None):
-    """TradingView Watchlist header with ⭐️ rating at front: 5⭐️ 🟢 BUY Q 100 • SL 50 • SL ₹ 1335 • ₹ 1385 • HAMMER [VCP COIL]"""
+    """TradingView Watchlist header with ⭐️ rating at front. Preferred (EXP
+    EMA-fan) picks carry a 🏆 badge + angle fan: 5⭐️ 🏆 BUY Q 100 • SL 50 …
+    • FAN 66°/51°/29°/16° [VCP COIL]"""
     tag = item.get("context_tag", "[VCP COIL]")
     buildup_tag = f"⭐ {item['buildup']} • " if item.get("buildup") else ""
     stars_val = stars if stars is not None else item.get("stars", item.get("ema_stars", 3))
+    pref = "🏆 " if item.get("preferred") else ""
+    fan_txt = f" • {item.get('fan_label')}" if item.get("preferred") and item.get("fan_label") else ""
     t1 = item.get("t1")
     t2 = item.get("t2")
     tgt = f" • T1 ₹ {t1} • T2 ₹ {t2}" if t1 and t2 else ""
     return (
-        f"{stars_val}⭐️ 🟢 BUY Q {item['qty']} • SL {item['sl_pts']} • SL ₹ {item['sl_price']}"
-        f"{tgt} • ₹ {item['price']} • {buildup_tag}{item['candle']} {tag}"
+        f"{stars_val}⭐️ {pref}🟢 BUY Q {item['qty']} • SL {item['sl_pts']} • SL ₹ {item['sl_price']}"
+        f"{tgt} • ₹ {item['price']}{fan_txt} • {buildup_tag}{item['candle']} {tag}"
     )
 
 def _download_yahoo_batched(tickers, period="5y", batch_size=80):
@@ -562,12 +624,13 @@ def load_scan_universe():
 
 
 def build_watchlist_payload(ai_items, rest_items, risk=RISK_APPETITE):
-    """TradingView payload with per-account risk sizing (A1 ₹5K / A2 ₹1K)."""
+    """TradingView payload with per-account risk sizing (A1 ₹5K / A2 ₹1K).
+    EXP branch: 🏆 PREFERRED (EMA fan) block first, then 🧪 AI, then the rest."""
     ist_now = datetime.now() + timedelta(hours=5, minutes=30)
     payload = [
         f"###Last updated: {ist_now.strftime('%d.%m.%y %I:%M %p IST')}",
         f"###₹{risk} risk per stock",
-        "###Order: 🧪 AI first, then 2Swing · 5⭐️→3⭐️",
+        "###Order: 🏆 Preferred (EMA fan) → 🧪 AI → 2Swing · 5⭐️→3⭐️",
     ]
     sep_i = 0
 
@@ -588,6 +651,15 @@ def build_watchlist_payload(ai_items, rest_items, risk=RISK_APPETITE):
             payload.append(f"###{format_watchlist_header(row, stars=stars)}")
             payload.append(row.get("tv_symbol") or nse_to_tv_ticker(row["clean_symbol"]))
 
+    # EXP: preferred EMA-fan block at the very top
+    pref_items = [it for it in rest_items if it.get("preferred")]
+    normal_items = [it for it in rest_items if not it.get("preferred")]
+    if pref_items:
+        payload.append(tv_separator(sep_i))
+        sep_i += 1
+        payload.append("###🏆 PREFERRED · EMA FAN (10≥40° · 20≥30° · 50/200>0°)")
+        append_star_block(pref_items, "stars", "🏆 PREFERRED")
+
     payload.append(tv_separator(sep_i))
     sep_i += 1
     payload.append("###🧪 AI · stage2 + coil + dry + ≥12 + RS")
@@ -596,8 +668,8 @@ def build_watchlist_payload(ai_items, rest_items, risk=RISK_APPETITE):
     payload.append(tv_separator(sep_i))
     sep_i += 1
     payload.append("###2Swing")
-    if rest_items:
-        append_star_block(rest_items, "stars", "2Swing")
+    if normal_items:
+        append_star_block(normal_items, "stars", "2Swing")
     return payload
 
 
@@ -660,7 +732,8 @@ def main():
         s = int(item.get("stars") or 3)
         item["stars"] = 5 if s >= 5 else (4 if s == 4 else 3)
     qualified = [it for it in qualified if it["stars"] in (5, 4, 3)]
-    qualified.sort(key=lambda x: (x["stars"], x.get("score", 0), x["price"]), reverse=True)
+    # EXP: 🏆 preferred (EMA fan) first, then stars/score
+    qualified.sort(key=lambda x: (bool(x.get("preferred")), x["stars"], x.get("score", 0), x["price"]), reverse=True)
     print(
         f"✅ Universe {len(symbols)} | Yahoo+history {screened} | no/short history {skipped_history} | "
         f"crashes {crash_count} | Qualified: {len(qualified)}"
@@ -683,6 +756,7 @@ def main():
     ai_items = ai_items[:MAX_AI]
     ai_syms = {it["clean_symbol"] for it in ai_items}
     rest_items = [it for it in watchlist_items if it["clean_symbol"] not in ai_syms]
+    rest_items.sort(key=lambda x: (bool(x.get("preferred")), x["stars"], x.get("score", 0), x["price"]), reverse=True)
     print(
         f"🧪 AI overlay: {len(ai_items)} (5={sum(1 for i in ai_items if i['ai_stars']==5)} "
         f"4={sum(1 for i in ai_items if i['ai_stars']==4)}) · 2Swing rest {len(rest_items)}"
@@ -691,27 +765,33 @@ def main():
     watchlist_payload = build_watchlist_payload(ai_items, rest_items, RISK_APPETITE)
 
     def tg_line(item, stars):
+        badge = "🏆 " if item.get("preferred") else ""
+        fan = f" • {item.get('fan_label')}" if item.get("preferred") and item.get("fan_label") else ""
         return (
-            f"{stars}⭐️ 🟢 {item['clean_symbol']} • Q {item['qty']} • "
+            f"{stars}⭐️ {badge}🟢 {item['clean_symbol']} • Q {item['qty']} • "
             f"SL {item['sl_pts']} • SL ₹{item['sl_price']} • T1 ₹{item.get('t1')} • T2 ₹{item.get('t2')} • "
-            f"₹{item['price']}"
+            f"₹{item['price']}{fan}"
         )
 
+    pref_tg = [tg_line(it, it.get("stars", 3)) for it in rest_items if it.get("preferred")]
+    normal_tg = [tg_line(it, it.get("stars", 3)) for it in rest_items if not it.get("preferred")]
     ai_tg = [tg_line(it, it["ai_stars"]) for it in ai_items]
-    rest_tg = [tg_line(it, it.get("stars", 3)) for it in rest_items]
     telegram_sections = [
+        f"<b>🏆 PREFERRED · EMA FAN ({len(pref_tg)})</b>\n" + ("\n".join(pref_tg) if pref_tg else "No preferred (steep fan) names today."),
         "<b>🧪 AI · stage2 + coil + dry + ≥12 + RS</b>\n" + ("\n".join(ai_tg) if ai_tg else "No AI names today."),
-        f"<b>2SWING · rest ({len(rest_items)})</b>\n" + ("\n".join(rest_tg) if rest_tg else "None."),
+        f"<b>2SWING · rest ({len(normal_tg)})</b>\n" + ("\n".join(normal_tg) if normal_tg else "None."),
     ]
 
     output_data = {
         "lastUpdated": datetime.now().strftime("%d.%m.%y %I:%M %p IST"),
-        "scanName": "2Swing (PineScript Mega VCP + AI overlay)",
+        "scanName": "2Swing-Exp (PineScript Mega VCP + EMA angle fan)",
         "count": len(qualified),
         "watchlistCount": len(ai_items) + len(rest_items),
         "watchlistMinStars": min_stars,
         "aiCount": len(ai_items),
         "aiSymbols": [it["clean_symbol"] for it in ai_items],
+        "preferredCount": sum(1 for it in rest_items if it.get("preferred")),
+        "preferredSymbols": [it["clean_symbol"] for it in rest_items if it.get("preferred")],
         "symbols": [
             {
                 "symbol": item["clean_symbol"],
@@ -729,6 +809,8 @@ def main():
                 "onWatchlist": int(item.get("stars", 0)) >= min_stars,
                 "candlePattern": item["candle"],
                 "changePercent": item["change_percent"],
+                "preferred": bool(item.get("preferred")),
+                "fan": item.get("fan_label") or "",
                 "scanName": item["scanName"]
             }
             for item in qualified
@@ -739,7 +821,7 @@ def main():
         json.dump(output_data, f, indent=2)
     print("📁 Saved latest_results.json successfully.")
 
-    # 1. Update TradingView Custom Watchlist ('2Swing') — A1 ₹5K / A2 ₹1K
+    # 1. Update TradingView Custom Watchlist ('2Swing-Exp') — A1 ₹5K / A2 ₹1K
     accounts = get_tradingview_accounts()
     if accounts:
         per_account = {
