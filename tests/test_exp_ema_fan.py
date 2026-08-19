@@ -77,5 +77,59 @@ class EmaFanTests(unittest.TestCase):
         self.assertAlmostEqual(ang, math.degrees(math.atan(1.0)), places=3)
 
 
+class IndustryStrengthTests(unittest.TestCase):
+    def setUp(self):
+        self.nifty = {"1m": 0.0, "3m": 2.0, "6m": -6.0, "12m": -1.0}
+
+    def test_aggregation_strong_vs_weak(self):
+        rets = {
+            "A": {"1m": 20.0, "3m": 30.0, "6m": 40.0, "12m": 50.0},
+            "B": {"1m": 10.0, "3m": 15.0, "6m": 20.0, "12m": 25.0},
+            "C": {"1m": -5.0, "3m": -4.0, "6m": -3.0, "12m": -2.0},
+            "D": {"1m": -8.0, "3m": -7.0, "6m": -6.0, "12m": -5.0},
+        }
+        imap = {"A": "steel", "B": "steel", "C": "banks", "D": "banks"}
+        out = m.industry_strength(rets, self.nifty, imap, min_count=2)
+        # steel rels: 20, 28, 46, 51 → mean 36.25 > 0
+        self.assertGreater(out["steel"]["score"], 0)
+        # banks rels: -5, -6, 3, -1 → mean -2.25 < 0
+        self.assertLess(out["banks"]["score"], 0)
+        self.assertEqual(out["steel"]["count"], 2)
+
+    def test_min_constituents(self):
+        rets = {"A": {"1m": 20.0, "3m": 30.0, "6m": 40.0, "12m": 50.0}}
+        imap = {"A": "single-stock-industry"}
+        out = m.industry_strength(rets, self.nifty, imap, min_count=3)
+        self.assertNotIn("single-stock-industry", out)
+
+    def test_leaderboard_line_strong_only(self):
+        ind = {
+            "steel": {"score": 36.2, "count": 5},
+            "banks": {"score": -2.3, "count": 6},
+            "chem": {"score": 12.4, "count": 4},
+        }
+        line = m.industry_leaderboard_line(ind)
+        self.assertIn("Steel", line)
+        self.assertIn("Chem", line)
+        self.assertNotIn("Banks", line)
+        self.assertIn("▲", line)
+
+    def test_pref_sort_strong_industry_first(self):
+        weak5 = {"industry_strong": False, "stars": 5, "score": 10, "price": 100}
+        strong4 = {"industry_strong": True, "stars": 4, "score": 8, "price": 200}
+        self.assertGreater(m.pref_sort_key(strong4), m.pref_sort_key(weak5))
+        # within strong: stars desc
+        strong5 = {"industry_strong": True, "stars": 5, "score": 10, "price": 300}
+        self.assertGreater(m.pref_sort_key(strong5), m.pref_sort_key(strong4))
+
+    def test_window_returns(self):
+        idx = pd.date_range("2023-01-01", periods=300, freq="D")
+        close = pd.Series([100.0 * (1.001) ** i for i in range(300)], index=idx)
+        r = m.window_returns(close)
+        for k in ("1m", "3m", "6m", "12m"):
+            self.assertIsNotNone(r[k])
+        self.assertGreater(r["12m"], r["1m"])
+
+
 if __name__ == "__main__":
     unittest.main()

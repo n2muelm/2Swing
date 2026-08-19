@@ -27,9 +27,10 @@ try:
 except Exception:
     calc_ema_angle = None
 try:
-    from stock_database import get_nse_scan_symbols
+    from stock_database import get_nse_scan_symbols, get_indian_industry_map
 except Exception:
     get_nse_scan_symbols = None
+    get_indian_industry_map = None
 
 # Configuration & Universal 5K Risk Rule
 RISK_APPETITE = int(os.environ.get("DEFAULT_RISK_PER_STOCK", 5000))
@@ -296,6 +297,69 @@ def is_preferred_fan(fan: dict) -> bool:
 
 def fan_label(fan: dict) -> str:
     return f"{fan.get('a10', 0):.0f}°/{fan.get('a20', 0):.0f}°/{fan.get('a50', 0):.0f}°/{fan.get('a200', 0):.0f}°"
+
+
+# ---------------------------------------------------------------------------
+# EXP: INDUSTRY (SECTOR) STRENGTH — symbol → industry map from n2mu2/Stocks.
+# Each industry is scored by its liquid constituents' 1M/3M/6M/12M returns
+# vs NIFTY (mean of the relative windows). Strong = composite > 0.
+# Pure ranking/badge layer for 2Swing-Exp only — main is untouched.
+# ---------------------------------------------------------------------------
+MIN_INDUSTRY_COUNT = 3
+RS_WINDOWS = (("1m", 21), ("3m", 63), ("6m", 126), ("12m", 252))
+
+
+def window_returns(close: pd.Series) -> dict:
+    """1M/3M/6M/12M % returns (21/63/126/252 sessions)."""
+    out = {}
+    if close is None:
+        return {key: None for key, _ in RS_WINDOWS}
+    for key, days in RS_WINDOWS:
+        if len(close) < days + 1:
+            out[key] = None
+        else:
+            out[key] = round((float(close.iloc[-1]) / float(close.iloc[-days]) - 1.0) * 100.0, 2)
+    return out
+
+
+def industry_strength(returns_by_sym: dict, nifty_rets: dict, industry_map: dict,
+                      min_count: int = MIN_INDUSTRY_COUNT) -> dict:
+    """{industry: {"score": composite RS % vs NIFTY, "count": n}}.
+    Composite = mean of available (1M/3M/6M/12M) relative returns; industries
+    need >= min_count mapped constituents and >= 3 valid windows."""
+    agg = {}
+    for sym, rets in returns_by_sym.items():
+        ind = (industry_map or {}).get(sym)
+        if not ind:
+            continue
+        rels = []
+        for key, _ in RS_WINDOWS:
+            r = rets.get(key)
+            n = nifty_rets.get(key)
+            if r is not None and n is not None:
+                rels.append(r - n)
+        if len(rels) < 3:
+            continue
+        a = agg.setdefault(ind, {"score": 0.0, "count": 0})
+        a["score"] += sum(rels) / len(rels)
+        a["count"] += 1
+    for a in agg.values():
+        a["score"] = round(a["score"], 2)
+    return {ind: a for ind, a in agg.items() if a["count"] >= min_count}
+
+
+def industry_leaderboard_line(ind_strength: dict, top: int = 6) -> str:
+    """'Steel ▲ +5.2% · Chemicals: Specialty ▲ +4.1% · …' (strong industries only)."""
+    strong = [(i, a["score"]) for i, a in ind_strength.items() if a["score"] > 0]
+    strong.sort(key=lambda kv: -kv[1])
+    if not strong:
+        return "none"
+    return " · ".join(f"{i.title()} ▲ {s:+.1f}%" for i, s in strong[:top])
+
+
+def pref_sort_key(item: dict):
+    """2Swing-Exp ranking: strong-industry first, then stars/score/price."""
+    return (bool(item.get("industry_strong")), item["stars"], item.get("score", 0), item["price"])
 
 
 def get_ema_support_sl(price: float, ema10: float, ema20: float, ema50: float) -> float:
@@ -585,12 +649,16 @@ def format_watchlist_header(item, stars=None):
         ext = item.get("ema10_ext_pct")
         ext_txt = f" • EXT {ext:+.1f}%" if ext is not None else ""
         fan_txt = f" • D {d}" + (f" · W {w}" if w else "") + ext_txt
+    ind_txt = ""
+    if item.get("industry") and item.get("industry_rs") is not None:
+        arrow = "▲" if item.get("industry_strong") else "▼"
+        ind_txt = f" • 🏭 {item['industry'].title()} {arrow} {item['industry_rs']:+.1f}%"
     t1 = item.get("t1")
     t2 = item.get("t2")
     tgt = f" • T1 ₹ {t1} • T2 ₹ {t2}" if t1 and t2 else ""
     return (
         f"{stars_val}⭐️ {pref}🟢 BUY Q {item['qty']} • SL {item['sl_pts']} • SL ₹ {item['sl_price']}"
-        f"{tgt} • ₹ {item['price']}{fan_txt} • {buildup_tag}{item['candle']} {tag}"
+        f"{tgt} • ₹ {item['price']}{fan_txt}{ind_txt} • {buildup_tag}{item['candle']} {tag}"
     )
 
 def _download_yahoo_batched(tickers, period="5y", batch_size=80):
@@ -646,15 +714,18 @@ def load_scan_universe():
     return symbols
 
 
-def build_watchlist_payload(pref_items, risk=RISK_APPETITE):
+def build_watchlist_payload(pref_items, risk=RISK_APPETITE, leaderboard_line=""):
     """TradingView payload with per-account risk sizing (A1 ₹5K / A2 ₹1K).
-    EXP branch: ONLY EMA-fan-passing picks (the extra filter), 5⭐️→3⭐️."""
+    EXP branch: EMA-fan + not-extended picks, strong-industry first."""
     ist_now = datetime.now() + timedelta(hours=5, minutes=30)
     payload = [
         f"###Last updated: {ist_now.strftime('%d.%m.%y %I:%M %p IST')}",
         f"###₹{risk} risk per stock",
-        "###2Swing-Exp · EMA-fan filter: D 10≥40° · 20≥30° · 50/200>0°",
+        "###2Swing-Exp · EMA-fan: D 10≥40° · 20≥30° · 50/200>0° · EXT ≤+5%",
     ]
+    if leaderboard_line and leaderboard_line != "none":
+        payload.append(f"###🏭 Strong industries: {leaderboard_line}")
+    payload.append("###Order: strong-industry first → stars")
     sep_i = 0
     last_stars = None
     for item in pref_items:
@@ -686,16 +757,43 @@ def main():
 
     # Extract NIFTY market regime & relative strength metrics
     nifty_meta = {"nClose": 24500, "nSMA50": 24000, "nRet50": 1.02}
+    nifty_rets = {}
+    n_df = None
     try:
-        n_df = frames["^NSEI"].dropna(subset=["Close"])
-        if len(n_df) >= 50:
+        n_df = frames.get("^NSEI")
+        if n_df is not None:
+            n_df = n_df.dropna(subset=["Close"])
+        if n_df is not None and len(n_df) >= 50:
             n_close = float(n_df["Close"].iloc[-1])
             n_sma50 = float(n_df["Close"].rolling(50).mean().iloc[-1])
             n_ret50 = n_close / float(n_df["Close"].iloc[-50])
             nifty_meta = {"nClose": n_close, "nSMA50": n_sma50, "nRet50": n_ret50}
+            nifty_rets = window_returns(n_df["Close"])
             print(f"📈 NIFTY Regime: LTP {n_close:.1f} > SMA50 {n_sma50:.1f} | 50D Return: {round((n_ret50-1)*100, 2)}%")
     except Exception as e:
         print(f"⚠️ Could not compute NIFTY regime metrics, using default: {e}")
+
+    # EXP: industry (sector) strength — symbol→industry map + 4-window RS vs NIFTY
+    industry_map = {}
+    if get_indian_industry_map:
+        try:
+            industry_map = get_indian_industry_map()
+        except Exception as e:
+            print(f"⚠️ Industry map failed: {e}")
+    returns_by_sym = {}
+    for s in symbols:
+        df = frames.get(f"{s}.NS")
+        if df is None:
+            continue
+        c = df["Close"].dropna()
+        if len(c) < 253:
+            continue
+        returns_by_sym[s] = window_returns(c)
+    ind_strength = industry_strength(returns_by_sym, nifty_rets, industry_map)
+    strong_industries = {i for i, a in ind_strength.items() if a["score"] > 0}
+    lb_line = industry_leaderboard_line(ind_strength)
+    print(f"🏭 Industries scored: {len(ind_strength)} | strong: {len(strong_industries)}")
+    print(f"   Strong: {lb_line[:180]}")
 
     qualified = []
     screened = 0
@@ -731,6 +829,17 @@ def main():
     for item in qualified:
         s = int(item.get("stars") or 3)
         item["stars"] = 5 if s >= 5 else (4 if s == 4 else 3)
+        # EXP: attach industry strength
+        ind = industry_map.get(item["clean_symbol"], "")
+        a = ind_strength.get(ind) if ind else None
+        if a:
+            item["industry"] = ind
+            item["industry_rs"] = a["score"]
+            item["industry_strong"] = a["score"] > 0
+        else:
+            item["industry"] = ""
+            item["industry_rs"] = None
+            item["industry_strong"] = False
     qualified = [it for it in qualified if it["stars"] in (5, 4, 3)]
     # EXP: 🏆 preferred (EMA fan) first, then stars/score
     qualified.sort(key=lambda x: (bool(x.get("preferred")), x["stars"], x.get("score", 0), x["price"]), reverse=True)
@@ -746,18 +855,20 @@ def main():
         it for it in qualified
         if it.get("preferred") and it["stars"] >= min_stars and is_not_extended(it)
     ]
-    pref_items.sort(key=lambda x: (x["stars"], x.get("score", 0), x["price"]), reverse=True)
+    pref_items.sort(key=pref_sort_key, reverse=True)
     fan_all = [it for it in qualified if it.get("preferred") and it["stars"] >= min_stars]
+    strong_sec = sum(1 for it in pref_items if it.get("industry_strong"))
     dropped_ext = len(fan_all) - len(pref_items)
     print(
         f"⭐ Stars: 5={sum(1 for i in qualified if i['stars']==5)} "
         f"4={sum(1 for i in qualified if i['stars']==4)} "
         f"3={sum(1 for i in qualified if i['stars']==3)} "
         f"→ EMA-fan pass {len(fan_all)} → watchlist {len(pref_items)} "
-        f"(dropped {dropped_ext} extended >+5% above EMA10)"
+        f"(dropped {dropped_ext} extended >+5% above EMA10) | "
+        f"strong-industry {strong_sec}/{len(pref_items)}"
     )
 
-    watchlist_payload = build_watchlist_payload(pref_items, RISK_APPETITE)
+    watchlist_payload = build_watchlist_payload(pref_items, RISK_APPETITE, lb_line)
 
     def tg_line(item):
         d = item.get("fan_label") or ""
@@ -765,15 +876,20 @@ def main():
         ext = item.get("ema10_ext_pct")
         ext_txt = f" • EXT {ext:+.1f}%" if ext is not None else ""
         fan = f" • D {d}" + (f" · W {w}" if w else "") + ext_txt
+        ind = ""
+        if item.get("industry") and item.get("industry_rs") is not None:
+            arrow = "▲" if item.get("industry_strong") else "▼"
+            ind = f" • 🏭 {item['industry'].title()} {arrow} {item['industry_rs']:+.1f}%"
         return (
             f"{item.get('stars', 3)}⭐️ 🏆 🟢 {item['clean_symbol']} • Q {item['qty']} • "
             f"SL {item['sl_pts']} • SL ₹{item['sl_price']} • T1 ₹{item.get('t1')} • T2 ₹{item.get('t2')} • "
-            f"₹{item['price']}{fan}"
+            f"₹{item['price']}{fan}{ind}"
         )
 
     pref_tg = [tg_line(it) for it in pref_items]
+    sector_line = f"🏭 Strong industries: {lb_line}"
     telegram_sections = [
-        f"<b>🏆 2SWING-EXP · EMA FAN ({len(pref_tg)})</b>\n" + ("\n".join(pref_tg) if pref_tg else "No EMA-fan names today."),
+        f"<b>🏆 2SWING-EXP · EMA FAN ({len(pref_tg)})</b>\n{sector_line}\n\n" + ("\n".join(pref_tg) if pref_tg else "No EMA-fan names today."),
     ]
 
     output_data = {
@@ -784,6 +900,10 @@ def main():
         "watchlistMinStars": min_stars,
         "preferredCount": len(pref_items),
         "preferredSymbols": [it["clean_symbol"] for it in pref_items],
+        "industryLeaderboard": [
+            {"industry": i, "rs": a["score"], "strong": a["score"] > 0, "count": a["count"]}
+            for i, a in sorted(ind_strength.items(), key=lambda kv: -kv[1]["score"])[:12]
+        ],
         "symbols": [
             {
                 "symbol": item["clean_symbol"],
@@ -805,6 +925,9 @@ def main():
                 "fan": item.get("fan_label") or "",
                 "fanW": item.get("fan_w_label") or "",
                 "ema10ExtPct": item.get("ema10_ext_pct"),
+                "industry": item.get("industry") or "",
+                "industryRs": item.get("industry_rs"),
+                "industryStrong": bool(item.get("industry_strong")),
                 "scanName": item["scanName"]
             }
             for item in qualified
@@ -819,7 +942,7 @@ def main():
     accounts = get_tradingview_accounts()
     if accounts:
         per_account = {
-            acc["label"]: build_watchlist_payload(pref_items, acc["risk"])
+            acc["label"]: build_watchlist_payload(pref_items, acc["risk"], lb_line)
             for acc in accounts
         }
         update_tradingview_final(watchlist_payload, accounts, per_account_payloads=per_account)

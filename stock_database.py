@@ -113,6 +113,33 @@ def get_swings_symbols() -> List[str]:
     return sorted([r["Name"].strip() for r in records if r.get("Name")])
 
 
+INDUSTRY_MAP_PATH = "india/indian_industry_map.csv"
+
+
+def get_indian_industry_map() -> Dict[str, str]:
+    """Symbol → industry from n2mu2/Stocks (india/indian_industry_map.csv,
+    1,170+ NSE symbols). Returns {} on any failure — the sector layer then
+    simply stays off (2Swing-Exp only; main does not use this)."""
+    try:
+        url = f"https://api.github.com/repos/{STOCKS_REPO}/contents/{INDUSTRY_MAP_PATH}"
+        headers = dict(_gh_headers())
+        headers["Accept"] = "application/vnd.github.raw"
+        resp = requests.get(url, headers=headers, timeout=30)
+        resp.raise_for_status()
+        reader = csv.DictReader(resp.text.splitlines())
+        out: Dict[str, str] = {}
+        for row in reader:
+            sym = (row.get("Symbol") or row.get("NSE") or "").strip().upper()
+            ind = (row.get("Industry") or "").strip().lower()
+            if sym and ind:
+                out[sym] = ind
+        print(f"[industry] {STOCKS_REPO}/{INDUSTRY_MAP_PATH}: {len(out)} symbol→industry rows")
+        return out
+    except Exception as exc:
+        print(f"[industry] map fetch failed (sector layer off): {exc}")
+        return {}
+
+
 def _gh_headers() -> dict:
     token = (
         os.environ.get("GH_TOKEN")
