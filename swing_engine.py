@@ -258,6 +258,13 @@ FAN_A10_MIN = 40.0   # D EMA10 angle floor (screenshot min: AUBANK 40°)
 FAN_A20_MIN = 30.0   # D EMA20 angle floor (screenshot min: AUBANK 33°)
 FAN_A50_MIN = 0.0    # D EMA50 must be positive
 FAN_A200_MIN = 0.0   # D EMA200 must be positive
+MAX_EMA10_EXT_PCT = 5.0  # EXP extra gate: close must not be >5% above EMA10
+                         # (screenshots show price hugging EMA10, not extended)
+
+
+def is_not_extended(item: dict) -> bool:
+    """EXP gate: close within +5% of EMA10 (not extended above the EMA)."""
+    return float(item.get("ema10_ext_pct", 99.0)) <= MAX_EMA10_EXT_PCT
 
 
 def ema_fan(close: pd.Series) -> dict:
@@ -514,6 +521,8 @@ def screen_mega_vcp(symbol, df, weekly_df, nifty_meta, market_cap_cr=10000, tv_m
     fan = ema_fan(close)
     fan_w = ema_fan(weekly_df["Close"]) if weekly_df is not None and len(weekly_df) >= 10 else {"a10": 0.0, "a20": 0.0, "a50": 0.0, "a200": 0.0}
     preferred = is_preferred_fan(fan)
+    # EXP: extension above EMA10 (extra gate — no chased, extended names)
+    ema10_ext_pct = round(((curr_close - ema10) / ema10) * 100.0, 1) if ema10 and ema10 > 0 else 0.0
 
     return {
         "symbol": nse_to_tv_ticker(symbol),
@@ -543,6 +552,7 @@ def screen_mega_vcp(symbol, df, weekly_df, nifty_meta, market_cap_cr=10000, tv_m
         "fan": fan,
         "fan_w": fan_w,
         "preferred": preferred,
+        "ema10_ext_pct": ema10_ext_pct,
         "fan_label": fan_label(fan),
         "fan_w_label": fan_label(fan_w)
     }
@@ -572,7 +582,9 @@ def format_watchlist_header(item, stars=None):
     if item.get("preferred"):
         d = item.get("fan_label") or ""
         w = item.get("fan_w_label") or ""
-        fan_txt = f" • D {d}" + (f" · W {w}" if w else "")
+        ext = item.get("ema10_ext_pct")
+        ext_txt = f" • EXT {ext:+.1f}%" if ext is not None else ""
+        fan_txt = f" • D {d}" + (f" · W {w}" if w else "") + ext_txt
     t1 = item.get("t1")
     t2 = item.get("t2")
     tgt = f" • T1 ₹ {t1} • T2 ₹ {t2}" if t1 and t2 else ""
@@ -728,14 +740,21 @@ def main():
     )
 
     min_stars = int(os.environ.get("TV_MIN_STARS", "3"))
-    # EXP: the extra EMA-fan filter — ONLY fan-passing picks go to 2Swing-Exp
-    pref_items = [it for it in qualified if it.get("preferred") and it["stars"] >= min_stars]
+    # EXP: the extra EMA-fan filter — ONLY fan-passing picks go to 2Swing-Exp,
+    # and only if they are NOT extended >5% above EMA10.
+    pref_items = [
+        it for it in qualified
+        if it.get("preferred") and it["stars"] >= min_stars and is_not_extended(it)
+    ]
     pref_items.sort(key=lambda x: (x["stars"], x.get("score", 0), x["price"]), reverse=True)
+    fan_all = [it for it in qualified if it.get("preferred") and it["stars"] >= min_stars]
+    dropped_ext = len(fan_all) - len(pref_items)
     print(
         f"⭐ Stars: 5={sum(1 for i in qualified if i['stars']==5)} "
         f"4={sum(1 for i in qualified if i['stars']==4)} "
         f"3={sum(1 for i in qualified if i['stars']==3)} "
-        f"→ EMA-fan pass {len(pref_items)} (watchlist = fan-only)"
+        f"→ EMA-fan pass {len(fan_all)} → watchlist {len(pref_items)} "
+        f"(dropped {dropped_ext} extended >+5% above EMA10)"
     )
 
     watchlist_payload = build_watchlist_payload(pref_items, RISK_APPETITE)
@@ -743,7 +762,9 @@ def main():
     def tg_line(item):
         d = item.get("fan_label") or ""
         w = item.get("fan_w_label") or ""
-        fan = f" • D {d}" + (f" · W {w}" if w else "")
+        ext = item.get("ema10_ext_pct")
+        ext_txt = f" • EXT {ext:+.1f}%" if ext is not None else ""
+        fan = f" • D {d}" + (f" · W {w}" if w else "") + ext_txt
         return (
             f"{item.get('stars', 3)}⭐️ 🏆 🟢 {item['clean_symbol']} • Q {item['qty']} • "
             f"SL {item['sl_pts']} • SL ₹{item['sl_price']} • T1 ₹{item.get('t1')} • T2 ₹{item.get('t2')} • "
@@ -783,6 +804,7 @@ def main():
                 "preferred": bool(item.get("preferred")),
                 "fan": item.get("fan_label") or "",
                 "fanW": item.get("fan_w_label") or "",
+                "ema10ExtPct": item.get("ema10_ext_pct"),
                 "scanName": item["scanName"]
             }
             for item in qualified

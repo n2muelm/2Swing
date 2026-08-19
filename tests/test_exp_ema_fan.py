@@ -58,6 +58,16 @@ class EmaFanTests(unittest.TestCase):
         self.assertTrue(fan_w["a10"] > 0)
         self.assertTrue(fan_w["a50"] > 0)
 
+    def test_extended_gate_5pct_above_ema10(self):
+        # ≤ +5% above EMA10 passes; > +5% is dropped (no chased names)
+        self.assertTrue(m.is_not_extended({"ema10_ext_pct": 5.0}))
+        self.assertTrue(m.is_not_extended({"ema10_ext_pct": 2.1}))
+        self.assertTrue(m.is_not_extended({"ema10_ext_pct": -3.0}))
+        self.assertFalse(m.is_not_extended({"ema10_ext_pct": 5.1}))
+        self.assertFalse(m.is_not_extended({"ema10_ext_pct": 12.0}))
+        # missing field → treated as extended (safe default)
+        self.assertFalse(m.is_not_extended({}))
+
     def test_angle_formula_matches_pine(self):
         # canonical formula: atan(((e - e[1]) / e[1]) * 100) * 180/pi
         if m.calc_ema_angle is None:
