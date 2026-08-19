@@ -1,0 +1,37 @@
+name: 2Swing → 2Swing-Exp (auto chain)
+run-name: "Chain: 2Swing done → run 2Swing-Exp (exp branch)"
+
+# When the main 2Swing workflow completes successfully, automatically run
+# the experimental 2Swing-Exp workflow on the exp branch. Both are manual:
+# no cron/schedule anywhere — 2Swing-Exp simply follows 2Swing.
+on:
+  workflow_run:
+    workflows: ["2Swing — Unified Swing Engine"]
+    types: [completed]
+    branches: [main]
+
+permissions:
+  actions: write
+
+jobs:
+  chain-exp:
+    name: Dispatch 2Swing-Exp on exp
+    runs-on: ubuntu-latest
+    if: github.event.workflow_run.conclusion == 'success'
+    steps:
+      - name: Dispatch 2Swing-Exp workflow (exp branch)
+        env:
+          GH_TOKEN: ${{ secrets.GH_TOKEN || secrets.GITHUB_TOKEN }}
+          NARRATION: ${{ github.event.workflow_run.display_title }}
+        run: |
+          gh api -X POST "repos/n2mu2/2Swing/actions/workflows/2swing.yml/dispatches" \
+            -f ref=exp \
+            -f "inputs[narration]=Auto-chain after 2Swing: ${NARRATION}"
+          echo "✅ 2Swing-Exp dispatched on exp branch"
+
+  skipped:
+    name: Skipped (main run did not succeed)
+    runs-on: ubuntu-latest
+    if: github.event.workflow_run.conclusion != 'success'
+    steps:
+      - run: echo "2Swing main run finished with '${{ github.event.workflow_run.conclusion }}' — 2Swing-Exp not dispatched."
