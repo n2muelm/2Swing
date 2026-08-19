@@ -798,7 +798,7 @@ def main():
                 "stars": item.get("stars"),
                 "aiPick": bool(item.get("ai_pick")),
                 "aiStars": item.get("ai_stars") or 0,
-                "onWatchlist": bool(item.get("preferred")) and int(item.get("stars", 0)) >= min_stars,
+                "onWatchlist": bool(item.get("preferred")) and int(item.get("stars", 0)) >= min_stars and is_not_extended(item),
                 "candlePattern": item["candle"],
                 "changePercent": item["change_percent"],
                 "preferred": bool(item.get("preferred")),
