@@ -136,6 +136,15 @@ BASKET_TO_INDUSTRY = {
     "NIFTY CONSUMER DURABLES": "consumer durables",
 }
 
+# Manual supplement for liquid NSE majors the CSV map misses (2Swing-Exp only).
+# Uses the same industry taxonomy as indian_industry_map.csv.
+KNOWN_INDUSTRY_SUPPLEMENT = {
+    "APARINDS": "electrical products",
+    "BLISSGVS": "pharmaceuticals: major",
+    "WELCORP": "steel",
+    "SHILPAMED": "pharmaceuticals: major",
+}
+
 
 def get_indian_industry_map() -> Dict[str, str]:
     """Symbol → industry from n2mu2/Stocks (india/indian_industry_map.csv,
@@ -179,6 +188,15 @@ def get_indian_industry_map() -> Dict[str, str]:
             print(f"[industry] basket supplement: +{added} names")
         except Exception as exc:
             print(f"[industry] basket supplement failed: {exc}")
+
+        # Manual supplement for known gaps (liquid majors missing from both)
+        manual = 0
+        for sym, ind in KNOWN_INDUSTRY_SUPPLEMENT.items():
+            if sym not in out:
+                out[sym] = ind
+                manual += 1
+        if manual:
+            print(f"[industry] manual supplement: +{manual} names")
         return out
     except Exception as exc:
         print(f"[industry] map fetch failed (sector layer off): {exc}")
