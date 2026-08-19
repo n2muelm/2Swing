@@ -73,7 +73,7 @@ class SwingEngineTests(unittest.TestCase):
         self.assertEqual(qty, 80)          # floor(5000/60 /10)*10
 
     def test_build_watchlist_payload_per_account_risk(self):
-        """A1 ₹5K / A2 ₹1K: same rows, different Q in captions."""
+        """A1 ₹5K / A2 ₹1K: same rows, different Q in captions. (exp: fan-only payload)"""
         import swing_engine as se
         item = {
             "clean_symbol": "HIRECT", "tv_symbol": "NSE:HIRECT",
@@ -81,8 +81,8 @@ class SwingEngineTests(unittest.TestCase):
             "stars": 5, "qty": 20, "candle": "HAMMER",
             "ai_stars": 0, "ai_pick": False,
         }
-        p1 = se.build_watchlist_payload([], [item], risk=5000)
-        p2 = se.build_watchlist_payload([], [item], risk=1000)
+        p1 = se.build_watchlist_payload([item], risk=5000)
+        p2 = se.build_watchlist_payload([item], risk=1000)
         h1 = [x for x in p1 if x.startswith("###") and "BUY Q" in x][0]
         h2 = [x for x in p2 if x.startswith("###") and "BUY Q" in x][0]
         # 5000/246=20.3 -> 20 ; 1000/246=4.06 -> 10 (min lot)

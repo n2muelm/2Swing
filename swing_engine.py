@@ -246,20 +246,23 @@ def compute_targets(entry: int, sl_pts: int) -> tuple[int, int]:
 
 
 # ---------------------------------------------------------------------------
-# EXP: EMA ANGLE FAN (JohnXWick preferred profile)
-#   From the user's best-pick screenshots: EMA10 ≈ 40–70°, EMA20 30–68°,
-#   EMA50/200 positive — a steep aligned fan, ranked ON TOP of the watchlist.
-#   Score/star thresholds are untouched: this is ranking + badge only.
+# EXP: EMA ANGLE FAN (JohnXWick preferred profile — calibrated 19 Aug 2026
+# against the user's 10 best-pick screenshots). Formula = his PineScript
+# f_angle(): math.atan(((e - e[1]) / e[1]) * 100.0) * 180/pi, evaluated on
+# daily (D) and weekly (W) EMAs like his angle-matrix table.
+#   Gate (all 10 screenshots PASS, AUBANK 40°/33° is the boundary):
+#     D EMA10 >= 40° AND D EMA20 >= 30° AND D EMA50 > 0 AND D EMA200 > 0
+# 2Swing-Exp = extra filter: ONLY fan-passing picks are pushed.
 # ---------------------------------------------------------------------------
-FAN_A10_MIN = 40.0   # EMA10 angle floor
-FAN_A20_MIN = 30.0   # EMA20 angle floor
-FAN_A50_MIN = 0.0    # EMA50 must be positive
-FAN_A200_MIN = 0.0   # EMA200 must be positive
+FAN_A10_MIN = 40.0   # D EMA10 angle floor (screenshot min: AUBANK 40°)
+FAN_A20_MIN = 30.0   # D EMA20 angle floor (screenshot min: AUBANK 33°)
+FAN_A50_MIN = 0.0    # D EMA50 must be positive
+FAN_A200_MIN = 0.0   # D EMA200 must be positive
 
 
 def ema_fan(close: pd.Series) -> dict:
-    """Daily EMA angle fan {a10, a20, a50, a200} using the canonical
-    PineScript formula: atan(((e - e[1]) / e[1]) * 100) * 180/π."""
+    """EMA angle fan {a10, a20, a50, a200} using the user's PineScript
+    formula: atan(((e - e[1]) / e[1]) * 100) * 180/π."""
     out = {"a10": 0.0, "a20": 0.0, "a50": 0.0, "a200": 0.0}
     if calc_ema_angle is None or close is None or len(close) < 10:
         return out
@@ -275,7 +278,7 @@ def ema_fan(close: pd.Series) -> dict:
 
 
 def is_preferred_fan(fan: dict) -> bool:
-    """Steep aligned fan — matches all 10 screenshots in the user's profile."""
+    """Steep aligned D fan — calibrated so all 10 user screenshots pass."""
     return bool(
         fan.get("a10", 0.0) >= FAN_A10_MIN
         and fan.get("a20", 0.0) >= FAN_A20_MIN
@@ -285,7 +288,7 @@ def is_preferred_fan(fan: dict) -> bool:
 
 
 def fan_label(fan: dict) -> str:
-    return f"FAN {fan.get('a10', 0):.0f}°/{fan.get('a20', 0):.0f}°/{fan.get('a50', 0):.0f}°/{fan.get('a200', 0):.0f}°"
+    return f"{fan.get('a10', 0):.0f}°/{fan.get('a20', 0):.0f}°/{fan.get('a50', 0):.0f}°/{fan.get('a200', 0):.0f}°"
 
 
 def get_ema_support_sl(price: float, ema10: float, ema20: float, ema50: float) -> float:
@@ -506,8 +509,10 @@ def screen_mega_vcp(symbol, df, weekly_df, nifty_meta, market_cap_cr=10000, tv_m
     stars = 5 if ((score >= 9 and coil) or (candle == "SQUAT REVERSAL RECOVERY") or (score >= 8 and is_tennis_ball)) else (4 if score >= 8 else 3)
     t1, t2 = compute_targets(entry, sl_pts)
 
-    # EXP: EMA angle fan (ranking/badge only — score untouched)
+    # EXP: EMA angle fan — D gates the extra filter, W shown alongside
+    # (same as the user's angle-matrix table columns).
     fan = ema_fan(close)
+    fan_w = ema_fan(weekly_df["Close"]) if weekly_df is not None and len(weekly_df) >= 10 else {"a10": 0.0, "a20": 0.0, "a50": 0.0, "a200": 0.0}
     preferred = is_preferred_fan(fan)
 
     return {
@@ -536,8 +541,10 @@ def screen_mega_vcp(symbol, df, weekly_df, nifty_meta, market_cap_cr=10000, tv_m
         "passes_19_filters": passes_19_filters,
         "scanName": scan_label,
         "fan": fan,
+        "fan_w": fan_w,
         "preferred": preferred,
-        "fan_label": fan_label(fan)
+        "fan_label": fan_label(fan),
+        "fan_w_label": fan_label(fan_w)
     }
 
 def categorize_pattern(pattern_name: str) -> str:
@@ -555,13 +562,17 @@ def categorize_pattern(pattern_name: str) -> str:
 
 def format_watchlist_header(item, stars=None):
     """TradingView Watchlist header with ⭐️ rating at front. Preferred (EXP
-    EMA-fan) picks carry a 🏆 badge + angle fan: 5⭐️ 🏆 BUY Q 100 • SL 50 …
-    • FAN 66°/51°/29°/16° [VCP COIL]"""
+    EMA-fan) picks carry a 🏆 badge + D/W angle fan:
+    5⭐️ 🏆 BUY Q 100 • SL 50 … • D 66°/51°/29°/16° · W 45°/38°/30°/25° [VCP COIL]"""
     tag = item.get("context_tag", "[VCP COIL]")
     buildup_tag = f"⭐ {item['buildup']} • " if item.get("buildup") else ""
     stars_val = stars if stars is not None else item.get("stars", item.get("ema_stars", 3))
     pref = "🏆 " if item.get("preferred") else ""
-    fan_txt = f" • {item.get('fan_label')}" if item.get("preferred") and item.get("fan_label") else ""
+    fan_txt = ""
+    if item.get("preferred"):
+        d = item.get("fan_label") or ""
+        w = item.get("fan_w_label") or ""
+        fan_txt = f" • D {d}" + (f" · W {w}" if w else "")
     t1 = item.get("t1")
     t2 = item.get("t2")
     tgt = f" • T1 ₹ {t1} • T2 ₹ {t2}" if t1 and t2 else ""
@@ -623,53 +634,30 @@ def load_scan_universe():
     return symbols
 
 
-def build_watchlist_payload(ai_items, rest_items, risk=RISK_APPETITE):
+def build_watchlist_payload(pref_items, risk=RISK_APPETITE):
     """TradingView payload with per-account risk sizing (A1 ₹5K / A2 ₹1K).
-    EXP branch: 🏆 PREFERRED (EMA fan) block first, then 🧪 AI, then the rest."""
+    EXP branch: ONLY EMA-fan-passing picks (the extra filter), 5⭐️→3⭐️."""
     ist_now = datetime.now() + timedelta(hours=5, minutes=30)
     payload = [
         f"###Last updated: {ist_now.strftime('%d.%m.%y %I:%M %p IST')}",
         f"###₹{risk} risk per stock",
-        "###Order: 🏆 Preferred (EMA fan) → 🧪 AI → 2Swing · 5⭐️→3⭐️",
+        "###2Swing-Exp · EMA-fan filter: D 10≥40° · 20≥30° · 50/200>0°",
     ]
     sep_i = 0
-
-    def append_star_block(items, star_key, section_label):
-        nonlocal sep_i
-        last_stars = None
-        for item in items:
-            stars = int(item.get(star_key) or 3)
-            if stars != last_stars:
-                payload.append(tv_separator(sep_i))
-                sep_i += 1
-                payload.append(f"###{section_label} · {stars}⭐️")
-                last_stars = stars
-            row = dict(item)
-            sl_pts = row.get("sl_pts") or 0
-            if sl_pts > 0:
-                row["qty"] = max(10, int(math.floor((risk / sl_pts) / 10.0)) * 10)
-            payload.append(f"###{format_watchlist_header(row, stars=stars)}")
-            payload.append(row.get("tv_symbol") or nse_to_tv_ticker(row["clean_symbol"]))
-
-    # EXP: preferred EMA-fan block at the very top
-    pref_items = [it for it in rest_items if it.get("preferred")]
-    normal_items = [it for it in rest_items if not it.get("preferred")]
-    if pref_items:
-        payload.append(tv_separator(sep_i))
-        sep_i += 1
-        payload.append("###🏆 PREFERRED · EMA FAN (10≥40° · 20≥30° · 50/200>0°)")
-        append_star_block(pref_items, "stars", "🏆 PREFERRED")
-
-    payload.append(tv_separator(sep_i))
-    sep_i += 1
-    payload.append("###🧪 AI · stage2 + coil + dry + ≥12 + RS")
-    if ai_items:
-        append_star_block(ai_items, "ai_stars", "🧪 AI")
-    payload.append(tv_separator(sep_i))
-    sep_i += 1
-    payload.append("###2Swing")
-    if normal_items:
-        append_star_block(normal_items, "stars", "2Swing")
+    last_stars = None
+    for item in pref_items:
+        stars = int(item.get("stars") or 3)
+        if stars != last_stars:
+            payload.append(tv_separator(sep_i))
+            sep_i += 1
+            payload.append(f"###🏆 EMA FAN · {stars}⭐️")
+            last_stars = stars
+        row = dict(item)
+        sl_pts = row.get("sl_pts") or 0
+        if sl_pts > 0:
+            row["qty"] = max(10, int(math.floor((risk / sl_pts) / 10.0)) * 10)
+        payload.append(f"###{format_watchlist_header(row, stars=stars)}")
+        payload.append(row.get("tv_symbol") or nse_to_tv_ticker(row["clean_symbol"]))
     return payload
 
 
@@ -740,58 +728,41 @@ def main():
     )
 
     min_stars = int(os.environ.get("TV_MIN_STARS", "3"))
-    watchlist_items = [it for it in qualified if it["stars"] >= min_stars]
+    # EXP: the extra EMA-fan filter — ONLY fan-passing picks go to 2Swing-Exp
+    pref_items = [it for it in qualified if it.get("preferred") and it["stars"] >= min_stars]
+    pref_items.sort(key=lambda x: (x["stars"], x.get("score", 0), x["price"]), reverse=True)
     print(
         f"⭐ Stars: 5={sum(1 for i in qualified if i['stars']==5)} "
         f"4={sum(1 for i in qualified if i['stars']==4)} "
         f"3={sum(1 for i in qualified if i['stars']==3)} "
-        f"→ TV {len(watchlist_items)} (AI block first, then 2Swing 5★→3★)"
+        f"→ EMA-fan pass {len(pref_items)} (watchlist = fan-only)"
     )
 
-    MAX_AI = 12
-    ai_items = [it for it in qualified if it.get("ai_pick")]
-    for it in ai_items:
-        it["ai_stars"] = 5 if (it.get("passes_19_filters") and it.get("score", 0) >= 12 and it.get("coil")) else 4
-    ai_items.sort(key=lambda x: (x["ai_stars"], x.get("score", 0), x["price"]), reverse=True)
-    ai_items = ai_items[:MAX_AI]
-    ai_syms = {it["clean_symbol"] for it in ai_items}
-    rest_items = [it for it in watchlist_items if it["clean_symbol"] not in ai_syms]
-    rest_items.sort(key=lambda x: (bool(x.get("preferred")), x["stars"], x.get("score", 0), x["price"]), reverse=True)
-    print(
-        f"🧪 AI overlay: {len(ai_items)} (5={sum(1 for i in ai_items if i['ai_stars']==5)} "
-        f"4={sum(1 for i in ai_items if i['ai_stars']==4)}) · 2Swing rest {len(rest_items)}"
-    )
+    watchlist_payload = build_watchlist_payload(pref_items, RISK_APPETITE)
 
-    watchlist_payload = build_watchlist_payload(ai_items, rest_items, RISK_APPETITE)
-
-    def tg_line(item, stars):
-        badge = "🏆 " if item.get("preferred") else ""
-        fan = f" • {item.get('fan_label')}" if item.get("preferred") and item.get("fan_label") else ""
+    def tg_line(item):
+        d = item.get("fan_label") or ""
+        w = item.get("fan_w_label") or ""
+        fan = f" • D {d}" + (f" · W {w}" if w else "")
         return (
-            f"{stars}⭐️ {badge}🟢 {item['clean_symbol']} • Q {item['qty']} • "
+            f"{item.get('stars', 3)}⭐️ 🏆 🟢 {item['clean_symbol']} • Q {item['qty']} • "
             f"SL {item['sl_pts']} • SL ₹{item['sl_price']} • T1 ₹{item.get('t1')} • T2 ₹{item.get('t2')} • "
             f"₹{item['price']}{fan}"
         )
 
-    pref_tg = [tg_line(it, it.get("stars", 3)) for it in rest_items if it.get("preferred")]
-    normal_tg = [tg_line(it, it.get("stars", 3)) for it in rest_items if not it.get("preferred")]
-    ai_tg = [tg_line(it, it["ai_stars"]) for it in ai_items]
+    pref_tg = [tg_line(it) for it in pref_items]
     telegram_sections = [
-        f"<b>🏆 PREFERRED · EMA FAN ({len(pref_tg)})</b>\n" + ("\n".join(pref_tg) if pref_tg else "No preferred (steep fan) names today."),
-        "<b>🧪 AI · stage2 + coil + dry + ≥12 + RS</b>\n" + ("\n".join(ai_tg) if ai_tg else "No AI names today."),
-        f"<b>2SWING · rest ({len(normal_tg)})</b>\n" + ("\n".join(normal_tg) if normal_tg else "None."),
+        f"<b>🏆 2SWING-EXP · EMA FAN ({len(pref_tg)})</b>\n" + ("\n".join(pref_tg) if pref_tg else "No EMA-fan names today."),
     ]
 
     output_data = {
         "lastUpdated": datetime.now().strftime("%d.%m.%y %I:%M %p IST"),
-        "scanName": "2Swing-Exp (PineScript Mega VCP + EMA angle fan)",
+        "scanName": "2Swing-Exp (Mega VCP + EMA angle fan filter)",
         "count": len(qualified),
-        "watchlistCount": len(ai_items) + len(rest_items),
+        "watchlistCount": len(pref_items),
         "watchlistMinStars": min_stars,
-        "aiCount": len(ai_items),
-        "aiSymbols": [it["clean_symbol"] for it in ai_items],
-        "preferredCount": sum(1 for it in rest_items if it.get("preferred")),
-        "preferredSymbols": [it["clean_symbol"] for it in rest_items if it.get("preferred")],
+        "preferredCount": len(pref_items),
+        "preferredSymbols": [it["clean_symbol"] for it in pref_items],
         "symbols": [
             {
                 "symbol": item["clean_symbol"],
@@ -806,11 +777,12 @@ def main():
                 "stars": item.get("stars"),
                 "aiPick": bool(item.get("ai_pick")),
                 "aiStars": item.get("ai_stars") or 0,
-                "onWatchlist": int(item.get("stars", 0)) >= min_stars,
+                "onWatchlist": bool(item.get("preferred")) and int(item.get("stars", 0)) >= min_stars,
                 "candlePattern": item["candle"],
                 "changePercent": item["change_percent"],
                 "preferred": bool(item.get("preferred")),
                 "fan": item.get("fan_label") or "",
+                "fanW": item.get("fan_w_label") or "",
                 "scanName": item["scanName"]
             }
             for item in qualified
@@ -825,7 +797,7 @@ def main():
     accounts = get_tradingview_accounts()
     if accounts:
         per_account = {
-            acc["label"]: build_watchlist_payload(ai_items, rest_items, acc["risk"])
+            acc["label"]: build_watchlist_payload(pref_items, acc["risk"])
             for acc in accounts
         }
         update_tradingview_final(watchlist_payload, accounts, per_account_payloads=per_account)
@@ -834,18 +806,12 @@ def main():
 
     # 2. Send Telegram Notification
     tg_msg = (
-        f"<b>🚀 2SWING • AI on top, then full tape</b>\n\n" +
-        ("\n\n".join(telegram_sections) if telegram_sections else "No qualified VCP candidates today.")
+        "<b>🚀 2SWING-EXP • EMA-fan only</b>\n\n" +
+        ("\n\n".join(telegram_sections) if telegram_sections else "No EMA-fan candidates today.")
     ).strip()
     if len(tg_msg) > 3900:
-        # Keep the AI block intact; trim the rest so Telegram does not drop the message.
-        head = f"<b>🚀 2SWING • AI on top, then full tape</b>\n\n{telegram_sections[0]}\n\n"
-        tail = telegram_sections[1] if len(telegram_sections) > 1 else ""
-        room = 3900 - len(head) - 40
-        if room > 80:
-            tg_msg = head + tail[:room] + "\n… (rest on TV 2Swing)"
-        else:
-            tg_msg = head[:3900]
+        room = 3900 - 60
+        tg_msg = (telegram_sections[0] if telegram_sections else "")[:room] + "\n… (rest on TV 2Swing-Exp)"
     send_telegram_alert(tg_msg, title=None)
 
 if __name__ == "__main__":

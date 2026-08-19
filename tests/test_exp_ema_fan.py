@@ -43,8 +43,20 @@ class EmaFanTests(unittest.TestCase):
     def test_fan_label_format(self):
         fan = m.ema_fan(make_close(drift=0.012))
         label = m.fan_label(fan)
-        self.assertTrue(label.startswith("FAN "))
+        # "66°/51°/29°/16°" style (the FAN/D·W prefix lives in the header)
         self.assertEqual(label.count("/"), 3)
+        self.assertTrue(label.endswith("°"))
+
+    def test_weekly_fan_computed(self):
+        idx = pd.date_range("2021-01-01", periods=1500, freq="D")
+        daily = pd.Series([100.0 * (1.0 + 0.012) ** i for i in range(1500)], index=idx)
+        weekly = daily.resample("W-FRI").last().dropna()
+        self.assertGreater(len(weekly), 200)
+        fan_w = m.ema_fan(weekly)
+        self.assertTrue(all(k in fan_w for k in ("a10", "a20", "a50", "a200")))
+        # steep weekly rally → positive weekly fan
+        self.assertTrue(fan_w["a10"] > 0)
+        self.assertTrue(fan_w["a50"] > 0)
 
     def test_angle_formula_matches_pine(self):
         # canonical formula: atan(((e - e[1]) / e[1]) * 100) * 180/pi
