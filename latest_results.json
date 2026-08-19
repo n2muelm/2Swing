@@ -1,24 +1,9 @@
 {
-  "lastUpdated": "19.08.26 02:21 AM IST",
-  "scanName": "2Swing-Exp (PineScript Mega VCP + EMA angle fan)",
+  "lastUpdated": "19.08.26 02:46 AM IST",
+  "scanName": "2Swing-Exp (Mega VCP + EMA angle fan filter)",
   "count": 127,
-  "watchlistCount": 127,
+  "watchlistCount": 49,
   "watchlistMinStars": 3,
-  "aiCount": 12,
-  "aiSymbols": [
-    "KEI",
-    "TITAN",
-    "RADICO",
-    "NAM-INDIA",
-    "GRANULES",
-    "BHAGCHEM",
-    "JINDALSAW",
-    "AURUM",
-    "GHCLTEXTIL",
-    "OFSS",
-    "EICHERMOT",
-    "TORNTPHARM"
-  ],
   "preferredCount": 49,
   "preferredSymbols": [
     "APARINDS",
@@ -89,7 +74,8 @@
       "candlePattern": "SQUAT REVERSAL RECOVERY",
       "changePercent": 4.18,
       "preferred": true,
-      "fan": "FAN 42\u00b0/42\u00b0/32\u00b0/23\u00b0",
+      "fan": "42\u00b0/42\u00b0/32\u00b0/23\u00b0",
+      "fanW": "71\u00b0/67\u00b0/62\u00b0/51\u00b0",
       "scanName": "5SwingGH (Mega VCP Score: 11/11)"
     },
     {
@@ -109,7 +95,8 @@
       "candlePattern": "SQUAT REVERSAL RECOVERY",
       "changePercent": 3.64,
       "preferred": true,
-      "fan": "FAN 51\u00b0/38\u00b0/18\u00b0/11\u00b0",
+      "fan": "51\u00b0/38\u00b0/18\u00b0/11\u00b0",
+      "fanW": "59\u00b0/46\u00b0/45\u00b0/48\u00b0",
       "scanName": "5SwingGH (Mega VCP Score: 11/11)"
     },
     {
@@ -129,7 +116,8 @@
       "candlePattern": "BULLISH CANDLE",
       "changePercent": 4.88,
       "preferred": true,
-      "fan": "FAN 62\u00b0/60\u00b0/52\u00b0/36\u00b0",
+      "fan": "62\u00b0/60\u00b0/52\u00b0/36\u00b0",
+      "fanW": "80\u00b0/78\u00b0/72\u00b0/58\u00b0",
       "scanName": "5SwingGH (Mega VCP Score: 11/11)"
     },
     {
@@ -149,7 +137,8 @@
       "candlePattern": "BULLISH MARUBOZU",
       "changePercent": 10.0,
       "preferred": true,
-      "fan": "FAN 71\u00b0/61\u00b0/47\u00b0/32\u00b0",
+      "fan": "71\u00b0/61\u00b0/47\u00b0/32\u00b0",
+      "fanW": "78\u00b0/76\u00b0/70\u00b0/44\u00b0",
       "scanName": "5SwingGH (Mega VCP Score: 11/11)"
     },
     {
@@ -169,7 +158,8 @@
       "candlePattern": "SQUAT REVERSAL RECOVERY",
       "changePercent": 3.3,
       "preferred": true,
-      "fan": "FAN 40\u00b0/33\u00b0/22\u00b0/17\u00b0",
+      "fan": "40\u00b0/33\u00b0/22\u00b0/17\u00b0",
+      "fanW": "62\u00b0/58\u00b0/54\u00b0/0\u00b0",
       "scanName": "5SwingGH (Mega VCP Score: 11/11)"
     },
     {
@@ -189,7 +179,8 @@
       "candlePattern": "HAMMER",
       "changePercent": 2.91,
       "preferred": true,
-      "fan": "FAN 68\u00b0/66\u00b0/60\u00b0/44\u00b0",
+      "fan": "68\u00b0/66\u00b0/60\u00b0/44\u00b0",
+      "fanW": "82\u00b0/81\u00b0/76\u00b0/65\u00b0",
       "scanName": "5SwingGH (Mega VCP Score: 11/11)"
     },
     {
@@ -209,7 +200,8 @@
       "candlePattern": "BULLISH MARUBOZU",
       "changePercent": 7.5,
       "preferred": true,
-      "fan": "FAN 63\u00b0/59\u00b0/50\u00b0/28\u00b0",
+      "fan": "63\u00b0/59\u00b0/50\u00b0/28\u00b0",
+      "fanW": "80\u00b0/76\u00b0/65\u00b0/0\u00b0",
       "scanName": "5SwingGH (Mega VCP Score: 11/11)"
     },
     {
@@ -229,7 +221,8 @@
       "candlePattern": "BULLISH CANDLE",
       "changePercent": 2.35,
       "preferred": true,
-      "fan": "FAN 65\u00b0/54\u00b0/34\u00b0/18\u00b0",
+      "fan": "65\u00b0/54\u00b0/34\u00b0/18\u00b0",
+      "fanW": "72\u00b0/65\u00b0/56\u00b0/42\u00b0",
       "scanName": "5SwingGH (Mega VCP Score: 11/11)"
     },
     {
@@ -249,7 +242,8 @@
       "candlePattern": "SQUAT REVERSAL RECOVERY",
       "changePercent": 9.6,
       "preferred": true,
-      "fan": "FAN 61\u00b0/43\u00b0/26\u00b0/18\u00b0",
+      "fan": "61\u00b0/43\u00b0/26\u00b0/18\u00b0",
+      "fanW": "66\u00b0/62\u00b0/56\u00b0/35\u00b0",
       "scanName": "5SwingGH (Mega VCP Score: 11/11)"
     },
     {
@@ -269,7 +263,8 @@
       "candlePattern": "BEARISH DOJI",
       "changePercent": 0.24,
       "preferred": true,
-      "fan": "FAN 44\u00b0/33\u00b0/27\u00b0/31\u00b0",
+      "fan": "44\u00b0/33\u00b0/27\u00b0/31\u00b0",
+      "fanW": "66\u00b0/69\u00b0/70\u00b0/62\u00b0",
       "scanName": "5SwingGH (Mega VCP Score: 11/11)"
     },
     {
@@ -289,7 +284,8 @@
       "candlePattern": "BULLISH CANDLE",
       "changePercent": 5.48,
       "preferred": true,
-      "fan": "FAN 51\u00b0/42\u00b0/32\u00b0/22\u00b0",
+      "fan": "51\u00b0/42\u00b0/32\u00b0/22\u00b0",
+      "fanW": "70\u00b0/68\u00b0/61\u00b0/39\u00b0",
       "scanName": "5SwingGH (Mega VCP Score: 11/11)"
     },
     {
@@ -309,7 +305,8 @@
       "candlePattern": "BULLISH MARUBOZU",
       "changePercent": 13.58,
       "preferred": true,
-      "fan": "FAN 54\u00b0/43\u00b0/31\u00b0/16\u00b0",
+      "fan": "54\u00b0/43\u00b0/31\u00b0/16\u00b0",
+      "fanW": "71\u00b0/64\u00b0/50\u00b0/30\u00b0",
       "scanName": "5SwingGH (Mega VCP Score: 11/11)"
     },
     {
@@ -329,7 +326,8 @@
       "candlePattern": "BULLISH CANDLE",
       "changePercent": 4.72,
       "preferred": true,
-      "fan": "FAN 62\u00b0/59\u00b0/46\u00b0/20\u00b0",
+      "fan": "62\u00b0/59\u00b0/46\u00b0/20\u00b0",
+      "fanW": "78\u00b0/71\u00b0/55\u00b0/33\u00b0",
       "scanName": "5SwingGH (Mega VCP Score: 11/11)"
     },
     {
@@ -349,7 +347,8 @@
       "candlePattern": "DRAGONFLY DOJI",
       "changePercent": 2.91,
       "preferred": true,
-      "fan": "FAN 72\u00b0/67\u00b0/59\u00b0/43\u00b0",
+      "fan": "72\u00b0/67\u00b0/59\u00b0/43\u00b0",
+      "fanW": "82\u00b0/80\u00b0/76\u00b0/60\u00b0",
       "scanName": "5SwingGH (Mega VCP Score: 11/11)"
     },
     {
@@ -369,7 +368,8 @@
       "candlePattern": "BULLISH MARUBOZU",
       "changePercent": 7.74,
       "preferred": true,
-      "fan": "FAN 72\u00b0/61\u00b0/40\u00b0/14\u00b0",
+      "fan": "72\u00b0/61\u00b0/40\u00b0/14\u00b0",
+      "fanW": "75\u00b0/66\u00b0/44\u00b0/0\u00b0",
       "scanName": "5SwingGH (Mega VCP Score: 11/11)"
     },
     {
@@ -389,7 +389,8 @@
       "candlePattern": "SQUAT REVERSAL RECOVERY",
       "changePercent": 3.41,
       "preferred": true,
-      "fan": "FAN 47\u00b0/40\u00b0/38\u00b0/25\u00b0",
+      "fan": "47\u00b0/40\u00b0/38\u00b0/25\u00b0",
+      "fanW": "73\u00b0/72\u00b0/62\u00b0/0\u00b0",
       "scanName": "5SwingGH (Mega VCP Score: 11/11)"
     },
     {
@@ -409,7 +410,8 @@
       "candlePattern": "BULLISH MARUBOZU",
       "changePercent": 4.98,
       "preferred": true,
-      "fan": "FAN 72\u00b0/68\u00b0/62\u00b0/43\u00b0",
+      "fan": "72\u00b0/68\u00b0/62\u00b0/43\u00b0",
+      "fanW": "83\u00b0/81\u00b0/75\u00b0/58\u00b0",
       "scanName": "5SwingGH (Mega VCP Score: 11/11)"
     },
     {
@@ -429,7 +431,8 @@
       "candlePattern": "BULLISH MARUBOZU",
       "changePercent": 8.21,
       "preferred": true,
-      "fan": "FAN 70\u00b0/60\u00b0/42\u00b0/26\u00b0",
+      "fan": "70\u00b0/60\u00b0/42\u00b0/26\u00b0",
+      "fanW": "76\u00b0/70\u00b0/65\u00b0/55\u00b0",
       "scanName": "5SwingGH (Mega VCP Score: 11/11)"
     },
     {
@@ -449,7 +452,8 @@
       "candlePattern": "BULLISH MARUBOZU",
       "changePercent": 7.4,
       "preferred": true,
-      "fan": "FAN 70\u00b0/55\u00b0/34\u00b0/17\u00b0",
+      "fan": "70\u00b0/55\u00b0/34\u00b0/17\u00b0",
+      "fanW": "72\u00b0/67\u00b0/51\u00b0/20\u00b0",
       "scanName": "5SwingGH (Mega VCP Score: 10/11)"
     },
     {
@@ -469,7 +473,8 @@
       "candlePattern": "BULLISH CANDLE",
       "changePercent": 7.58,
       "preferred": true,
-      "fan": "FAN 64\u00b0/57\u00b0/46\u00b0/25\u00b0",
+      "fan": "64\u00b0/57\u00b0/46\u00b0/25\u00b0",
+      "fanW": "78\u00b0/74\u00b0/63\u00b0/30\u00b0",
       "scanName": "5SwingGH (Mega VCP Score: 10/11)"
     },
     {
@@ -489,7 +494,8 @@
       "candlePattern": "BULLISH CANDLE",
       "changePercent": 3.55,
       "preferred": true,
-      "fan": "FAN 54\u00b0/44\u00b0/36\u00b0/22\u00b0",
+      "fan": "54\u00b0/44\u00b0/36\u00b0/22\u00b0",
+      "fanW": "73\u00b0/69\u00b0/59\u00b0/28\u00b0",
       "scanName": "5SwingGH (Mega VCP Score: 10/11)"
     },
     {
@@ -509,7 +515,8 @@
       "candlePattern": "BULLISH MARUBOZU",
       "changePercent": 6.74,
       "preferred": true,
-      "fan": "FAN 50\u00b0/35\u00b0/21\u00b0/14\u00b0",
+      "fan": "50\u00b0/35\u00b0/21\u00b0/14\u00b0",
+      "fanW": "60\u00b0/54\u00b0/45\u00b0/8\u00b0",
       "scanName": "5SwingGH (Mega VCP Score: 10/11)"
     },
     {
@@ -529,7 +536,8 @@
       "candlePattern": "DRAGONFLY DOJI",
       "changePercent": 0.6,
       "preferred": true,
-      "fan": "FAN 62\u00b0/64\u00b0/61\u00b0/40\u00b0",
+      "fan": "62\u00b0/64\u00b0/61\u00b0/40\u00b0",
+      "fanW": "83\u00b0/81\u00b0/73\u00b0/31\u00b0",
       "scanName": "5SwingGH (Mega VCP Score: 10/11)"
     },
     {
@@ -549,7 +557,8 @@
       "candlePattern": "BULLISH MARUBOZU",
       "changePercent": 8.81,
       "preferred": true,
-      "fan": "FAN 67\u00b0/59\u00b0/43\u00b0/17\u00b0",
+      "fan": "67\u00b0/59\u00b0/43\u00b0/17\u00b0",
+      "fanW": "77\u00b0/70\u00b0/50\u00b0/13\u00b0",
       "scanName": "5SwingGH (Mega VCP Score: 10/11)"
     },
     {
@@ -569,7 +578,8 @@
       "candlePattern": "SQUAT REVERSAL RECOVERY",
       "changePercent": 6.18,
       "preferred": true,
-      "fan": "FAN 62\u00b0/52\u00b0/34\u00b0/12\u00b0",
+      "fan": "62\u00b0/52\u00b0/34\u00b0/12\u00b0",
+      "fanW": "72\u00b0/63\u00b0/41\u00b0/-5\u00b0",
       "scanName": "5SwingGH (Mega VCP Score: 10/11)"
     },
     {
@@ -589,7 +599,8 @@
       "candlePattern": "BEARISH CANDLE",
       "changePercent": -0.51,
       "preferred": true,
-      "fan": "FAN 51\u00b0/36\u00b0/19\u00b0/11\u00b0",
+      "fan": "51\u00b0/36\u00b0/19\u00b0/11\u00b0",
+      "fanW": "54\u00b0/47\u00b0/41\u00b0/30\u00b0",
       "scanName": "5SwingGH (Mega VCP Score: 9/11)"
     },
     {
@@ -609,7 +620,8 @@
       "candlePattern": "BULLISH CANDLE",
       "changePercent": 5.0,
       "preferred": true,
-      "fan": "FAN 56\u00b0/30\u00b0/15\u00b0/10\u00b0",
+      "fan": "56\u00b0/30\u00b0/15\u00b0/10\u00b0",
+      "fanW": "49\u00b0/48\u00b0/34\u00b0/2\u00b0",
       "scanName": "5SwingGH (Mega VCP Score: 9/11)"
     },
     {
@@ -629,7 +641,8 @@
       "candlePattern": "GRAVESTONE DOJI",
       "changePercent": 0.16,
       "preferred": true,
-      "fan": "FAN 40\u00b0/31\u00b0/21\u00b0/14\u00b0",
+      "fan": "40\u00b0/31\u00b0/21\u00b0/14\u00b0",
+      "fanW": "59\u00b0/56\u00b0/48\u00b0/40\u00b0",
       "scanName": "5SwingGH (Mega VCP Score: 11/11)"
     },
     {
@@ -649,7 +662,8 @@
       "candlePattern": "BULLISH CANDLE",
       "changePercent": 1.87,
       "preferred": true,
-      "fan": "FAN 41\u00b0/40\u00b0/36\u00b0/29\u00b0",
+      "fan": "41\u00b0/40\u00b0/36\u00b0/29\u00b0",
+      "fanW": "74\u00b0/73\u00b0/68\u00b0/57\u00b0",
       "scanName": "5SwingGH (Mega VCP Score: 11/11)"
     },
     {
@@ -669,7 +683,8 @@
       "candlePattern": "BEARISH CANDLE",
       "changePercent": -1.28,
       "preferred": true,
-      "fan": "FAN 69\u00b0/65\u00b0/53\u00b0/33\u00b0",
+      "fan": "69\u00b0/65\u00b0/53\u00b0/33\u00b0",
+      "fanW": "80\u00b0/77\u00b0/69\u00b0/0\u00b0",
       "scanName": "5SwingGH (Mega VCP Score: 11/11)"
     },
     {
@@ -689,7 +704,8 @@
       "candlePattern": "BEARISH MARUBOZU",
       "changePercent": -1.25,
       "preferred": true,
-      "fan": "FAN 43\u00b0/36\u00b0/20\u00b0/8\u00b0",
+      "fan": "43\u00b0/36\u00b0/20\u00b0/8\u00b0",
+      "fanW": "57\u00b0/47\u00b0/27\u00b0/16\u00b0",
       "scanName": "5SwingGH (Mega VCP Score: 11/11)"
     },
     {
@@ -709,7 +725,8 @@
       "candlePattern": "BEARISH CANDLE",
       "changePercent": -1.49,
       "preferred": true,
-      "fan": "FAN 56\u00b0/58\u00b0/50\u00b0/32\u00b0",
+      "fan": "56\u00b0/58\u00b0/50\u00b0/32\u00b0",
+      "fanW": "78\u00b0/76\u00b0/69\u00b0/46\u00b0",
       "scanName": "5SwingGH (19-Filter Chartink)"
     },
     {
@@ -729,7 +746,8 @@
       "candlePattern": "GRAVESTONE DOJI",
       "changePercent": 0.06,
       "preferred": true,
-      "fan": "FAN 42\u00b0/50\u00b0/46\u00b0/34\u00b0",
+      "fan": "42\u00b0/50\u00b0/46\u00b0/34\u00b0",
+      "fanW": "78\u00b0/76\u00b0/71\u00b0/52\u00b0",
       "scanName": "5SwingGH (19-Filter Chartink)"
     },
     {
@@ -749,7 +767,8 @@
       "candlePattern": "GRAVESTONE DOJI",
       "changePercent": -0.97,
       "preferred": true,
-      "fan": "FAN 58\u00b0/59\u00b0/50\u00b0/29\u00b0",
+      "fan": "58\u00b0/59\u00b0/50\u00b0/29\u00b0",
+      "fanW": "79\u00b0/76\u00b0/66\u00b0/50\u00b0",
       "scanName": "5SwingGH (Mega VCP Score: 11/11)"
     },
     {
@@ -769,7 +788,8 @@
       "candlePattern": "BEARISH CANDLE",
       "changePercent": -1.49,
       "preferred": true,
-      "fan": "FAN 60\u00b0/55\u00b0/43\u00b0/25\u00b0",
+      "fan": "60\u00b0/55\u00b0/43\u00b0/25\u00b0",
+      "fanW": "76\u00b0/73\u00b0/62\u00b0/39\u00b0",
       "scanName": "5SwingGH (Mega VCP Score: 11/11)"
     },
     {
@@ -789,7 +809,8 @@
       "candlePattern": "BEARISH CANDLE",
       "changePercent": -2.3,
       "preferred": true,
-      "fan": "FAN 66\u00b0/66\u00b0/58\u00b0/35\u00b0",
+      "fan": "66\u00b0/66\u00b0/58\u00b0/35\u00b0",
+      "fanW": "81\u00b0/78\u00b0/71\u00b0/0\u00b0",
       "scanName": "5SwingGH (Mega VCP Score: 11/11)"
     },
     {
@@ -809,7 +830,8 @@
       "candlePattern": "BULLISH CANDLE",
       "changePercent": 2.99,
       "preferred": true,
-      "fan": "FAN 72\u00b0/65\u00b0/52\u00b0/26\u00b0",
+      "fan": "72\u00b0/65\u00b0/52\u00b0/26\u00b0",
+      "fanW": "80\u00b0/76\u00b0/64\u00b0/0\u00b0",
       "scanName": "5SwingGH (Mega VCP Score: 11/11)"
     },
     {
@@ -829,7 +851,8 @@
       "candlePattern": "GRAVESTONE DOJI",
       "changePercent": -0.67,
       "preferred": true,
-      "fan": "FAN 63\u00b0/52\u00b0/36\u00b0/18\u00b0",
+      "fan": "63\u00b0/52\u00b0/36\u00b0/18\u00b0",
+      "fanW": "72\u00b0/67\u00b0/53\u00b0/26\u00b0",
       "scanName": "5SwingGH (Mega VCP Score: 11/11)"
     },
     {
@@ -849,7 +872,8 @@
       "candlePattern": "BULLISH CANDLE",
       "changePercent": 3.33,
       "preferred": true,
-      "fan": "FAN 71\u00b0/60\u00b0/46\u00b0/25\u00b0",
+      "fan": "71\u00b0/60\u00b0/46\u00b0/25\u00b0",
+      "fanW": "78\u00b0/73\u00b0/63\u00b0/43\u00b0",
       "scanName": "5SwingGH (Mega VCP Score: 11/11)"
     },
     {
@@ -869,7 +893,8 @@
       "candlePattern": "BULLISH CANDLE",
       "changePercent": 2.96,
       "preferred": true,
-      "fan": "FAN 54\u00b0/40\u00b0/27\u00b0/18\u00b0",
+      "fan": "54\u00b0/40\u00b0/27\u00b0/18\u00b0",
+      "fanW": "67\u00b0/64\u00b0/55\u00b0/25\u00b0",
       "scanName": "5SwingGH (Mega VCP Score: 10/11)"
     },
     {
@@ -889,7 +914,8 @@
       "candlePattern": "BEARISH CANDLE",
       "changePercent": -1.92,
       "preferred": true,
-      "fan": "FAN 66\u00b0/61\u00b0/50\u00b0/26\u00b0",
+      "fan": "66\u00b0/61\u00b0/50\u00b0/26\u00b0",
+      "fanW": "80\u00b0/76\u00b0/64\u00b0/23\u00b0",
       "scanName": "5SwingGH (Mega VCP Score: 10/11)"
     },
     {
@@ -909,7 +935,8 @@
       "candlePattern": "GRAVESTONE DOJI",
       "changePercent": -3.22,
       "preferred": true,
-      "fan": "FAN 45\u00b0/56\u00b0/50\u00b0/29\u00b0",
+      "fan": "45\u00b0/56\u00b0/50\u00b0/29\u00b0",
+      "fanW": "79\u00b0/76\u00b0/66\u00b0/30\u00b0",
       "scanName": "5SwingGH (Mega VCP Score: 10/11)"
     },
     {
@@ -929,7 +956,8 @@
       "candlePattern": "BULLISH CANDLE",
       "changePercent": 1.79,
       "preferred": true,
-      "fan": "FAN 61\u00b0/55\u00b0/39\u00b0/15\u00b0",
+      "fan": "61\u00b0/55\u00b0/39\u00b0/15\u00b0",
+      "fanW": "74\u00b0/66\u00b0/46\u00b0/7\u00b0",
       "scanName": "5SwingGH (Mega VCP Score: 10/11)"
     },
     {
@@ -949,7 +977,8 @@
       "candlePattern": "GRAVESTONE DOJI",
       "changePercent": 1.07,
       "preferred": true,
-      "fan": "FAN 50\u00b0/40\u00b0/21\u00b0/10\u00b0",
+      "fan": "50\u00b0/40\u00b0/21\u00b0/10\u00b0",
+      "fanW": "58\u00b0/46\u00b0/35\u00b0/1\u00b0",
       "scanName": "5SwingGH (Mega VCP Score: 10/11)"
     },
     {
@@ -969,7 +998,8 @@
       "candlePattern": "GRAVESTONE DOJI",
       "changePercent": 0.1,
       "preferred": true,
-      "fan": "FAN 53\u00b0/49\u00b0/33\u00b0/13\u00b0",
+      "fan": "53\u00b0/49\u00b0/33\u00b0/13\u00b0",
+      "fanW": "71\u00b0/61\u00b0/42\u00b0/5\u00b0",
       "scanName": "5SwingGH (Mega VCP Score: 10/11)"
     },
     {
@@ -989,7 +1019,8 @@
       "candlePattern": "INVERTED HAMMER",
       "changePercent": 1.09,
       "preferred": true,
-      "fan": "FAN 64\u00b0/52\u00b0/36\u00b0/14\u00b0",
+      "fan": "64\u00b0/52\u00b0/36\u00b0/14\u00b0",
+      "fanW": "72\u00b0/64\u00b0/43\u00b0/12\u00b0",
       "scanName": "5SwingGH (Mega VCP Score: 10/11)"
     },
     {
@@ -1009,7 +1040,8 @@
       "candlePattern": "BEARISH CANDLE",
       "changePercent": -1.54,
       "preferred": true,
-      "fan": "FAN 68\u00b0/66\u00b0/59\u00b0/36\u00b0",
+      "fan": "68\u00b0/66\u00b0/59\u00b0/36\u00b0",
+      "fanW": "82\u00b0/80\u00b0/71\u00b0/37\u00b0",
       "scanName": "5SwingGH (Mega VCP Score: 10/11)"
     },
     {
@@ -1029,7 +1061,8 @@
       "candlePattern": "HAMMER",
       "changePercent": 0.64,
       "preferred": true,
-      "fan": "FAN 47\u00b0/48\u00b0/44\u00b0/24\u00b0",
+      "fan": "47\u00b0/48\u00b0/44\u00b0/24\u00b0",
+      "fanW": "76\u00b0/74\u00b0/60\u00b0/12\u00b0",
       "scanName": "5SwingGH (Mega VCP Score: 10/11)"
     },
     {
@@ -1049,7 +1082,8 @@
       "candlePattern": "BULLISH SHAVEN BOTTOM",
       "changePercent": 11.08,
       "preferred": true,
-      "fan": "FAN 58\u00b0/40\u00b0/21\u00b0/7\u00b0",
+      "fan": "58\u00b0/40\u00b0/21\u00b0/7\u00b0",
+      "fanW": "59\u00b0/49\u00b0/26\u00b0/12\u00b0",
       "scanName": "5SwingGH (Mega VCP Score: 9/11)"
     },
     {
@@ -1064,12 +1098,13 @@
       "qty": 10,
       "stars": 5,
       "aiPick": true,
-      "aiStars": 4,
-      "onWatchlist": true,
+      "aiStars": 5,
+      "onWatchlist": false,
       "candlePattern": "BEARISH CANDLE",
       "changePercent": -1.41,
       "preferred": false,
-      "fan": "FAN 29\u00b0/31\u00b0/21\u00b0/12\u00b0",
+      "fan": "29\u00b0/31\u00b0/21\u00b0/12\u00b0",
+      "fanW": "61\u00b0/53\u00b0/43\u00b0/32\u00b0",
       "scanName": "5SwingGH (19-Filter Chartink)"
     },
     {
@@ -1084,12 +1119,13 @@
       "qty": 40,
       "stars": 5,
       "aiPick": true,
-      "aiStars": 4,
-      "onWatchlist": true,
+      "aiStars": 5,
+      "onWatchlist": false,
       "candlePattern": "INVERTED HAMMER",
       "changePercent": -0.39,
       "preferred": false,
-      "fan": "FAN 6\u00b0/14\u00b0/17\u00b0/10\u00b0",
+      "fan": "6\u00b0/14\u00b0/17\u00b0/10\u00b0",
+      "fanW": "54\u00b0/49\u00b0/39\u00b0/24\u00b0",
       "scanName": "5SwingGH (19-Filter Chartink)"
     },
     {
@@ -1105,11 +1141,12 @@
       "stars": 5,
       "aiPick": true,
       "aiStars": 4,
-      "onWatchlist": true,
+      "onWatchlist": false,
       "candlePattern": "BULLISH CANDLE",
       "changePercent": 0.93,
       "preferred": false,
-      "fan": "FAN 34\u00b0/33\u00b0/30\u00b0/20\u00b0",
+      "fan": "34\u00b0/33\u00b0/30\u00b0/20\u00b0",
+      "fanW": "68\u00b0/66\u00b0/58\u00b0/45\u00b0",
       "scanName": "5SwingGH (Mega VCP Score: 11/11)"
     },
     {
@@ -1125,11 +1162,12 @@
       "stars": 5,
       "aiPick": false,
       "aiStars": 0,
-      "onWatchlist": true,
+      "onWatchlist": false,
       "candlePattern": "BULLISH MARUBOZU",
       "changePercent": 4.37,
       "preferred": false,
-      "fan": "FAN 25\u00b0/6\u00b0/8\u00b0/13\u00b0",
+      "fan": "25\u00b0/6\u00b0/8\u00b0/13\u00b0",
+      "fanW": "32\u00b0/49\u00b0/45\u00b0/35\u00b0",
       "scanName": "5SwingGH (Mega VCP Score: 11/11)"
     },
     {
@@ -1145,11 +1183,12 @@
       "stars": 5,
       "aiPick": true,
       "aiStars": 4,
-      "onWatchlist": true,
+      "onWatchlist": false,
       "candlePattern": "SQUAT REVERSAL RECOVERY",
       "changePercent": 2.98,
       "preferred": false,
-      "fan": "FAN 23\u00b0/13\u00b0/10\u00b0/11\u00b0",
+      "fan": "23\u00b0/13\u00b0/10\u00b0/11\u00b0",
+      "fanW": "41\u00b0/42\u00b0/42\u00b0/35\u00b0",
       "scanName": "5SwingGH (Mega VCP Score: 11/11)"
     },
     {
@@ -1165,11 +1204,12 @@
       "stars": 5,
       "aiPick": false,
       "aiStars": 0,
-      "onWatchlist": true,
+      "onWatchlist": false,
       "candlePattern": "BULLISH CANDLE",
       "changePercent": 0.03,
       "preferred": false,
-      "fan": "FAN 14\u00b0/17\u00b0/15\u00b0/10\u00b0",
+      "fan": "14\u00b0/17\u00b0/15\u00b0/10\u00b0",
+      "fanW": "51\u00b0/48\u00b0/36\u00b0/22\u00b0",
       "scanName": "5SwingGH (19-Filter Chartink)"
     },
     {
@@ -1185,11 +1225,12 @@
       "stars": 5,
       "aiPick": false,
       "aiStars": 0,
-      "onWatchlist": true,
+      "onWatchlist": false,
       "candlePattern": "BULLISH CANDLE",
       "changePercent": 0.73,
       "preferred": false,
-      "fan": "FAN 22\u00b0/13\u00b0/17\u00b0/18\u00b0",
+      "fan": "22\u00b0/13\u00b0/17\u00b0/18\u00b0",
+      "fanW": "54\u00b0/60\u00b0/54\u00b0/31\u00b0",
       "scanName": "5SwingGH (Mega VCP Score: 11/11)"
     },
     {
@@ -1204,12 +1245,13 @@
       "qty": 550,
       "stars": 5,
       "aiPick": true,
-      "aiStars": 4,
-      "onWatchlist": true,
+      "aiStars": 5,
+      "onWatchlist": false,
       "candlePattern": "BULLISH CANDLE",
       "changePercent": 0.37,
       "preferred": false,
-      "fan": "FAN 7\u00b0/6\u00b0/10\u00b0/13\u00b0",
+      "fan": "7\u00b0/6\u00b0/10\u00b0/13\u00b0",
+      "fanW": "35\u00b0/46\u00b0/46\u00b0/33\u00b0",
       "scanName": "5SwingGH (19-Filter Chartink)"
     },
     {
@@ -1225,11 +1267,12 @@
       "stars": 5,
       "aiPick": false,
       "aiStars": 0,
-      "onWatchlist": true,
+      "onWatchlist": false,
       "candlePattern": "BEARISH CANDLE",
       "changePercent": -4.15,
       "preferred": false,
-      "fan": "FAN 7\u00b0/13\u00b0/18\u00b0/18\u00b0",
+      "fan": "7\u00b0/13\u00b0/18\u00b0/18\u00b0",
+      "fanW": "59\u00b0/60\u00b0/56\u00b0/0\u00b0",
       "scanName": "5SwingGH (Mega VCP Score: 11/11)"
     },
     {
@@ -1245,11 +1288,12 @@
       "stars": 5,
       "aiPick": false,
       "aiStars": 0,
-      "onWatchlist": true,
+      "onWatchlist": false,
       "candlePattern": "BULLISH CANDLE",
       "changePercent": 3.66,
       "preferred": false,
-      "fan": "FAN 40\u00b0/38\u00b0/33\u00b0/21\u00b0",
+      "fan": "40\u00b0/38\u00b0/33\u00b0/21\u00b0",
+      "fanW": "70\u00b0/68\u00b0/58\u00b0/31\u00b0",
       "scanName": "5SwingGH (19-Filter Chartink)"
     },
     {
@@ -1265,11 +1309,12 @@
       "stars": 5,
       "aiPick": false,
       "aiStars": 0,
-      "onWatchlist": true,
+      "onWatchlist": false,
       "candlePattern": "BEARISH MARUBOZU",
       "changePercent": -2.51,
       "preferred": false,
-      "fan": "FAN 18\u00b0/15\u00b0/12\u00b0/14\u00b0",
+      "fan": "18\u00b0/15\u00b0/12\u00b0/14\u00b0",
+      "fanW": "45\u00b0/50\u00b0/50\u00b0/40\u00b0",
       "scanName": "5SwingGH (19-Filter Chartink)"
     },
     {
@@ -1285,11 +1330,12 @@
       "stars": 5,
       "aiPick": false,
       "aiStars": 0,
-      "onWatchlist": true,
+      "onWatchlist": false,
       "candlePattern": "SQUAT REVERSAL RECOVERY",
       "changePercent": 5.0,
       "preferred": false,
-      "fan": "FAN 9\u00b0/0\u00b0/11\u00b0/26\u00b0",
+      "fan": "9\u00b0/0\u00b0/11\u00b0/26\u00b0",
+      "fanW": "41\u00b0/61\u00b0/67\u00b0/62\u00b0",
       "scanName": "5SwingGH (Mega VCP Score: 11/11)"
     },
     {
@@ -1305,11 +1351,12 @@
       "stars": 5,
       "aiPick": false,
       "aiStars": 0,
-      "onWatchlist": true,
+      "onWatchlist": false,
       "candlePattern": "BEARISH CANDLE",
       "changePercent": -0.15,
       "preferred": false,
-      "fan": "FAN 12\u00b0/18\u00b0/25\u00b0/18\u00b0",
+      "fan": "12\u00b0/18\u00b0/25\u00b0/18\u00b0",
+      "fanW": "63\u00b0/61\u00b0/54\u00b0/42\u00b0",
       "scanName": "5SwingGH (Mega VCP Score: 11/11)"
     },
     {
@@ -1325,11 +1372,12 @@
       "stars": 5,
       "aiPick": true,
       "aiStars": 4,
-      "onWatchlist": true,
+      "onWatchlist": false,
       "candlePattern": "DRAGONFLY DOJI",
       "changePercent": -0.38,
       "preferred": false,
-      "fan": "FAN 24\u00b0/17\u00b0/13\u00b0/8\u00b0",
+      "fan": "24\u00b0/17\u00b0/13\u00b0/8\u00b0",
+      "fanW": "44\u00b0/44\u00b0/28\u00b0/16\u00b0",
       "scanName": "5SwingGH (Mega VCP Score: 11/11)"
     },
     {
@@ -1344,12 +1392,13 @@
       "qty": 1250,
       "stars": 5,
       "aiPick": true,
-      "aiStars": 4,
-      "onWatchlist": true,
+      "aiStars": 5,
+      "onWatchlist": false,
       "candlePattern": "BULLISH CANDLE",
       "changePercent": 1.24,
       "preferred": false,
-      "fan": "FAN 12\u00b0/11\u00b0/11\u00b0/10\u00b0",
+      "fan": "12\u00b0/11\u00b0/11\u00b0/10\u00b0",
+      "fanW": "39\u00b0/45\u00b0/37\u00b0/20\u00b0",
       "scanName": "5SwingGH (19-Filter Chartink)"
     },
     {
@@ -1365,11 +1414,12 @@
       "stars": 5,
       "aiPick": false,
       "aiStars": 0,
-      "onWatchlist": true,
+      "onWatchlist": false,
       "candlePattern": "BEARISH MARUBOZU",
       "changePercent": -3.87,
       "preferred": false,
-      "fan": "FAN 14\u00b0/20\u00b0/20\u00b0/16\u00b0",
+      "fan": "14\u00b0/20\u00b0/20\u00b0/16\u00b0",
+      "fanW": "53\u00b0/55\u00b0/51\u00b0/0\u00b0",
       "scanName": "5SwingGH (19-Filter Chartink)"
     },
     {
@@ -1384,12 +1434,13 @@
       "qty": 1250,
       "stars": 5,
       "aiPick": true,
-      "aiStars": 4,
-      "onWatchlist": true,
+      "aiStars": 5,
+      "onWatchlist": false,
       "candlePattern": "BULLISH MARUBOZU",
       "changePercent": 3.92,
       "preferred": false,
-      "fan": "FAN 21\u00b0/12\u00b0/13\u00b0/10\u00b0",
+      "fan": "21\u00b0/12\u00b0/13\u00b0/10\u00b0",
+      "fanW": "48\u00b0/48\u00b0/37\u00b0/22\u00b0",
       "scanName": "5SwingGH (19-Filter Chartink)"
     },
     {
@@ -1405,11 +1456,12 @@
       "stars": 5,
       "aiPick": false,
       "aiStars": 0,
-      "onWatchlist": true,
+      "onWatchlist": false,
       "candlePattern": "SQUAT REVERSAL RECOVERY",
       "changePercent": 1.39,
       "preferred": false,
-      "fan": "FAN 35\u00b0/36\u00b0/28\u00b0/17\u00b0",
+      "fan": "35\u00b0/36\u00b0/28\u00b0/17\u00b0",
+      "fanW": "66\u00b0/61\u00b0/52\u00b0/35\u00b0",
       "scanName": "5SwingGH (19-Filter Chartink)"
     },
     {
@@ -1425,11 +1477,12 @@
       "stars": 5,
       "aiPick": false,
       "aiStars": 0,
-      "onWatchlist": true,
+      "onWatchlist": false,
       "candlePattern": "BEARISH CANDLE",
       "changePercent": 0.24,
       "preferred": false,
-      "fan": "FAN 9\u00b0/12\u00b0/12\u00b0/9\u00b0",
+      "fan": "9\u00b0/12\u00b0/12\u00b0/9\u00b0",
+      "fanW": "40\u00b0/41\u00b0/35\u00b0/0\u00b0",
       "scanName": "5SwingGH (19-Filter Chartink)"
     },
     {
@@ -1445,11 +1498,12 @@
       "stars": 5,
       "aiPick": false,
       "aiStars": 0,
-      "onWatchlist": true,
+      "onWatchlist": false,
       "candlePattern": "BULLISH CANDLE",
       "changePercent": 4.1,
       "preferred": false,
-      "fan": "FAN 30\u00b0/20\u00b0/18\u00b0/15\u00b0",
+      "fan": "30\u00b0/20\u00b0/18\u00b0/15\u00b0",
+      "fanW": "55\u00b0/58\u00b0/49\u00b0/0\u00b0",
       "scanName": "5SwingGH (Mega VCP Score: 11/11)"
     },
     {
@@ -1464,12 +1518,13 @@
       "qty": 1250,
       "stars": 5,
       "aiPick": true,
-      "aiStars": 4,
-      "onWatchlist": true,
+      "aiStars": 5,
+      "onWatchlist": false,
       "candlePattern": "BULLISH CANDLE",
       "changePercent": 1.63,
       "preferred": false,
-      "fan": "FAN 17\u00b0/19\u00b0/23\u00b0/16\u00b0",
+      "fan": "17\u00b0/19\u00b0/23\u00b0/16\u00b0",
+      "fanW": "60\u00b0/61\u00b0/51\u00b0/0\u00b0",
       "scanName": "5SwingGH (19-Filter Chartink)"
     },
     {
@@ -1485,11 +1540,12 @@
       "stars": 5,
       "aiPick": false,
       "aiStars": 0,
-      "onWatchlist": true,
+      "onWatchlist": false,
       "candlePattern": "BEARISH CANDLE",
       "changePercent": -0.97,
       "preferred": false,
-      "fan": "FAN 6\u00b0/6\u00b0/8\u00b0/5\u00b0",
+      "fan": "6\u00b0/6\u00b0/8\u00b0/5\u00b0",
+      "fanW": "33\u00b0/31\u00b0/21\u00b0/0\u00b0",
       "scanName": "5SwingGH (19-Filter Chartink)"
     },
     {
@@ -1505,11 +1561,12 @@
       "stars": 5,
       "aiPick": false,
       "aiStars": 0,
-      "onWatchlist": true,
+      "onWatchlist": false,
       "candlePattern": "HAMMER",
       "changePercent": 0.17,
       "preferred": false,
-      "fan": "FAN 16\u00b0/20\u00b0/22\u00b0/14\u00b0",
+      "fan": "16\u00b0/20\u00b0/22\u00b0/14\u00b0",
+      "fanW": "60\u00b0/57\u00b0/47\u00b0/31\u00b0",
       "scanName": "5SwingGH (19-Filter Chartink)"
     },
     {
@@ -1525,11 +1582,12 @@
       "stars": 5,
       "aiPick": true,
       "aiStars": 4,
-      "onWatchlist": true,
+      "onWatchlist": false,
       "candlePattern": "BEARISH CANDLE",
       "changePercent": -1.41,
       "preferred": false,
-      "fan": "FAN -4\u00b0/5\u00b0/13\u00b0/13\u00b0",
+      "fan": "-4\u00b0/5\u00b0/13\u00b0/13\u00b0",
+      "fanW": "45\u00b0/53\u00b0/45\u00b0/27\u00b0",
       "scanName": "5SwingGH (Mega VCP Score: 10/11)"
     },
     {
@@ -1545,11 +1603,12 @@
       "stars": 5,
       "aiPick": true,
       "aiStars": 4,
-      "onWatchlist": true,
+      "onWatchlist": false,
       "candlePattern": "INVERTED HAMMER",
       "changePercent": -0.39,
       "preferred": false,
-      "fan": "FAN 2\u00b0/8\u00b0/10\u00b0/6\u00b0",
+      "fan": "2\u00b0/8\u00b0/10\u00b0/6\u00b0",
+      "fanW": "39\u00b0/34\u00b0/28\u00b0/26\u00b0",
       "scanName": "5SwingGH (Mega VCP Score: 10/11)"
     },
     {
@@ -1565,11 +1624,12 @@
       "stars": 5,
       "aiPick": true,
       "aiStars": 4,
-      "onWatchlist": true,
+      "onWatchlist": false,
       "candlePattern": "BULLISH CANDLE",
       "changePercent": 1.39,
       "preferred": false,
-      "fan": "FAN -4\u00b0/-2\u00b0/5\u00b0/8\u00b0",
+      "fan": "-4\u00b0/-2\u00b0/5\u00b0/8\u00b0",
+      "fanW": "24\u00b0/32\u00b0/33\u00b0/28\u00b0",
       "scanName": "5SwingGH (Mega VCP Score: 10/11)"
     },
     {
@@ -1585,11 +1645,12 @@
       "stars": 5,
       "aiPick": false,
       "aiStars": 0,
-      "onWatchlist": true,
+      "onWatchlist": false,
       "candlePattern": "DRAGONFLY DOJI",
       "changePercent": 0.46,
       "preferred": false,
-      "fan": "FAN 22\u00b0/16\u00b0/9\u00b0/5\u00b0",
+      "fan": "22\u00b0/16\u00b0/9\u00b0/5\u00b0",
+      "fanW": "35\u00b0/26\u00b0/24\u00b0/29\u00b0",
       "scanName": "5SwingGH (19-Filter Chartink)"
     },
     {
@@ -1605,11 +1666,12 @@
       "stars": 5,
       "aiPick": false,
       "aiStars": 0,
-      "onWatchlist": true,
+      "onWatchlist": false,
       "candlePattern": "BULLISH MARUBOZU",
       "changePercent": 3.66,
       "preferred": false,
-      "fan": "FAN 14\u00b0/-5\u00b0/0\u00b0/8\u00b0",
+      "fan": "14\u00b0/-5\u00b0/0\u00b0/8\u00b0",
+      "fanW": "-2\u00b0/26\u00b0/31\u00b0/0\u00b0",
       "scanName": "5SwingGH (Mega VCP Score: 10/11)"
     },
     {
@@ -1625,11 +1687,12 @@
       "stars": 5,
       "aiPick": true,
       "aiStars": 4,
-      "onWatchlist": true,
+      "onWatchlist": false,
       "candlePattern": "BEARISH CANDLE",
       "changePercent": -1.21,
       "preferred": false,
-      "fan": "FAN -5\u00b0/8\u00b0/12\u00b0/9\u00b0",
+      "fan": "-5\u00b0/8\u00b0/12\u00b0/9\u00b0",
+      "fanW": "46\u00b0/41\u00b0/38\u00b0/35\u00b0",
       "scanName": "5SwingGH (Mega VCP Score: 10/11)"
     },
     {
@@ -1645,11 +1708,12 @@
       "stars": 5,
       "aiPick": true,
       "aiStars": 4,
-      "onWatchlist": true,
+      "onWatchlist": false,
       "candlePattern": "BULLISH CANDLE",
       "changePercent": 0.33,
       "preferred": false,
-      "fan": "FAN 3\u00b0/8\u00b0/8\u00b0/6\u00b0",
+      "fan": "3\u00b0/8\u00b0/8\u00b0/6\u00b0",
+      "fanW": "30\u00b0/28\u00b0/28\u00b0/21\u00b0",
       "scanName": "5SwingGH (Mega VCP Score: 10/11)"
     },
     {
@@ -1665,11 +1729,12 @@
       "stars": 5,
       "aiPick": false,
       "aiStars": 0,
-      "onWatchlist": true,
+      "onWatchlist": false,
       "candlePattern": "SQUAT REVERSAL RECOVERY",
       "changePercent": 2.35,
       "preferred": false,
-      "fan": "FAN 35\u00b0/34\u00b0/32\u00b0/21\u00b0",
+      "fan": "35\u00b0/34\u00b0/32\u00b0/21\u00b0",
+      "fanW": "70\u00b0/68\u00b0/58\u00b0/26\u00b0",
       "scanName": "5SwingGH (Mega VCP Score: 10/11)"
     },
     {
@@ -1685,11 +1750,12 @@
       "stars": 5,
       "aiPick": true,
       "aiStars": 4,
-      "onWatchlist": true,
+      "onWatchlist": false,
       "candlePattern": "DRAGONFLY DOJI",
       "changePercent": -0.27,
       "preferred": false,
-      "fan": "FAN -15\u00b0/-6\u00b0/7\u00b0/14\u00b0",
+      "fan": "-15\u00b0/-6\u00b0/7\u00b0/14\u00b0",
+      "fanW": "27\u00b0/47\u00b0/49\u00b0/0\u00b0",
       "scanName": "5SwingGH (Mega VCP Score: 10/11)"
     },
     {
@@ -1705,11 +1771,12 @@
       "stars": 5,
       "aiPick": false,
       "aiStars": 0,
-      "onWatchlist": true,
+      "onWatchlist": false,
       "candlePattern": "SQUAT REVERSAL RECOVERY",
       "changePercent": 4.48,
       "preferred": false,
-      "fan": "FAN 38\u00b0/30\u00b0/27\u00b0/20\u00b0",
+      "fan": "38\u00b0/30\u00b0/27\u00b0/20\u00b0",
+      "fanW": "68\u00b0/66\u00b0/58\u00b0/26\u00b0",
       "scanName": "5SwingGH (Mega VCP Score: 10/11)"
     },
     {
@@ -1725,11 +1792,12 @@
       "stars": 5,
       "aiPick": false,
       "aiStars": 0,
-      "onWatchlist": true,
+      "onWatchlist": false,
       "candlePattern": "BULLISH CANDLE",
       "changePercent": 2.26,
       "preferred": false,
-      "fan": "FAN 33\u00b0/31\u00b0/26\u00b0/14\u00b0",
+      "fan": "33\u00b0/31\u00b0/26\u00b0/14\u00b0",
+      "fanW": "66\u00b0/61\u00b0/46\u00b0/15\u00b0",
       "scanName": "5SwingGH (Mega VCP Score: 10/11)"
     },
     {
@@ -1745,11 +1813,12 @@
       "stars": 5,
       "aiPick": false,
       "aiStars": 0,
-      "onWatchlist": true,
+      "onWatchlist": false,
       "candlePattern": "BEARISH CANDLE",
       "changePercent": -1.38,
       "preferred": false,
-      "fan": "FAN -2\u00b0/17\u00b0/32\u00b0/17\u00b0",
+      "fan": "-2\u00b0/17\u00b0/32\u00b0/17\u00b0",
+      "fanW": "69\u00b0/68\u00b0/49\u00b0/27\u00b0",
       "scanName": "5SwingGH (Mega VCP Score: 10/11)"
     },
     {
@@ -1765,11 +1834,12 @@
       "stars": 5,
       "aiPick": true,
       "aiStars": 4,
-      "onWatchlist": true,
+      "onWatchlist": false,
       "candlePattern": "SQUAT REVERSAL RECOVERY",
       "changePercent": 0.83,
       "preferred": false,
-      "fan": "FAN -11\u00b0/-4\u00b0/5\u00b0/8\u00b0",
+      "fan": "-11\u00b0/-4\u00b0/5\u00b0/8\u00b0",
+      "fanW": "26\u00b0/33\u00b0/35\u00b0/32\u00b0",
       "scanName": "5SwingGH (Mega VCP Score: 10/11)"
     },
     {
@@ -1785,11 +1855,12 @@
       "stars": 5,
       "aiPick": true,
       "aiStars": 4,
-      "onWatchlist": true,
+      "onWatchlist": false,
       "candlePattern": "BEARISH CANDLE",
       "changePercent": -0.91,
       "preferred": false,
-      "fan": "FAN -10\u00b0/2\u00b0/8\u00b0/9\u00b0",
+      "fan": "-10\u00b0/2\u00b0/8\u00b0/9\u00b0",
+      "fanW": "29\u00b0/35\u00b0/36\u00b0/28\u00b0",
       "scanName": "5SwingGH (Mega VCP Score: 10/11)"
     },
     {
@@ -1805,11 +1876,12 @@
       "stars": 5,
       "aiPick": true,
       "aiStars": 4,
-      "onWatchlist": true,
+      "onWatchlist": false,
       "candlePattern": "BEARISH CANDLE",
       "changePercent": -2.04,
       "preferred": false,
-      "fan": "FAN 24\u00b0/29\u00b0/32\u00b0/16\u00b0",
+      "fan": "24\u00b0/29\u00b0/32\u00b0/16\u00b0",
+      "fanW": "70\u00b0/69\u00b0/45\u00b0/-13\u00b0",
       "scanName": "5SwingGH (Mega VCP Score: 10/11)"
     },
     {
@@ -1825,11 +1897,12 @@
       "stars": 5,
       "aiPick": true,
       "aiStars": 4,
-      "onWatchlist": true,
+      "onWatchlist": false,
       "candlePattern": "BEARISH CANDLE",
       "changePercent": -1.97,
       "preferred": false,
-      "fan": "FAN -26\u00b0/-12\u00b0/4\u00b0/9\u00b0",
+      "fan": "-26\u00b0/-12\u00b0/4\u00b0/9\u00b0",
+      "fanW": "16\u00b0/36\u00b0/37\u00b0/20\u00b0",
       "scanName": "5SwingGH (Mega VCP Score: 10/11)"
     },
     {
@@ -1845,11 +1918,12 @@
       "stars": 5,
       "aiPick": true,
       "aiStars": 4,
-      "onWatchlist": true,
+      "onWatchlist": false,
       "candlePattern": "BEARISH CANDLE",
       "changePercent": -1.3,
       "preferred": false,
-      "fan": "FAN -14\u00b0/2\u00b0/17\u00b0/21\u00b0",
+      "fan": "-14\u00b0/2\u00b0/17\u00b0/21\u00b0",
+      "fanW": "54\u00b0/64\u00b0/61\u00b0/35\u00b0",
       "scanName": "5SwingGH (Mega VCP Score: 10/11)"
     },
     {
@@ -1865,11 +1939,12 @@
       "stars": 5,
       "aiPick": true,
       "aiStars": 4,
-      "onWatchlist": true,
+      "onWatchlist": false,
       "candlePattern": "BEARISH DOJI",
       "changePercent": -0.1,
       "preferred": false,
-      "fan": "FAN -2\u00b0/-4\u00b0/4\u00b0/4\u00b0",
+      "fan": "-2\u00b0/-4\u00b0/4\u00b0/4\u00b0",
+      "fanW": "14\u00b0/28\u00b0/16\u00b0/9\u00b0",
       "scanName": "5SwingGH (Mega VCP Score: 10/11)"
     },
     {
@@ -1885,11 +1960,12 @@
       "stars": 5,
       "aiPick": false,
       "aiStars": 0,
-      "onWatchlist": true,
+      "onWatchlist": false,
       "candlePattern": "BULLISH CANDLE",
       "changePercent": 1.06,
       "preferred": false,
-      "fan": "FAN 37\u00b0/33\u00b0/16\u00b0/22\u00b0",
+      "fan": "37\u00b0/33\u00b0/16\u00b0/22\u00b0",
+      "fanW": "52\u00b0/54\u00b0/63\u00b0/57\u00b0",
       "scanName": "5SwingGH (Mega VCP Score: 9/11)"
     },
     {
@@ -1905,11 +1981,12 @@
       "stars": 5,
       "aiPick": false,
       "aiStars": 0,
-      "onWatchlist": true,
+      "onWatchlist": false,
       "candlePattern": "INVERTED HAMMER",
       "changePercent": -0.89,
       "preferred": false,
-      "fan": "FAN -12\u00b0/3\u00b0/10\u00b0/7\u00b0",
+      "fan": "-12\u00b0/3\u00b0/10\u00b0/7\u00b0",
+      "fanW": "41\u00b0/40\u00b0/28\u00b0/22\u00b0",
       "scanName": "5SwingGH (Mega VCP Score: 9/11)"
     },
     {
@@ -1925,11 +2002,12 @@
       "stars": 5,
       "aiPick": false,
       "aiStars": 0,
-      "onWatchlist": true,
+      "onWatchlist": false,
       "candlePattern": "BULLISH CANDLE",
       "changePercent": 0.46,
       "preferred": false,
-      "fan": "FAN -1\u00b0/5\u00b0/12\u00b0/7\u00b0",
+      "fan": "-1\u00b0/5\u00b0/12\u00b0/7\u00b0",
+      "fanW": "45\u00b0/42\u00b0/28\u00b0/17\u00b0",
       "scanName": "5SwingGH (Mega VCP Score: 9/11)"
     },
     {
@@ -1945,11 +2023,12 @@
       "stars": 5,
       "aiPick": false,
       "aiStars": 0,
-      "onWatchlist": true,
+      "onWatchlist": false,
       "candlePattern": "BEARISH CANDLE",
       "changePercent": -1.0,
       "preferred": false,
-      "fan": "FAN -9\u00b0/-2\u00b0/6\u00b0/6\u00b0",
+      "fan": "-9\u00b0/-2\u00b0/6\u00b0/6\u00b0",
+      "fanW": "23\u00b0/30\u00b0/22\u00b0/-1\u00b0",
       "scanName": "5SwingGH (Mega VCP Score: 9/11)"
     },
     {
@@ -1965,11 +2044,12 @@
       "stars": 5,
       "aiPick": false,
       "aiStars": 0,
-      "onWatchlist": true,
+      "onWatchlist": false,
       "candlePattern": "BEARISH MARUBOZU",
       "changePercent": -1.52,
       "preferred": false,
-      "fan": "FAN -12\u00b0/-5\u00b0/2\u00b0/4\u00b0",
+      "fan": "-12\u00b0/-5\u00b0/2\u00b0/4\u00b0",
+      "fanW": "4\u00b0/16\u00b0/19\u00b0/15\u00b0",
       "scanName": "5SwingGH (Mega VCP Score: 9/11)"
     },
     {
@@ -1985,11 +2065,12 @@
       "stars": 5,
       "aiPick": false,
       "aiStars": 0,
-      "onWatchlist": true,
+      "onWatchlist": false,
       "candlePattern": "BEARISH CANDLE",
       "changePercent": -2.77,
       "preferred": false,
-      "fan": "FAN -24\u00b0/-8\u00b0/6\u00b0/3\u00b0",
+      "fan": "-24\u00b0/-8\u00b0/6\u00b0/3\u00b0",
+      "fanW": "26\u00b0/29\u00b0/9\u00b0/16\u00b0",
       "scanName": "5SwingGH (Mega VCP Score: 9/11)"
     },
     {
@@ -2005,11 +2086,12 @@
       "stars": 5,
       "aiPick": false,
       "aiStars": 0,
-      "onWatchlist": true,
+      "onWatchlist": false,
       "candlePattern": "BEARISH CANDLE",
       "changePercent": -2.2,
       "preferred": false,
-      "fan": "FAN -19\u00b0/5\u00b0/17\u00b0/12\u00b0",
+      "fan": "-19\u00b0/5\u00b0/17\u00b0/12\u00b0",
+      "fanW": "50\u00b0/54\u00b0/40\u00b0/20\u00b0",
       "scanName": "5SwingGH (Mega VCP Score: 9/11)"
     },
     {
@@ -2025,11 +2107,12 @@
       "stars": 5,
       "aiPick": false,
       "aiStars": 0,
-      "onWatchlist": true,
+      "onWatchlist": false,
       "candlePattern": "DRAGONFLY DOJI",
       "changePercent": -0.14,
       "preferred": false,
-      "fan": "FAN -7\u00b0/1\u00b0/7\u00b0/5\u00b0",
+      "fan": "-7\u00b0/1\u00b0/7\u00b0/5\u00b0",
+      "fanW": "31\u00b0/29\u00b0/21\u00b0/-1\u00b0",
       "scanName": "5SwingGH (Mega VCP Score: 9/11)"
     },
     {
@@ -2045,11 +2128,12 @@
       "stars": 5,
       "aiPick": false,
       "aiStars": 0,
-      "onWatchlist": true,
+      "onWatchlist": false,
       "candlePattern": "BEARISH CANDLE",
       "changePercent": -1.1,
       "preferred": false,
-      "fan": "FAN 3\u00b0/22\u00b0/31\u00b0/23\u00b0",
+      "fan": "3\u00b0/22\u00b0/31\u00b0/23\u00b0",
+      "fanW": "68\u00b0/69\u00b0/60\u00b0/0\u00b0",
       "scanName": "5SwingGH (Mega VCP Score: 9/11)"
     },
     {
@@ -2065,11 +2149,12 @@
       "stars": 5,
       "aiPick": false,
       "aiStars": 0,
-      "onWatchlist": true,
+      "onWatchlist": false,
       "candlePattern": "GRAVESTONE DOJI",
       "changePercent": -0.32,
       "preferred": false,
-      "fan": "FAN 5\u00b0/-14\u00b0/-5\u00b0/11\u00b0",
+      "fan": "5\u00b0/-14\u00b0/-5\u00b0/11\u00b0",
+      "fanW": "-18\u00b0/32\u00b0/44\u00b0/37\u00b0",
       "scanName": "5SwingGH (Mega VCP Score: 9/11)"
     },
     {
@@ -2085,11 +2170,12 @@
       "stars": 5,
       "aiPick": false,
       "aiStars": 0,
-      "onWatchlist": true,
+      "onWatchlist": false,
       "candlePattern": "BEARISH CANDLE",
       "changePercent": -2.92,
       "preferred": false,
-      "fan": "FAN -53\u00b0/-40\u00b0/-16\u00b0/-0\u00b0",
+      "fan": "-53\u00b0/-40\u00b0/-16\u00b0/-0\u00b0",
+      "fanW": "-50\u00b0/-17\u00b0/-1\u00b0/0\u00b0",
       "scanName": "5SwingGH (Mega VCP Score: 9/11)"
     },
     {
@@ -2105,11 +2191,12 @@
       "stars": 5,
       "aiPick": false,
       "aiStars": 0,
-      "onWatchlist": true,
+      "onWatchlist": false,
       "candlePattern": "BULLISH CANDLE",
       "changePercent": 0.28,
       "preferred": false,
-      "fan": "FAN 14\u00b0/8\u00b0/15\u00b0/6\u00b0",
+      "fan": "14\u00b0/8\u00b0/15\u00b0/6\u00b0",
+      "fanW": "49\u00b0/48\u00b0/20\u00b0/-7\u00b0",
       "scanName": "5SwingGH (Mega VCP Score: 9/11)"
     },
     {
@@ -2125,11 +2212,12 @@
       "stars": 5,
       "aiPick": false,
       "aiStars": 0,
-      "onWatchlist": true,
+      "onWatchlist": false,
       "candlePattern": "BULLISH CANDLE",
       "changePercent": 1.2,
       "preferred": false,
-      "fan": "FAN 14\u00b0/12\u00b0/15\u00b0/7\u00b0",
+      "fan": "14\u00b0/12\u00b0/15\u00b0/7\u00b0",
+      "fanW": "48\u00b0/43\u00b0/27\u00b0/16\u00b0",
       "scanName": "5SwingGH (Mega VCP Score: 9/11)"
     },
     {
@@ -2145,11 +2233,12 @@
       "stars": 5,
       "aiPick": false,
       "aiStars": 0,
-      "onWatchlist": true,
+      "onWatchlist": false,
       "candlePattern": "BULLISH CANDLE",
       "changePercent": 2.07,
       "preferred": false,
-      "fan": "FAN -11\u00b0/-6\u00b0/1\u00b0/5\u00b0",
+      "fan": "-11\u00b0/-6\u00b0/1\u00b0/5\u00b0",
+      "fanW": "8\u00b0/20\u00b0/24\u00b0/24\u00b0",
       "scanName": "5SwingGH (Mega VCP Score: 8/11)"
     },
     {
@@ -2165,11 +2254,12 @@
       "stars": 5,
       "aiPick": false,
       "aiStars": 0,
-      "onWatchlist": true,
+      "onWatchlist": false,
       "candlePattern": "SQUAT REVERSAL RECOVERY",
       "changePercent": 1.84,
       "preferred": false,
-      "fan": "FAN -17\u00b0/-30\u00b0/-14\u00b0/1\u00b0",
+      "fan": "-17\u00b0/-30\u00b0/-14\u00b0/1\u00b0",
+      "fanW": "-52\u00b0/-9\u00b0/7\u00b0/7\u00b0",
       "scanName": "5SwingGH (Mega VCP Score: 8/11)"
     },
     {
@@ -2185,11 +2275,12 @@
       "stars": 4,
       "aiPick": false,
       "aiStars": 0,
-      "onWatchlist": true,
+      "onWatchlist": false,
       "candlePattern": "BEARISH CANDLE",
       "changePercent": 0.05,
       "preferred": false,
-      "fan": "FAN 17\u00b0/28\u00b0/28\u00b0/14\u00b0",
+      "fan": "17\u00b0/28\u00b0/28\u00b0/14\u00b0",
+      "fanW": "67\u00b0/62\u00b0/48\u00b0/28\u00b0",
       "scanName": "5SwingGH (19-Filter Chartink)"
     },
     {
@@ -2205,11 +2296,12 @@
       "stars": 4,
       "aiPick": false,
       "aiStars": 0,
-      "onWatchlist": true,
+      "onWatchlist": false,
       "candlePattern": "BULLISH CANDLE",
       "changePercent": 1.28,
       "preferred": false,
-      "fan": "FAN 17\u00b0/19\u00b0/17\u00b0/14\u00b0",
+      "fan": "17\u00b0/19\u00b0/17\u00b0/14\u00b0",
+      "fanW": "54\u00b0/52\u00b0/48\u00b0/34\u00b0",
       "scanName": "5SwingGH (19-Filter Chartink)"
     },
     {
@@ -2225,11 +2317,12 @@
       "stars": 4,
       "aiPick": false,
       "aiStars": 0,
-      "onWatchlist": true,
+      "onWatchlist": false,
       "candlePattern": "BULLISH SHAVEN BOTTOM",
       "changePercent": 3.08,
       "preferred": false,
-      "fan": "FAN 35\u00b0/37\u00b0/34\u00b0/24\u00b0",
+      "fan": "35\u00b0/37\u00b0/34\u00b0/24\u00b0",
+      "fanW": "71\u00b0/69\u00b0/62\u00b0/0\u00b0",
       "scanName": "5SwingGH (19-Filter Chartink)"
     },
     {
@@ -2245,11 +2338,12 @@
       "stars": 4,
       "aiPick": false,
       "aiStars": 0,
-      "onWatchlist": true,
+      "onWatchlist": false,
       "candlePattern": "BULLISH CANDLE",
       "changePercent": 3.11,
       "preferred": false,
-      "fan": "FAN 47\u00b0/27\u00b0/12\u00b0/8\u00b0",
+      "fan": "47\u00b0/27\u00b0/12\u00b0/8\u00b0",
+      "fanW": "46\u00b0/39\u00b0/32\u00b0/26\u00b0",
       "scanName": "5SwingGH (Mega VCP Score: 11/11)"
     },
     {
@@ -2265,11 +2359,12 @@
       "stars": 4,
       "aiPick": false,
       "aiStars": 0,
-      "onWatchlist": true,
+      "onWatchlist": false,
       "candlePattern": "BEARISH CANDLE",
       "changePercent": -1.59,
       "preferred": false,
-      "fan": "FAN 19\u00b0/24\u00b0/20\u00b0/14\u00b0",
+      "fan": "19\u00b0/24\u00b0/20\u00b0/14\u00b0",
+      "fanW": "56\u00b0/54\u00b0/47\u00b0/39\u00b0",
       "scanName": "5SwingGH (Mega VCP Score: 11/11)"
     },
     {
@@ -2285,11 +2380,12 @@
       "stars": 4,
       "aiPick": false,
       "aiStars": 0,
-      "onWatchlist": true,
+      "onWatchlist": false,
       "candlePattern": "BULLISH CANDLE",
       "changePercent": 1.86,
       "preferred": false,
-      "fan": "FAN 16\u00b0/24\u00b0/31\u00b0/19\u00b0",
+      "fan": "16\u00b0/24\u00b0/31\u00b0/19\u00b0",
+      "fanW": "70\u00b0/68\u00b0/56\u00b0/26\u00b0",
       "scanName": "5SwingGH (19-Filter Chartink)"
     },
     {
@@ -2305,11 +2401,12 @@
       "stars": 4,
       "aiPick": false,
       "aiStars": 0,
-      "onWatchlist": true,
+      "onWatchlist": false,
       "candlePattern": "BULLISH CANDLE",
       "changePercent": 2.69,
       "preferred": false,
-      "fan": "FAN 16\u00b0/15\u00b0/20\u00b0/19\u00b0",
+      "fan": "16\u00b0/15\u00b0/20\u00b0/19\u00b0",
+      "fanW": "57\u00b0/63\u00b0/56\u00b0/37\u00b0",
       "scanName": "5SwingGH (19-Filter Chartink)"
     },
     {
@@ -2325,11 +2422,12 @@
       "stars": 4,
       "aiPick": false,
       "aiStars": 0,
-      "onWatchlist": true,
+      "onWatchlist": false,
       "candlePattern": "BULLISH CANDLE",
       "changePercent": 2.48,
       "preferred": false,
-      "fan": "FAN 39\u00b0/34\u00b0/29\u00b0/14\u00b0",
+      "fan": "39\u00b0/34\u00b0/29\u00b0/14\u00b0",
+      "fanW": "68\u00b0/62\u00b0/42\u00b0/3\u00b0",
       "scanName": "5SwingGH (Mega VCP Score: 10/11)"
     },
     {
@@ -2345,11 +2443,12 @@
       "stars": 4,
       "aiPick": false,
       "aiStars": 0,
-      "onWatchlist": true,
+      "onWatchlist": false,
       "candlePattern": "BULLISH CANDLE",
       "changePercent": 3.19,
       "preferred": false,
-      "fan": "FAN 28\u00b0/28\u00b0/30\u00b0/22\u00b0",
+      "fan": "28\u00b0/28\u00b0/30\u00b0/22\u00b0",
+      "fanW": "69\u00b0/69\u00b0/59\u00b0/27\u00b0",
       "scanName": "5SwingGH (Mega VCP Score: 10/11)"
     },
     {
@@ -2365,11 +2464,12 @@
       "stars": 4,
       "aiPick": false,
       "aiStars": 0,
-      "onWatchlist": true,
+      "onWatchlist": false,
       "candlePattern": "BULLISH CANDLE",
       "changePercent": 3.24,
       "preferred": false,
-      "fan": "FAN 30\u00b0/16\u00b0/7\u00b0/4\u00b0",
+      "fan": "30\u00b0/16\u00b0/7\u00b0/4\u00b0",
+      "fanW": "31\u00b0/26\u00b0/14\u00b0/1\u00b0",
       "scanName": "5SwingGH (Mega VCP Score: 10/11)"
     },
     {
@@ -2385,11 +2485,12 @@
       "stars": 4,
       "aiPick": false,
       "aiStars": 0,
-      "onWatchlist": true,
+      "onWatchlist": false,
       "candlePattern": "BEARISH CANDLE",
       "changePercent": -0.65,
       "preferred": false,
-      "fan": "FAN 10\u00b0/19\u00b0/23\u00b0/12\u00b0",
+      "fan": "10\u00b0/19\u00b0/23\u00b0/12\u00b0",
+      "fanW": "60\u00b0/58\u00b0/40\u00b0/10\u00b0",
       "scanName": "5SwingGH (Mega VCP Score: 10/11)"
     },
     {
@@ -2405,11 +2506,12 @@
       "stars": 4,
       "aiPick": false,
       "aiStars": 0,
-      "onWatchlist": true,
+      "onWatchlist": false,
       "candlePattern": "BEARISH CANDLE",
       "changePercent": -5.69,
       "preferred": false,
-      "fan": "FAN 17\u00b0/12\u00b0/0\u00b0/4\u00b0",
+      "fan": "17\u00b0/12\u00b0/0\u00b0/4\u00b0",
+      "fanW": "-7\u00b0/-1\u00b0/24\u00b0/22\u00b0",
       "scanName": "5SwingGH (Mega VCP Score: 9/11)"
     },
     {
@@ -2425,11 +2527,12 @@
       "stars": 4,
       "aiPick": false,
       "aiStars": 0,
-      "onWatchlist": true,
+      "onWatchlist": false,
       "candlePattern": "BULLISH CANDLE",
       "changePercent": 0.99,
       "preferred": false,
-      "fan": "FAN 39\u00b0/24\u00b0/10\u00b0/8\u00b0",
+      "fan": "39\u00b0/24\u00b0/10\u00b0/8\u00b0",
+      "fanW": "36\u00b0/28\u00b0/32\u00b0/24\u00b0",
       "scanName": "5SwingGH (Mega VCP Score: 9/11)"
     },
     {
@@ -2445,11 +2548,12 @@
       "stars": 4,
       "aiPick": false,
       "aiStars": 0,
-      "onWatchlist": true,
+      "onWatchlist": false,
       "candlePattern": "GRAVESTONE DOJI",
       "changePercent": -0.65,
       "preferred": false,
-      "fan": "FAN -8\u00b0/-1\u00b0/6\u00b0/4\u00b0",
+      "fan": "-8\u00b0/-1\u00b0/6\u00b0/4\u00b0",
+      "fanW": "28\u00b0/29\u00b0/14\u00b0/16\u00b0",
       "scanName": "5SwingGH (Mega VCP Score: 8/11)"
     },
     {
@@ -2465,11 +2569,12 @@
       "stars": 4,
       "aiPick": false,
       "aiStars": 0,
-      "onWatchlist": true,
+      "onWatchlist": false,
       "candlePattern": "BEARISH CANDLE",
       "changePercent": -0.37,
       "preferred": false,
-      "fan": "FAN -29\u00b0/-17\u00b0/-4\u00b0/2\u00b0",
+      "fan": "-29\u00b0/-17\u00b0/-4\u00b0/2\u00b0",
+      "fanW": "-18\u00b0/4\u00b0/11\u00b0/13\u00b0",
       "scanName": "5SwingGH (Mega VCP Score: 8/11)"
     },
     {
@@ -2485,11 +2590,12 @@
       "stars": 4,
       "aiPick": false,
       "aiStars": 0,
-      "onWatchlist": true,
+      "onWatchlist": false,
       "candlePattern": "BEARISH MARUBOZU",
       "changePercent": -1.56,
       "preferred": false,
-      "fan": "FAN -2\u00b0/9\u00b0/14\u00b0/6\u00b0",
+      "fan": "-2\u00b0/9\u00b0/14\u00b0/6\u00b0",
+      "fanW": "46\u00b0/41\u00b0/23\u00b0/13\u00b0",
       "scanName": "5SwingGH (Mega VCP Score: 8/11)"
     },
     {
@@ -2505,11 +2611,12 @@
       "stars": 4,
       "aiPick": false,
       "aiStars": 0,
-      "onWatchlist": true,
+      "onWatchlist": false,
       "candlePattern": "BULLISH DOJI",
       "changePercent": -0.23,
       "preferred": false,
-      "fan": "FAN -10\u00b0/-6\u00b0/2\u00b0/2\u00b0",
+      "fan": "-10\u00b0/-6\u00b0/2\u00b0/2\u00b0",
+      "fanW": "11\u00b0/16\u00b0/10\u00b0/10\u00b0",
       "scanName": "5SwingGH (Mega VCP Score: 8/11)"
     },
     {
@@ -2525,11 +2632,12 @@
       "stars": 4,
       "aiPick": false,
       "aiStars": 0,
-      "onWatchlist": true,
+      "onWatchlist": false,
       "candlePattern": "BEARISH CANDLE",
       "changePercent": -0.79,
       "preferred": false,
-      "fan": "FAN 6\u00b0/13\u00b0/8\u00b0/6\u00b0",
+      "fan": "6\u00b0/13\u00b0/8\u00b0/6\u00b0",
+      "fanW": "36\u00b0/26\u00b0/27\u00b0/25\u00b0",
       "scanName": "5SwingGH (Mega VCP Score: 8/11)"
     },
     {
@@ -2545,11 +2653,12 @@
       "stars": 4,
       "aiPick": false,
       "aiStars": 0,
-      "onWatchlist": true,
+      "onWatchlist": false,
       "candlePattern": "BEARISH CANDLE",
       "changePercent": -1.64,
       "preferred": false,
-      "fan": "FAN -39\u00b0/-30\u00b0/-12\u00b0/6\u00b0",
+      "fan": "-39\u00b0/-30\u00b0/-12\u00b0/6\u00b0",
+      "fanW": "-39\u00b0/9\u00b0/30\u00b0/17\u00b0",
       "scanName": "5SwingGH (Mega VCP Score: 8/11)"
     },
     {
@@ -2565,11 +2674,12 @@
       "stars": 4,
       "aiPick": false,
       "aiStars": 0,
-      "onWatchlist": true,
+      "onWatchlist": false,
       "candlePattern": "BULLISH DOJI",
       "changePercent": -0.92,
       "preferred": false,
-      "fan": "FAN -31\u00b0/-22\u00b0/-10\u00b0/0\u00b0",
+      "fan": "-31\u00b0/-22\u00b0/-10\u00b0/0\u00b0",
+      "fanW": "-39\u00b0/-15\u00b0/5\u00b0/3\u00b0",
       "scanName": "5SwingGH (Mega VCP Score: 8/11)"
     },
     {
@@ -2585,11 +2695,12 @@
       "stars": 4,
       "aiPick": false,
       "aiStars": 0,
-      "onWatchlist": true,
+      "onWatchlist": false,
       "candlePattern": "BEARISH DOJI",
       "changePercent": -0.9,
       "preferred": false,
-      "fan": "FAN -30\u00b0/-23\u00b0/-14\u00b0/0\u00b0",
+      "fan": "-30\u00b0/-23\u00b0/-14\u00b0/0\u00b0",
+      "fanW": "-47\u00b0/-28\u00b0/6\u00b0/22\u00b0",
       "scanName": "5SwingGH (Mega VCP Score: 8/11)"
     },
     {
@@ -2605,11 +2716,12 @@
       "stars": 4,
       "aiPick": false,
       "aiStars": 0,
-      "onWatchlist": true,
+      "onWatchlist": false,
       "candlePattern": "BEARISH CANDLE",
       "changePercent": -0.7,
       "preferred": false,
-      "fan": "FAN -16\u00b0/-9\u00b0/-2\u00b0/2\u00b0",
+      "fan": "-16\u00b0/-9\u00b0/-2\u00b0/2\u00b0",
+      "fanW": "-7\u00b0/12\u00b0/9\u00b0/-3\u00b0",
       "scanName": "5SwingGH (Mega VCP Score: 8/11)"
     }
   ]
