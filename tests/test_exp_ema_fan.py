@@ -90,11 +90,14 @@ class IndustryStrengthTests(unittest.TestCase):
         }
         imap = {"A": "steel", "B": "steel", "C": "banks", "D": "banks"}
         out = m.industry_strength(rets, self.nifty, imap, min_count=2)
-        # steel rels: 20, 28, 46, 51 → mean 36.25 > 0
-        self.assertGreater(out["steel"]["score"], 0)
-        # banks rels: -5, -6, 3, -1 → mean -2.25 < 0
-        self.assertLess(out["banks"]["score"], 0)
+        # steel per-stock rels: (20, 28, 46, 51) and (10, 13, 26, 26)
+        # → means 36.25 and 18.75 → industry score = 27.5 (MEAN, not sum)
+        self.assertAlmostEqual(out["steel"]["score"], 27.5, places=1)
+        # banks per-stock rels: (-5,-6,3,-1) and (-8,-9,0,-4) → -2.25 & -5.25 → -3.75
+        self.assertAlmostEqual(out["banks"]["score"], -3.75, places=1)
         self.assertEqual(out["steel"]["count"], 2)
+        self.assertGreater(out["steel"]["score"], 0)
+        self.assertLess(out["banks"]["score"], 0)
 
     def test_min_constituents(self):
         rets = {"A": {"1m": 20.0, "3m": 30.0, "6m": 40.0, "12m": 50.0}}

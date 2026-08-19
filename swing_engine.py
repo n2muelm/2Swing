@@ -344,7 +344,8 @@ def industry_strength(returns_by_sym: dict, nifty_rets: dict, industry_map: dict
         a["score"] += sum(rels) / len(rels)
         a["count"] += 1
     for a in agg.values():
-        a["score"] = round(a["score"], 2)
+        # MEAN across constituents (not sum) — a sector score is per-stock avg
+        a["score"] = round(a["score"] / a["count"], 2)
     return {ind: a for ind, a in agg.items() if a["count"] >= min_count}
 
 

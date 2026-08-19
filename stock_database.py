@@ -114,26 +114,71 @@ def get_swings_symbols() -> List[str]:
 
 
 INDUSTRY_MAP_PATH = "india/indian_industry_map.csv"
+NIFTY_SECTORS_PATH = "india/nifty_sectors.json"
+
+# Official NSE basket → industry taxonomy (supplement for unmapped majors).
+BASKET_TO_INDUSTRY = {
+    "NIFTY PHARMA": "pharmaceuticals: major",
+    "NIFTY HEALTHCARE": "healthcare services",
+    "NIFTY METAL": "metals & mining",
+    "NIFTY IT": "information technology services",
+    "NIFTY BANK": "banks: private",
+    "NIFTY PSU BANK": "banks: public",
+    "NIFTY AUTO": "automobiles: oem",
+    "NIFTY FMCG": "consumer staples: fmcg",
+    "NIFTY REALTY": "real estate",
+    "NIFTY INFRA": "infrastructure",
+    "NIFTY ENERGY": "energy: oil & gas",
+    "NIFTY OIL AND GAS": "energy: oil & gas",
+    "NIFTY MEDIA": "media & entertainment",
+    "NIFTY FINANCIAL SERVICES": "financial services",
+    "NIFTY FIN SERVICE": "financial services",
+    "NIFTY CONSUMER DURABLES": "consumer durables",
+}
 
 
 def get_indian_industry_map() -> Dict[str, str]:
     """Symbol → industry from n2mu2/Stocks (india/indian_industry_map.csv,
-    1,170+ NSE symbols). Returns {} on any failure — the sector layer then
-    simply stays off (2Swing-Exp only; main does not use this)."""
+    1,170+ NSE symbols), supplemented by the official NIFTY sector baskets
+    (india/nifty_sectors.json) for names the CSV misses. Returns {} on any
+    failure — the sector layer then simply stays off (2Swing-Exp only;
+    main does not use this)."""
     try:
+        out: Dict[str, str] = {}
         url = f"https://api.github.com/repos/{STOCKS_REPO}/contents/{INDUSTRY_MAP_PATH}"
         headers = dict(_gh_headers())
         headers["Accept"] = "application/vnd.github.raw"
         resp = requests.get(url, headers=headers, timeout=30)
         resp.raise_for_status()
         reader = csv.DictReader(resp.text.splitlines())
-        out: Dict[str, str] = {}
         for row in reader:
             sym = (row.get("Symbol") or row.get("NSE") or "").strip().upper()
             ind = (row.get("Industry") or "").strip().lower()
             if sym and ind:
                 out[sym] = ind
         print(f"[industry] {STOCKS_REPO}/{INDUSTRY_MAP_PATH}: {len(out)} symbol→industry rows")
+
+        # Supplement: official NSE sector baskets cover majors the CSV missed
+        try:
+            burl = f"https://api.github.com/repos/{STOCKS_REPO}/contents/{NIFTY_SECTORS_PATH}"
+            bheaders = dict(_gh_headers())
+            bheaders["Accept"] = "application/vnd.github.raw"
+            bresp = requests.get(burl, headers=bheaders, timeout=30)
+            bresp.raise_for_status()
+            baskets = json.loads(bresp.text).get("baskets") or {}
+            added = 0
+            for bname, info in baskets.items():
+                ind = BASKET_TO_INDUSTRY.get(bname)
+                if not ind:
+                    continue
+                for sym in (info or {}).get("stocks") or []:
+                    s = str(sym).strip().upper()
+                    if s and s not in out:
+                        out[s] = ind
+                        added += 1
+            print(f"[industry] basket supplement: +{added} names")
+        except Exception as exc:
+            print(f"[industry] basket supplement failed: {exc}")
         return out
     except Exception as exc:
         print(f"[industry] map fetch failed (sector layer off): {exc}")
