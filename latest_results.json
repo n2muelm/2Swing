@@ -1,5 +1,5 @@
 {
-  "lastUpdated": "19.08.26 03:26 AM IST",
+  "lastUpdated": "19.08.26 03:33 AM IST",
   "scanName": "2Swing-Exp (Mega VCP + EMA angle fan filter)",
   "count": 127,
   "watchlistCount": 10,
@@ -19,76 +19,76 @@
   ],
   "industryLeaderboard": [
     {
-      "industry": "pharmaceuticals: major",
-      "rs": 960.66,
+      "industry": "oilfield services/equipment",
+      "rs": 40.48,
       "strong": true,
-      "count": 43
+      "count": 4
     },
     {
-      "industry": "auto parts: oem",
-      "rs": 641.69,
+      "industry": "restaurants",
+      "rs": 36.57,
       "strong": true,
-      "count": 33
+      "count": 4
     },
     {
-      "industry": "electrical products",
-      "rs": 603.85,
+      "industry": "other metals/minerals",
+      "rs": 26.69,
       "strong": true,
-      "count": 31
-    },
-    {
-      "industry": "textiles",
-      "rs": 518.14,
-      "strong": true,
-      "count": 38
-    },
-    {
-      "industry": "steel",
-      "rs": 497.68,
-      "strong": true,
-      "count": 36
-    },
-    {
-      "industry": "chemicals: specialty",
-      "rs": 474.7,
-      "strong": true,
-      "count": 48
-    },
-    {
-      "industry": "industrial specialties",
-      "rs": 381.07,
-      "strong": true,
-      "count": 17
-    },
-    {
-      "industry": "industrial machinery",
-      "rs": 315.74,
-      "strong": true,
-      "count": 33
+      "count": 8
     },
     {
       "industry": "containers/packaging",
-      "rs": 264.62,
-      "strong": true,
-      "count": 11
-    },
-    {
-      "industry": "metal fabrication",
-      "rs": 257.49,
+      "rs": 22.69,
       "strong": true,
       "count": 12
     },
     {
-      "industry": "miscellaneous manufacturing",
-      "rs": 233.79,
+      "industry": "industrial specialties",
+      "rs": 22.42,
       "strong": true,
-      "count": 14
+      "count": 17
     },
     {
-      "industry": "engineering & construction",
-      "rs": 229.8,
+      "industry": "pharmaceuticals: major",
+      "rs": 22.34,
       "strong": true,
-      "count": 40
+      "count": 43
+    },
+    {
+      "industry": "food: meat/fish/dairy",
+      "rs": 21.54,
+      "strong": true,
+      "count": 5
+    },
+    {
+      "industry": "metal fabrication",
+      "rs": 21.46,
+      "strong": true,
+      "count": 12
+    },
+    {
+      "industry": "telecommunications equipment",
+      "rs": 20.85,
+      "strong": true,
+      "count": 5
+    },
+    {
+      "industry": "wholesale distributors",
+      "rs": 19.68,
+      "strong": true,
+      "count": 11
+    },
+    {
+      "industry": "electrical products",
+      "rs": 19.48,
+      "strong": true,
+      "count": 31
+    },
+    {
+      "industry": "auto parts: oem",
+      "rs": 19.45,
+      "strong": true,
+      "count": 33
     }
   ],
   "symbols": [
@@ -138,7 +138,7 @@
       "fanW": "59\u00b0/46\u00b0/45\u00b0/48\u00b0",
       "ema10ExtPct": 5.5,
       "industry": "investment banks/brokers",
-      "industryRs": 64.82,
+      "industryRs": 3.09,
       "industryStrong": true,
       "scanName": "5SwingGH (Mega VCP Score: 11/11)"
     },
@@ -213,7 +213,7 @@
       "fanW": "62\u00b0/58\u00b0/54\u00b0/0\u00b0",
       "ema10ExtPct": 3.7,
       "industry": "telecommunications equipment",
-      "industryRs": 104.25,
+      "industryRs": 20.85,
       "industryStrong": true,
       "scanName": "5SwingGH (Mega VCP Score: 11/11)"
     },
@@ -263,7 +263,7 @@
       "fanW": "80\u00b0/76\u00b0/65\u00b0/0\u00b0",
       "ema10ExtPct": 8.8,
       "industry": "chemicals: specialty",
-      "industryRs": 474.7,
+      "industryRs": 9.89,
       "industryStrong": true,
       "scanName": "5SwingGH (Mega VCP Score: 11/11)"
     },
@@ -288,7 +288,7 @@
       "fanW": "72\u00b0/65\u00b0/56\u00b0/42\u00b0",
       "ema10ExtPct": 9.3,
       "industry": "industrial machinery",
-      "industryRs": 315.74,
+      "industryRs": 9.57,
       "industryStrong": true,
       "scanName": "5SwingGH (Mega VCP Score: 11/11)"
     },
@@ -313,7 +313,7 @@
       "fanW": "66\u00b0/62\u00b0/56\u00b0/35\u00b0",
       "ema10ExtPct": 7.9,
       "industry": "textiles",
-      "industryRs": 518.14,
+      "industryRs": 13.64,
       "industryStrong": true,
       "scanName": "5SwingGH (Mega VCP Score: 11/11)"
     },
@@ -363,7 +363,7 @@
       "fanW": "70\u00b0/68\u00b0/61\u00b0/39\u00b0",
       "ema10ExtPct": 5.5,
       "industry": "auto parts: oem",
-      "industryRs": 641.69,
+      "industryRs": 19.45,
       "industryStrong": true,
       "scanName": "5SwingGH (Mega VCP Score: 11/11)"
     },
@@ -413,7 +413,7 @@
       "fanW": "78\u00b0/71\u00b0/55\u00b0/33\u00b0",
       "ema10ExtPct": 8.5,
       "industry": "telecommunications equipment",
-      "industryRs": 104.25,
+      "industryRs": 20.85,
       "industryStrong": true,
       "scanName": "5SwingGH (Mega VCP Score: 11/11)"
     },
@@ -438,7 +438,7 @@
       "fanW": "82\u00b0/80\u00b0/76\u00b0/60\u00b0",
       "ema10ExtPct": 13.5,
       "industry": "pharmaceuticals: major",
-      "industryRs": 960.66,
+      "industryRs": 22.34,
       "industryStrong": true,
       "scanName": "5SwingGH (Mega VCP Score: 11/11)"
     },
@@ -463,7 +463,7 @@
       "fanW": "75\u00b0/66\u00b0/44\u00b0/0\u00b0",
       "ema10ExtPct": 13.2,
       "industry": "other consumer specialties",
-      "industryRs": 94.21,
+      "industryRs": 10.47,
       "industryStrong": true,
       "scanName": "5SwingGH (Mega VCP Score: 11/11)"
     },
@@ -488,7 +488,7 @@
       "fanW": "73\u00b0/72\u00b0/62\u00b0/0\u00b0",
       "ema10ExtPct": 4.7,
       "industry": "industrial specialties",
-      "industryRs": 381.07,
+      "industryRs": 22.42,
       "industryStrong": true,
       "scanName": "5SwingGH (Mega VCP Score: 11/11)"
     },
@@ -513,7 +513,7 @@
       "fanW": "83\u00b0/81\u00b0/75\u00b0/58\u00b0",
       "ema10ExtPct": 13.8,
       "industry": "engineering & construction",
-      "industryRs": 229.8,
+      "industryRs": 5.74,
       "industryStrong": true,
       "scanName": "5SwingGH (Mega VCP Score: 11/11)"
     },
@@ -538,7 +538,7 @@
       "fanW": "76\u00b0/70\u00b0/65\u00b0/55\u00b0",
       "ema10ExtPct": 11.8,
       "industry": "steel",
-      "industryRs": 497.68,
+      "industryRs": 13.82,
       "industryStrong": true,
       "scanName": "5SwingGH (Mega VCP Score: 11/11)"
     },
@@ -563,7 +563,7 @@
       "fanW": "72\u00b0/67\u00b0/51\u00b0/20\u00b0",
       "ema10ExtPct": 12.3,
       "industry": "internet retail",
-      "industryRs": 55.9,
+      "industryRs": 13.97,
       "industryStrong": true,
       "scanName": "5SwingGH (Mega VCP Score: 10/11)"
     },
@@ -588,7 +588,7 @@
       "fanW": "78\u00b0/74\u00b0/63\u00b0/30\u00b0",
       "ema10ExtPct": 9.3,
       "industry": "metal fabrication",
-      "industryRs": 257.49,
+      "industryRs": 21.46,
       "industryStrong": true,
       "scanName": "5SwingGH (Mega VCP Score: 10/11)"
     },
@@ -613,7 +613,7 @@
       "fanW": "73\u00b0/69\u00b0/59\u00b0/28\u00b0",
       "ema10ExtPct": 6.1,
       "industry": "auto parts: oem",
-      "industryRs": 641.69,
+      "industryRs": 19.45,
       "industryStrong": true,
       "scanName": "5SwingGH (Mega VCP Score: 10/11)"
     },
@@ -638,7 +638,7 @@
       "fanW": "60\u00b0/54\u00b0/45\u00b0/8\u00b0",
       "ema10ExtPct": 5.4,
       "industry": "miscellaneous manufacturing",
-      "industryRs": 233.79,
+      "industryRs": 16.7,
       "industryStrong": true,
       "scanName": "5SwingGH (Mega VCP Score: 10/11)"
     },
@@ -663,7 +663,7 @@
       "fanW": "83\u00b0/81\u00b0/73\u00b0/31\u00b0",
       "ema10ExtPct": 8.3,
       "industry": "industrial machinery",
-      "industryRs": 315.74,
+      "industryRs": 9.57,
       "industryStrong": true,
       "scanName": "5SwingGH (Mega VCP Score: 10/11)"
     },
@@ -688,7 +688,7 @@
       "fanW": "77\u00b0/70\u00b0/50\u00b0/13\u00b0",
       "ema10ExtPct": 10.4,
       "industry": "agricultural commodities/milling",
-      "industryRs": 184.49,
+      "industryRs": 7.69,
       "industryStrong": true,
       "scanName": "5SwingGH (Mega VCP Score: 10/11)"
     },
@@ -713,7 +713,7 @@
       "fanW": "72\u00b0/63\u00b0/41\u00b0/-5\u00b0",
       "ema10ExtPct": 8.3,
       "industry": "agricultural commodities/milling",
-      "industryRs": 184.49,
+      "industryRs": 7.69,
       "industryStrong": true,
       "scanName": "5SwingGH (Mega VCP Score: 10/11)"
     },
@@ -763,7 +763,7 @@
       "fanW": "49\u00b0/48\u00b0/34\u00b0/2\u00b0",
       "ema10ExtPct": 6.6,
       "industry": "pharmaceuticals: major",
-      "industryRs": 960.66,
+      "industryRs": 22.34,
       "industryStrong": true,
       "scanName": "5SwingGH (Mega VCP Score: 9/11)"
     },
@@ -788,7 +788,7 @@
       "fanW": "59\u00b0/56\u00b0/48\u00b0/40\u00b0",
       "ema10ExtPct": 3.7,
       "industry": "industrial specialties",
-      "industryRs": 381.07,
+      "industryRs": 22.42,
       "industryStrong": true,
       "scanName": "5SwingGH (Mega VCP Score: 11/11)"
     },
@@ -838,7 +838,7 @@
       "fanW": "80\u00b0/77\u00b0/69\u00b0/0\u00b0",
       "ema10ExtPct": 11.6,
       "industry": "auto parts: oem",
-      "industryRs": 641.69,
+      "industryRs": 19.45,
       "industryStrong": true,
       "scanName": "5SwingGH (Mega VCP Score: 11/11)"
     },
@@ -863,7 +863,7 @@
       "fanW": "57\u00b0/47\u00b0/27\u00b0/16\u00b0",
       "ema10ExtPct": 4.1,
       "industry": "industrial machinery",
-      "industryRs": 315.74,
+      "industryRs": 9.57,
       "industryStrong": true,
       "scanName": "5SwingGH (Mega VCP Score: 11/11)"
     },
@@ -888,7 +888,7 @@
       "fanW": "78\u00b0/76\u00b0/69\u00b0/46\u00b0",
       "ema10ExtPct": 6.7,
       "industry": "other metals/minerals",
-      "industryRs": 213.53,
+      "industryRs": 26.69,
       "industryStrong": true,
       "scanName": "5SwingGH (19-Filter Chartink)"
     },
@@ -938,7 +938,7 @@
       "fanW": "79\u00b0/76\u00b0/66\u00b0/50\u00b0",
       "ema10ExtPct": 7.2,
       "industry": "wholesale distributors",
-      "industryRs": 216.51,
+      "industryRs": 19.68,
       "industryStrong": true,
       "scanName": "5SwingGH (Mega VCP Score: 11/11)"
     },
@@ -988,7 +988,7 @@
       "fanW": "81\u00b0/78\u00b0/71\u00b0/0\u00b0",
       "ema10ExtPct": 9.6,
       "industry": "containers/packaging",
-      "industryRs": 264.62,
+      "industryRs": 22.69,
       "industryStrong": true,
       "scanName": "5SwingGH (Mega VCP Score: 11/11)"
     },
@@ -1013,7 +1013,7 @@
       "fanW": "80\u00b0/76\u00b0/64\u00b0/0\u00b0",
       "ema10ExtPct": 13.1,
       "industry": "steel",
-      "industryRs": 497.68,
+      "industryRs": 13.82,
       "industryStrong": true,
       "scanName": "5SwingGH (Mega VCP Score: 11/11)"
     },
@@ -1038,7 +1038,7 @@
       "fanW": "72\u00b0/67\u00b0/53\u00b0/26\u00b0",
       "ema10ExtPct": 8.6,
       "industry": "auto parts: oem",
-      "industryRs": 641.69,
+      "industryRs": 19.45,
       "industryStrong": true,
       "scanName": "5SwingGH (Mega VCP Score: 11/11)"
     },
@@ -1063,7 +1063,7 @@
       "fanW": "78\u00b0/73\u00b0/63\u00b0/43\u00b0",
       "ema10ExtPct": 12.7,
       "industry": "forest products",
-      "industryRs": 15.93,
+      "industryRs": 3.19,
       "industryStrong": true,
       "scanName": "5SwingGH (Mega VCP Score: 11/11)"
     },
@@ -1113,7 +1113,7 @@
       "fanW": "80\u00b0/76\u00b0/64\u00b0/23\u00b0",
       "ema10ExtPct": 9.6,
       "industry": "agricultural commodities/milling",
-      "industryRs": 184.49,
+      "industryRs": 7.69,
       "industryStrong": true,
       "scanName": "5SwingGH (Mega VCP Score: 10/11)"
     },
@@ -1138,7 +1138,7 @@
       "fanW": "79\u00b0/76\u00b0/66\u00b0/30\u00b0",
       "ema10ExtPct": 4.4,
       "industry": "electrical products",
-      "industryRs": 603.85,
+      "industryRs": 19.48,
       "industryStrong": true,
       "scanName": "5SwingGH (Mega VCP Score: 10/11)"
     },
@@ -1163,7 +1163,7 @@
       "fanW": "74\u00b0/66\u00b0/46\u00b0/7\u00b0",
       "ema10ExtPct": 7.9,
       "industry": "metal fabrication",
-      "industryRs": 257.49,
+      "industryRs": 21.46,
       "industryStrong": true,
       "scanName": "5SwingGH (Mega VCP Score: 10/11)"
     },
@@ -1188,7 +1188,7 @@
       "fanW": "58\u00b0/46\u00b0/35\u00b0/1\u00b0",
       "ema10ExtPct": 5.3,
       "industry": "agricultural commodities/milling",
-      "industryRs": 184.49,
+      "industryRs": 7.69,
       "industryStrong": true,
       "scanName": "5SwingGH (Mega VCP Score: 10/11)"
     },
@@ -1213,7 +1213,7 @@
       "fanW": "71\u00b0/61\u00b0/42\u00b0/5\u00b0",
       "ema10ExtPct": 6.0,
       "industry": "chemicals: specialty",
-      "industryRs": 474.7,
+      "industryRs": 9.89,
       "industryStrong": true,
       "scanName": "5SwingGH (Mega VCP Score: 10/11)"
     },
@@ -1238,7 +1238,7 @@
       "fanW": "72\u00b0/64\u00b0/43\u00b0/12\u00b0",
       "ema10ExtPct": 8.9,
       "industry": "real estate development",
-      "industryRs": -126.92,
+      "industryRs": -3.73,
       "industryStrong": false,
       "scanName": "5SwingGH (Mega VCP Score: 10/11)"
     },
@@ -1263,7 +1263,7 @@
       "fanW": "82\u00b0/80\u00b0/71\u00b0/37\u00b0",
       "ema10ExtPct": 10.7,
       "industry": "pharmaceuticals: major",
-      "industryRs": 960.66,
+      "industryRs": 22.34,
       "industryStrong": true,
       "scanName": "5SwingGH (Mega VCP Score: 10/11)"
     },
@@ -1288,7 +1288,7 @@
       "fanW": "76\u00b0/74\u00b0/60\u00b0/12\u00b0",
       "ema10ExtPct": 4.7,
       "industry": "apparel/footwear",
-      "industryRs": 19.48,
+      "industryRs": 1.62,
       "industryStrong": true,
       "scanName": "5SwingGH (Mega VCP Score: 10/11)"
     },
@@ -1338,7 +1338,7 @@
       "fanW": "61\u00b0/53\u00b0/43\u00b0/32\u00b0",
       "ema10ExtPct": 2.5,
       "industry": "electrical products",
-      "industryRs": 603.85,
+      "industryRs": 19.48,
       "industryStrong": true,
       "scanName": "5SwingGH (19-Filter Chartink)"
     },
@@ -1363,7 +1363,7 @@
       "fanW": "54\u00b0/49\u00b0/39\u00b0/24\u00b0",
       "ema10ExtPct": 0.4,
       "industry": "other consumer specialties",
-      "industryRs": 94.21,
+      "industryRs": 10.47,
       "industryStrong": true,
       "scanName": "5SwingGH (19-Filter Chartink)"
     },
@@ -1388,7 +1388,7 @@
       "fanW": "68\u00b0/66\u00b0/58\u00b0/45\u00b0",
       "ema10ExtPct": 3.0,
       "industry": "beverages: alcoholic",
-      "industryRs": 46.94,
+      "industryRs": 6.71,
       "industryStrong": true,
       "scanName": "5SwingGH (Mega VCP Score: 11/11)"
     },
@@ -1438,7 +1438,7 @@
       "fanW": "41\u00b0/42\u00b0/42\u00b0/35\u00b0",
       "ema10ExtPct": 1.9,
       "industry": "investment managers",
-      "industryRs": -12.78,
+      "industryRs": -0.91,
       "industryStrong": false,
       "scanName": "5SwingGH (Mega VCP Score: 11/11)"
     },
@@ -1463,7 +1463,7 @@
       "fanW": "51\u00b0/48\u00b0/36\u00b0/22\u00b0",
       "ema10ExtPct": 1.1,
       "industry": "finance/rental/leasing",
-      "industryRs": 190.4,
+      "industryRs": 5.6,
       "industryStrong": true,
       "scanName": "5SwingGH (19-Filter Chartink)"
     },
@@ -1538,7 +1538,7 @@
       "fanW": "59\u00b0/60\u00b0/56\u00b0/0\u00b0",
       "ema10ExtPct": 0.5,
       "industry": "electrical products",
-      "industryRs": 603.85,
+      "industryRs": 19.48,
       "industryStrong": true,
       "scanName": "5SwingGH (Mega VCP Score: 11/11)"
     },
@@ -1563,7 +1563,7 @@
       "fanW": "70\u00b0/68\u00b0/58\u00b0/31\u00b0",
       "ema10ExtPct": 3.7,
       "industry": "finance/rental/leasing",
-      "industryRs": 190.4,
+      "industryRs": 5.6,
       "industryStrong": true,
       "scanName": "5SwingGH (19-Filter Chartink)"
     },
@@ -1588,7 +1588,7 @@
       "fanW": "45\u00b0/50\u00b0/50\u00b0/40\u00b0",
       "ema10ExtPct": 1.4,
       "industry": "electrical products",
-      "industryRs": 603.85,
+      "industryRs": 19.48,
       "industryStrong": true,
       "scanName": "5SwingGH (19-Filter Chartink)"
     },
@@ -1613,7 +1613,7 @@
       "fanW": "41\u00b0/61\u00b0/67\u00b0/62\u00b0",
       "ema10ExtPct": 0.7,
       "industry": "electrical products",
-      "industryRs": 603.85,
+      "industryRs": 19.48,
       "industryStrong": true,
       "scanName": "5SwingGH (Mega VCP Score: 11/11)"
     },
@@ -1638,7 +1638,7 @@
       "fanW": "63\u00b0/61\u00b0/54\u00b0/42\u00b0",
       "ema10ExtPct": 1.0,
       "industry": "textiles",
-      "industryRs": 518.14,
+      "industryRs": 13.64,
       "industryStrong": true,
       "scanName": "5SwingGH (Mega VCP Score: 11/11)"
     },
@@ -1663,7 +1663,7 @@
       "fanW": "44\u00b0/44\u00b0/28\u00b0/16\u00b0",
       "ema10ExtPct": 2.0,
       "industry": "chemicals: agricultural",
-      "industryRs": -151.07,
+      "industryRs": -7.19,
       "industryStrong": false,
       "scanName": "5SwingGH (Mega VCP Score: 11/11)"
     },
@@ -1713,7 +1713,7 @@
       "fanW": "53\u00b0/55\u00b0/51\u00b0/0\u00b0",
       "ema10ExtPct": 1.1,
       "industry": "auto parts: oem",
-      "industryRs": 641.69,
+      "industryRs": 19.45,
       "industryStrong": true,
       "scanName": "5SwingGH (19-Filter Chartink)"
     },
@@ -1738,7 +1738,7 @@
       "fanW": "48\u00b0/48\u00b0/37\u00b0/22\u00b0",
       "ema10ExtPct": 1.7,
       "industry": "packaged software",
-      "industryRs": 65.21,
+      "industryRs": 2.61,
       "industryStrong": true,
       "scanName": "5SwingGH (19-Filter Chartink)"
     },
@@ -1763,7 +1763,7 @@
       "fanW": "66\u00b0/61\u00b0/52\u00b0/35\u00b0",
       "ema10ExtPct": 3.2,
       "industry": "auto parts: oem",
-      "industryRs": 641.69,
+      "industryRs": 19.45,
       "industryStrong": true,
       "scanName": "5SwingGH (19-Filter Chartink)"
     },
@@ -1788,7 +1788,7 @@
       "fanW": "40\u00b0/41\u00b0/35\u00b0/0\u00b0",
       "ema10ExtPct": 0.7,
       "industry": "finance/rental/leasing",
-      "industryRs": 190.4,
+      "industryRs": 5.6,
       "industryStrong": true,
       "scanName": "5SwingGH (19-Filter Chartink)"
     },
@@ -1813,7 +1813,7 @@
       "fanW": "55\u00b0/58\u00b0/49\u00b0/0\u00b0",
       "ema10ExtPct": 2.6,
       "industry": "industrial machinery",
-      "industryRs": 315.74,
+      "industryRs": 9.57,
       "industryStrong": true,
       "scanName": "5SwingGH (Mega VCP Score: 11/11)"
     },
@@ -1838,7 +1838,7 @@
       "fanW": "60\u00b0/61\u00b0/51\u00b0/0\u00b0",
       "ema10ExtPct": 1.3,
       "industry": "textiles",
-      "industryRs": 518.14,
+      "industryRs": 13.64,
       "industryStrong": true,
       "scanName": "5SwingGH (19-Filter Chartink)"
     },
@@ -1863,7 +1863,7 @@
       "fanW": "33\u00b0/31\u00b0/21\u00b0/0\u00b0",
       "ema10ExtPct": 0.5,
       "industry": "steel",
-      "industryRs": 497.68,
+      "industryRs": 13.82,
       "industryStrong": true,
       "scanName": "5SwingGH (19-Filter Chartink)"
     },
@@ -1913,7 +1913,7 @@
       "fanW": "45\u00b0/53\u00b0/45\u00b0/27\u00b0",
       "ema10ExtPct": -0.3,
       "industry": "packaged software",
-      "industryRs": 65.21,
+      "industryRs": 2.61,
       "industryStrong": true,
       "scanName": "5SwingGH (Mega VCP Score: 10/11)"
     },
@@ -1938,7 +1938,7 @@
       "fanW": "39\u00b0/34\u00b0/28\u00b0/26\u00b0",
       "ema10ExtPct": 0.2,
       "industry": "motor vehicles",
-      "industryRs": 99.5,
+      "industryRs": 9.04,
       "industryStrong": true,
       "scanName": "5SwingGH (Mega VCP Score: 10/11)"
     },
@@ -1963,7 +1963,7 @@
       "fanW": "24\u00b0/32\u00b0/33\u00b0/28\u00b0",
       "ema10ExtPct": -0.3,
       "industry": "pharmaceuticals: major",
-      "industryRs": 960.66,
+      "industryRs": 22.34,
       "industryStrong": true,
       "scanName": "5SwingGH (Mega VCP Score: 10/11)"
     },
@@ -1988,7 +1988,7 @@
       "fanW": "35\u00b0/26\u00b0/24\u00b0/29\u00b0",
       "ema10ExtPct": 1.8,
       "industry": "pharmaceuticals: major",
-      "industryRs": 960.66,
+      "industryRs": 22.34,
       "industryStrong": true,
       "scanName": "5SwingGH (19-Filter Chartink)"
     },
@@ -2013,7 +2013,7 @@
       "fanW": "-2\u00b0/26\u00b0/31\u00b0/0\u00b0",
       "ema10ExtPct": 1.2,
       "industry": "investment managers",
-      "industryRs": -12.78,
+      "industryRs": -0.91,
       "industryStrong": false,
       "scanName": "5SwingGH (Mega VCP Score: 10/11)"
     },
@@ -2038,7 +2038,7 @@
       "fanW": "46\u00b0/41\u00b0/38\u00b0/35\u00b0",
       "ema10ExtPct": -0.4,
       "industry": "finance/rental/leasing",
-      "industryRs": 190.4,
+      "industryRs": 5.6,
       "industryStrong": true,
       "scanName": "5SwingGH (Mega VCP Score: 10/11)"
     },
@@ -2063,7 +2063,7 @@
       "fanW": "30\u00b0/28\u00b0/28\u00b0/21\u00b0",
       "ema10ExtPct": 0.2,
       "industry": "regional banks",
-      "industryRs": 53.22,
+      "industryRs": 5.32,
       "industryStrong": true,
       "scanName": "5SwingGH (Mega VCP Score: 10/11)"
     },
@@ -2088,7 +2088,7 @@
       "fanW": "70\u00b0/68\u00b0/58\u00b0/26\u00b0",
       "ema10ExtPct": 3.1,
       "industry": "auto parts: oem",
-      "industryRs": 641.69,
+      "industryRs": 19.45,
       "industryStrong": true,
       "scanName": "5SwingGH (Mega VCP Score: 10/11)"
     },
@@ -2113,7 +2113,7 @@
       "fanW": "27\u00b0/47\u00b0/49\u00b0/0\u00b0",
       "ema10ExtPct": -1.2,
       "industry": "investment banks/brokers",
-      "industryRs": 64.82,
+      "industryRs": 3.09,
       "industryStrong": true,
       "scanName": "5SwingGH (Mega VCP Score: 10/11)"
     },
@@ -2138,7 +2138,7 @@
       "fanW": "68\u00b0/66\u00b0/58\u00b0/26\u00b0",
       "ema10ExtPct": 3.5,
       "industry": "chemicals: specialty",
-      "industryRs": 474.7,
+      "industryRs": 9.89,
       "industryStrong": true,
       "scanName": "5SwingGH (Mega VCP Score: 10/11)"
     },
@@ -2163,7 +2163,7 @@
       "fanW": "66\u00b0/61\u00b0/46\u00b0/15\u00b0",
       "ema10ExtPct": 2.9,
       "industry": "office equipment/supplies",
-      "industryRs": 9.31,
+      "industryRs": 3.1,
       "industryStrong": true,
       "scanName": "5SwingGH (Mega VCP Score: 10/11)"
     },
@@ -2188,7 +2188,7 @@
       "fanW": "69\u00b0/68\u00b0/49\u00b0/27\u00b0",
       "ema10ExtPct": -0.1,
       "industry": "specialty stores",
-      "industryRs": 126.96,
+      "industryRs": 15.87,
       "industryStrong": true,
       "scanName": "5SwingGH (Mega VCP Score: 10/11)"
     },
@@ -2238,7 +2238,7 @@
       "fanW": "29\u00b0/35\u00b0/36\u00b0/28\u00b0",
       "ema10ExtPct": -0.8,
       "industry": "major banks",
-      "industryRs": 107.98,
+      "industryRs": 7.2,
       "industryStrong": true,
       "scanName": "5SwingGH (Mega VCP Score: 10/11)"
     },
@@ -2288,7 +2288,7 @@
       "fanW": "16\u00b0/36\u00b0/37\u00b0/20\u00b0",
       "ema10ExtPct": -2.2,
       "industry": "internet retail",
-      "industryRs": 55.9,
+      "industryRs": 13.97,
       "industryStrong": true,
       "scanName": "5SwingGH (Mega VCP Score: 10/11)"
     },
@@ -2313,7 +2313,7 @@
       "fanW": "54\u00b0/64\u00b0/61\u00b0/35\u00b0",
       "ema10ExtPct": -1.2,
       "industry": "chemicals: specialty",
-      "industryRs": 474.7,
+      "industryRs": 9.89,
       "industryStrong": true,
       "scanName": "5SwingGH (Mega VCP Score: 10/11)"
     },
@@ -2338,7 +2338,7 @@
       "fanW": "14\u00b0/28\u00b0/16\u00b0/9\u00b0",
       "ema10ExtPct": -0.2,
       "industry": "chemicals: specialty",
-      "industryRs": 474.7,
+      "industryRs": 9.89,
       "industryStrong": true,
       "scanName": "5SwingGH (Mega VCP Score: 10/11)"
     },
@@ -2388,7 +2388,7 @@
       "fanW": "41\u00b0/40\u00b0/28\u00b0/22\u00b0",
       "ema10ExtPct": -0.9,
       "industry": "finance/rental/leasing",
-      "industryRs": 190.4,
+      "industryRs": 5.6,
       "industryStrong": true,
       "scanName": "5SwingGH (Mega VCP Score: 9/11)"
     },
@@ -2413,7 +2413,7 @@
       "fanW": "45\u00b0/42\u00b0/28\u00b0/17\u00b0",
       "ema10ExtPct": -0.1,
       "industry": "finance/rental/leasing",
-      "industryRs": 190.4,
+      "industryRs": 5.6,
       "industryStrong": true,
       "scanName": "5SwingGH (Mega VCP Score: 9/11)"
     },
@@ -2438,7 +2438,7 @@
       "fanW": "23\u00b0/30\u00b0/22\u00b0/-1\u00b0",
       "ema10ExtPct": -0.7,
       "industry": "major banks",
-      "industryRs": 107.98,
+      "industryRs": 7.2,
       "industryStrong": true,
       "scanName": "5SwingGH (Mega VCP Score: 9/11)"
     },
@@ -2463,7 +2463,7 @@
       "fanW": "4\u00b0/16\u00b0/19\u00b0/15\u00b0",
       "ema10ExtPct": -1.0,
       "industry": "household/personal care",
-      "industryRs": -36.85,
+      "industryRs": -7.37,
       "industryStrong": false,
       "scanName": "5SwingGH (Mega VCP Score: 9/11)"
     },
@@ -2488,7 +2488,7 @@
       "fanW": "26\u00b0/29\u00b0/9\u00b0/16\u00b0",
       "ema10ExtPct": -2.0,
       "industry": "electronic production equipment",
-      "industryRs": 21.92,
+      "industryRs": 4.38,
       "industryStrong": true,
       "scanName": "5SwingGH (Mega VCP Score: 9/11)"
     },
@@ -2513,7 +2513,7 @@
       "fanW": "50\u00b0/54\u00b0/40\u00b0/20\u00b0",
       "ema10ExtPct": -1.6,
       "industry": "auto parts: oem",
-      "industryRs": 641.69,
+      "industryRs": 19.45,
       "industryStrong": true,
       "scanName": "5SwingGH (Mega VCP Score: 9/11)"
     },
@@ -2538,7 +2538,7 @@
       "fanW": "31\u00b0/29\u00b0/21\u00b0/-1\u00b0",
       "ema10ExtPct": -0.6,
       "industry": "air freight/couriers",
-      "industryRs": 3.82,
+      "industryRs": 0.48,
       "industryStrong": true,
       "scanName": "5SwingGH (Mega VCP Score: 9/11)"
     },
@@ -2563,7 +2563,7 @@
       "fanW": "68\u00b0/69\u00b0/60\u00b0/0\u00b0",
       "ema10ExtPct": 0.2,
       "industry": "internet software/services",
-      "industryRs": 104.53,
+      "industryRs": 14.93,
       "industryStrong": true,
       "scanName": "5SwingGH (Mega VCP Score: 9/11)"
     },
@@ -2588,7 +2588,7 @@
       "fanW": "-18\u00b0/32\u00b0/44\u00b0/37\u00b0",
       "ema10ExtPct": 0.4,
       "industry": "agricultural commodities/milling",
-      "industryRs": 184.49,
+      "industryRs": 7.69,
       "industryStrong": true,
       "scanName": "5SwingGH (Mega VCP Score: 9/11)"
     },
@@ -2613,7 +2613,7 @@
       "fanW": "-50\u00b0/-17\u00b0/-1\u00b0/0\u00b0",
       "ema10ExtPct": -6.0,
       "industry": "finance/rental/leasing",
-      "industryRs": 190.4,
+      "industryRs": 5.6,
       "industryStrong": true,
       "scanName": "5SwingGH (Mega VCP Score: 9/11)"
     },
@@ -2638,7 +2638,7 @@
       "fanW": "49\u00b0/48\u00b0/20\u00b0/-7\u00b0",
       "ema10ExtPct": 1.1,
       "industry": "investment banks/brokers",
-      "industryRs": 64.82,
+      "industryRs": 3.09,
       "industryStrong": true,
       "scanName": "5SwingGH (Mega VCP Score: 9/11)"
     },
@@ -2663,7 +2663,7 @@
       "fanW": "48\u00b0/43\u00b0/27\u00b0/16\u00b0",
       "ema10ExtPct": 1.1,
       "industry": "investment banks/brokers",
-      "industryRs": 64.82,
+      "industryRs": 3.09,
       "industryStrong": true,
       "scanName": "5SwingGH (Mega VCP Score: 9/11)"
     },
@@ -2713,7 +2713,7 @@
       "fanW": "-52\u00b0/-9\u00b0/7\u00b0/7\u00b0",
       "ema10ExtPct": -1.4,
       "industry": "trucks/construction/farm machinery",
-      "industryRs": -0.86,
+      "industryRs": -0.08,
       "industryStrong": false,
       "scanName": "5SwingGH (Mega VCP Score: 8/11)"
     },
@@ -2738,7 +2738,7 @@
       "fanW": "67\u00b0/62\u00b0/48\u00b0/28\u00b0",
       "ema10ExtPct": 1.3,
       "industry": "pharmaceuticals: major",
-      "industryRs": 960.66,
+      "industryRs": 22.34,
       "industryStrong": true,
       "scanName": "5SwingGH (19-Filter Chartink)"
     },
@@ -2788,7 +2788,7 @@
       "fanW": "71\u00b0/69\u00b0/62\u00b0/0\u00b0",
       "ema10ExtPct": 3.1,
       "industry": "auto parts: oem",
-      "industryRs": 641.69,
+      "industryRs": 19.45,
       "industryStrong": true,
       "scanName": "5SwingGH (19-Filter Chartink)"
     },
@@ -2813,7 +2813,7 @@
       "fanW": "46\u00b0/39\u00b0/32\u00b0/26\u00b0",
       "ema10ExtPct": 4.7,
       "industry": "chemicals: specialty",
-      "industryRs": 474.7,
+      "industryRs": 9.89,
       "industryStrong": true,
       "scanName": "5SwingGH (Mega VCP Score: 11/11)"
     },
@@ -2838,7 +2838,7 @@
       "fanW": "56\u00b0/54\u00b0/47\u00b0/39\u00b0",
       "ema10ExtPct": 1.6,
       "industry": "electrical products",
-      "industryRs": 603.85,
+      "industryRs": 19.48,
       "industryStrong": true,
       "scanName": "5SwingGH (Mega VCP Score: 11/11)"
     },
@@ -2863,7 +2863,7 @@
       "fanW": "70\u00b0/68\u00b0/56\u00b0/26\u00b0",
       "ema10ExtPct": 1.3,
       "industry": "auto parts: oem",
-      "industryRs": 641.69,
+      "industryRs": 19.45,
       "industryStrong": true,
       "scanName": "5SwingGH (19-Filter Chartink)"
     },
@@ -2913,7 +2913,7 @@
       "fanW": "68\u00b0/62\u00b0/42\u00b0/3\u00b0",
       "ema10ExtPct": 3.6,
       "industry": "chemicals: specialty",
-      "industryRs": 474.7,
+      "industryRs": 9.89,
       "industryStrong": true,
       "scanName": "5SwingGH (Mega VCP Score: 10/11)"
     },
@@ -2938,7 +2938,7 @@
       "fanW": "69\u00b0/69\u00b0/59\u00b0/27\u00b0",
       "ema10ExtPct": 2.4,
       "industry": "industrial specialties",
-      "industryRs": 381.07,
+      "industryRs": 22.42,
       "industryStrong": true,
       "scanName": "5SwingGH (Mega VCP Score: 10/11)"
     },
@@ -2963,7 +2963,7 @@
       "fanW": "31\u00b0/26\u00b0/14\u00b0/1\u00b0",
       "ema10ExtPct": 2.6,
       "industry": "metal fabrication",
-      "industryRs": 257.49,
+      "industryRs": 21.46,
       "industryStrong": true,
       "scanName": "5SwingGH (Mega VCP Score: 10/11)"
     },
@@ -2988,7 +2988,7 @@
       "fanW": "60\u00b0/58\u00b0/40\u00b0/10\u00b0",
       "ema10ExtPct": 0.8,
       "industry": "industrial specialties",
-      "industryRs": 381.07,
+      "industryRs": 22.42,
       "industryStrong": true,
       "scanName": "5SwingGH (Mega VCP Score: 10/11)"
     },
@@ -3013,7 +3013,7 @@
       "fanW": "-7\u00b0/-1\u00b0/24\u00b0/22\u00b0",
       "ema10ExtPct": 1.4,
       "industry": "food: meat/fish/dairy",
-      "industryRs": 107.68,
+      "industryRs": 21.54,
       "industryStrong": true,
       "scanName": "5SwingGH (Mega VCP Score: 9/11)"
     },
@@ -3038,7 +3038,7 @@
       "fanW": "36\u00b0/28\u00b0/32\u00b0/24\u00b0",
       "ema10ExtPct": 3.6,
       "industry": "miscellaneous commercial services",
-      "industryRs": 118.11,
+      "industryRs": 6.56,
       "industryStrong": true,
       "scanName": "5SwingGH (Mega VCP Score: 9/11)"
     },
@@ -3088,7 +3088,7 @@
       "fanW": "-18\u00b0/4\u00b0/11\u00b0/13\u00b0",
       "ema10ExtPct": -2.5,
       "industry": "pharmaceuticals: major",
-      "industryRs": 960.66,
+      "industryRs": 22.34,
       "industryStrong": true,
       "scanName": "5SwingGH (Mega VCP Score: 8/11)"
     },
@@ -3113,7 +3113,7 @@
       "fanW": "46\u00b0/41\u00b0/23\u00b0/13\u00b0",
       "ema10ExtPct": -0.2,
       "industry": "beverages: alcoholic",
-      "industryRs": 46.94,
+      "industryRs": 6.71,
       "industryStrong": true,
       "scanName": "5SwingGH (Mega VCP Score: 8/11)"
     },
@@ -3138,7 +3138,7 @@
       "fanW": "11\u00b0/16\u00b0/10\u00b0/10\u00b0",
       "ema10ExtPct": -0.8,
       "industry": "regional banks",
-      "industryRs": 53.22,
+      "industryRs": 5.32,
       "industryStrong": true,
       "scanName": "5SwingGH (Mega VCP Score: 8/11)"
     },
@@ -3163,7 +3163,7 @@
       "fanW": "36\u00b0/26\u00b0/27\u00b0/25\u00b0",
       "ema10ExtPct": 0.4,
       "industry": "other metals/minerals",
-      "industryRs": 213.53,
+      "industryRs": 26.69,
       "industryStrong": true,
       "scanName": "5SwingGH (Mega VCP Score: 8/11)"
     },
@@ -3188,7 +3188,7 @@
       "fanW": "-39\u00b0/9\u00b0/30\u00b0/17\u00b0",
       "ema10ExtPct": -3.7,
       "industry": "textiles",
-      "industryRs": 518.14,
+      "industryRs": 13.64,
       "industryStrong": true,
       "scanName": "5SwingGH (Mega VCP Score: 8/11)"
     },
@@ -3213,7 +3213,7 @@
       "fanW": "-39\u00b0/-15\u00b0/5\u00b0/3\u00b0",
       "ema10ExtPct": -2.7,
       "industry": "air freight/couriers",
-      "industryRs": 3.82,
+      "industryRs": 0.48,
       "industryStrong": true,
       "scanName": "5SwingGH (Mega VCP Score: 8/11)"
     },
@@ -3238,7 +3238,7 @@
       "fanW": "-47\u00b0/-28\u00b0/6\u00b0/22\u00b0",
       "ema10ExtPct": -2.6,
       "industry": "pharmaceuticals: major",
-      "industryRs": 960.66,
+      "industryRs": 22.34,
       "industryStrong": true,
       "scanName": "5SwingGH (Mega VCP Score: 8/11)"
     },
@@ -3263,7 +3263,7 @@
       "fanW": "-7\u00b0/12\u00b0/9\u00b0/-3\u00b0",
       "ema10ExtPct": -1.3,
       "industry": "steel",
-      "industryRs": 497.68,
+      "industryRs": 13.82,
       "industryStrong": true,
       "scanName": "5SwingGH (Mega VCP Score: 8/11)"
     }
