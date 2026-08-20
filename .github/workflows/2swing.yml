@@ -1,4 +1,4 @@
-name: 2Swing-Exp — EMA Angle Fan (Experimental)
+name: 2Swing-Exp v3 Scan → TV Watchlist "2Swing-Exp" (auto-chained)
 run-name: "${{ inputs.narration || '2Swing-Exp scan — no narration given' }}"
 
 on:
