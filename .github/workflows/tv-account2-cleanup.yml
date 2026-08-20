@@ -29,16 +29,16 @@ jobs:
           if [ "$DRY_RUN" = "true" ]; then
             echo "DRY RUN - listing only"
             python - <<'PY'
-import os
-import requests
-import tv_account2_cleanup as c
-s = c.session_for_account2()
-if s:
-    lists = s.get(c.TV_LIST_API + "custom/", timeout=20).json()
-    for wl in lists:
-        mark = "KEEP" if str(wl.get("name") or "").casefold() in c.KEEP else "WOULD DELETE"
-        print(f"  [{mark:12s}] {wl.get('name')} (ID {wl.get('id')})")
-PY
+          import os
+          import requests
+          import tv_account2_cleanup as c
+          s = c.session_for_account2()
+          if s:
+              lists = s.get(c.TV_LIST_API + "custom/", timeout=20).json()
+              for wl in lists:
+                  mark = "KEEP" if str(wl.get("name") or "").casefold() in c.KEEP else "WOULD DELETE"
+                  print(f"  [{mark:12s}] {wl.get('name')} (ID {wl.get('id')})")
+          PY
           else
             python tv_account2_cleanup.py
           fi
