@@ -81,7 +81,7 @@ def evaluate_roc(df, mcap_cr, fno_set, symbol="") -> dict:
     checks = {
         "c_big_days_ge_50": big_days >= 50,
         "c_up_days_ge_220": up_days >= 220,
-        "c_listed_10y_approx": len(close) >= 1250,  # full 5y window (10y proxy)
+        "c_listed_10y_approx": len(close) >= 1200,  # full 5y Yahoo window (10y-listing proxy)
         "c_mcap_ge_300": mcap_cr >= 300.0,
         "c_turnover_3cr": (e20 * v20) >= 30_000_000.0,
         "c_above_ema50": c > e50,
