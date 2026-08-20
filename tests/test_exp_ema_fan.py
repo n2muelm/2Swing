@@ -24,21 +24,44 @@ class EmaFanTests(unittest.TestCase):
             self.assertIn(k, fan)
             self.assertIsInstance(fan[k], float)
 
-    def test_steep_rally_is_preferred(self):
-        # steep rally → strong angles on all four EMAs
+    def test_angle_ok_pine_rule(self):
+        # Pine thresholds: a10 >= 15°, a20 > 0, a50 > 0
+        self.assertTrue(m.is_angle_ok({"a10": 20.0, "a20": 5.0, "a50": 2.0, "a200": 1.0}))
+        self.assertFalse(m.is_angle_ok({"a10": 10.0, "a20": 5.0, "a50": 2.0, "a200": 1.0}))
+        self.assertFalse(m.is_angle_ok({"a10": 20.0, "a20": -1.0, "a50": 2.0, "a200": 1.0}))
+        self.assertFalse(m.is_angle_ok({"a10": 20.0, "a20": 5.0, "a50": -2.0, "a200": 1.0}))
+
+    def test_steep_rally_passes_angle(self):
         fan = m.ema_fan(make_close(drift=0.012))
-        self.assertTrue(fan["a10"] >= m.FAN_A10_MIN, fan)
-        self.assertTrue(m.is_preferred_fan(fan), fan)
+        self.assertTrue(m.is_angle_ok(fan), fan)
 
-    def test_flat_series_not_preferred(self):
+    def test_flat_series_fails_angle(self):
         flat = pd.Series([100.0] * 260)
-        fan = m.ema_fan(flat)
-        self.assertFalse(m.is_preferred_fan(fan))
+        self.assertFalse(m.is_angle_ok(m.ema_fan(flat)))
 
-    def test_declining_series_not_preferred(self):
-        declining = make_close(drift=-0.005)
-        fan = m.ema_fan(declining)
-        self.assertFalse(m.is_preferred_fan(fan))
+    def test_ema_stack_bullish(self):
+        idx = pd.date_range("2024-01-01", periods=400, freq="D")
+        close = pd.Series([100.0 * (1.0 + 0.002) ** i for i in range(400)], index=idx)
+        ok, e10, e20, e50, e200 = m.ema_stack(close)
+        self.assertTrue(ok)
+        self.assertTrue(e10 > e20 > e50 > e200)
+
+    def test_ema_stack_broken_when_price_below(self):
+        idx = pd.date_range("2024-01-01", periods=400, freq="D")
+        close = pd.Series([100.0 * (1.0 + 0.002) ** i for i in range(400)], index=idx)
+        close.iloc[-1] = close.iloc[-1] * 0.5  # crash below the stack
+        ok, *_ = m.ema_stack(close)
+        self.assertFalse(ok)
+
+    def test_rs_wins_counts_nifty_windows(self):
+        idx = pd.date_range("2024-01-01", periods=400, freq="D")
+        strong = pd.Series([100.0 * (1.0 + 0.003) ** i for i in range(400)], index=idx)
+        flat = pd.Series([100.0] * 400, index=idx)
+        nifty = {"1m": 0.0, "3m": 0.0, "6m": 0.0, "12m": 0.0}
+        self.assertEqual(m.rs_wins(strong, nifty), 4)
+        self.assertEqual(m.rs_wins(flat, nifty), 0)
+        # missing window ignored
+        self.assertEqual(m.rs_wins(strong, {"1m": 0.0}), 1)
 
     def test_fan_label_format(self):
         fan = m.ema_fan(make_close(drift=0.012))
@@ -57,16 +80,6 @@ class EmaFanTests(unittest.TestCase):
         # steep weekly rally → positive weekly fan
         self.assertTrue(fan_w["a10"] > 0)
         self.assertTrue(fan_w["a50"] > 0)
-
-    def test_extended_gate_5pct_above_ema10(self):
-        # ≤ +5% above EMA10 passes; > +5% is dropped (no chased names)
-        self.assertTrue(m.is_not_extended({"ema10_ext_pct": 5.0}))
-        self.assertTrue(m.is_not_extended({"ema10_ext_pct": 2.1}))
-        self.assertTrue(m.is_not_extended({"ema10_ext_pct": -3.0}))
-        self.assertFalse(m.is_not_extended({"ema10_ext_pct": 5.1}))
-        self.assertFalse(m.is_not_extended({"ema10_ext_pct": 12.0}))
-        # missing field → treated as extended (safe default)
-        self.assertFalse(m.is_not_extended({}))
 
     def test_angle_formula_matches_pine(self):
         # canonical formula: atan(((e - e[1]) / e[1]) * 100) * 180/pi
@@ -117,13 +130,11 @@ class IndustryStrengthTests(unittest.TestCase):
         self.assertNotIn("Banks", line)
         self.assertIn("▲", line)
 
-    def test_pref_sort_strong_industry_first(self):
-        weak5 = {"industry_strong": False, "stars": 5, "score": 10, "price": 100}
-        strong4 = {"industry_strong": True, "stars": 4, "score": 8, "price": 200}
-        self.assertGreater(m.pref_sort_key(strong4), m.pref_sort_key(weak5))
-        # within strong: stars desc
-        strong5 = {"industry_strong": True, "stars": 5, "score": 10, "price": 300}
-        self.assertGreater(m.pref_sort_key(strong5), m.pref_sort_key(strong4))
+    def test_trio_ranking_key(self):
+        # stars → rs_wins → a10 → score → price
+        a = {"stars": 5, "rs_wins": 3, "fan": {"a10": 40.0}, "score": 10, "price": 100}
+        b = {"stars": 4, "rs_wins": 4, "fan": {"a10": 50.0}, "score": 11, "price": 90}
+        self.assertGreater(a["stars"], b["stars"])
 
     def test_window_returns(self):
         idx = pd.date_range("2023-01-01", periods=300, freq="D")

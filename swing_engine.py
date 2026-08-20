@@ -42,6 +42,18 @@ TV_SEPARATOR_MARK = "🔶"
 TV_SEPARATOR_LEN = 22
 
 
+def display_stars(stars) -> str:
+    """Uniform ⭐ rating (app + all repos + TV): ⭐⭐⭐ Outstanding · ⭐⭐ Good · ⭐ Average · 🔴 Reject."""
+    st = int(stars or 0)
+    if st >= 5:
+        return "⭐⭐⭐"
+    if st == 4:
+        return "⭐⭐"
+    if st == 3:
+        return "⭐"
+    return "🔴"
+
+
 def tv_separator(index: int = 0) -> str:
     """TradingView drops duplicate ### lines, so each bar is a unique length."""
     return "###" + (TV_SEPARATOR_MARK * (TV_SEPARATOR_LEN + int(index)))
@@ -252,25 +264,54 @@ def compute_targets(entry: int, sl_pts: int) -> tuple[int, int]:
 
 
 # ---------------------------------------------------------------------------
-# EXP: EMA ANGLE FAN (JohnXWick preferred profile — calibrated 19 Aug 2026
-# against the user's 10 best-pick screenshots). Formula = his PineScript
-# f_angle(): math.atan(((e - e[1]) / e[1]) * 100.0) * 180/pi, evaluated on
-# daily (D) and weekly (W) EMAs like his angle-matrix table.
-#   Gate (all 10 screenshots PASS, AUBANK 40°/33° is the boundary):
-#     D EMA10 >= 40° AND D EMA20 >= 30° AND D EMA50 > 0 AND D EMA200 > 0
-# 2Swing-Exp = extra filter: ONLY fan-passing picks are pushed.
+# EXP STRATEGY v2: RS + EMA + EMA ANGLE (user-specified combination).
+#  1. EMA        — bullish stack: Close > EMA10 > EMA20 > EMA50 > EMA200
+#  2. EMA ANGLE  — user's Pine f_angle() rule: D10 >= 15° AND D20 > 0° AND D50 > 0°
+#  3. RS         — relative strength: 50-session return > NIFTY 50-session return
+#                  (rs_wins = 1M/3M/6M/12M windows beaten, used for ranking)
+#  ALL THREE must pass for a name to reach the 2Swing-Exp watchlist.
 # ---------------------------------------------------------------------------
-FAN_A10_MIN = 40.0   # D EMA10 angle floor (screenshot min: AUBANK 40°)
-FAN_A20_MIN = 30.0   # D EMA20 angle floor (screenshot min: AUBANK 33°)
-FAN_A50_MIN = 0.0    # D EMA50 must be positive
-FAN_A200_MIN = 0.0   # D EMA200 must be positive
-MAX_EMA10_EXT_PCT = 5.0  # EXP extra gate: close must not be >5% above EMA10
-                         # (screenshots show price hugging EMA10, not extended)
+TRIO_A10_MIN = 15.0   # Pine strong-green threshold (angle >= 15°)
+TRIO_A20_MIN = 0.0    # Pine: > 0° = sloping up
+TRIO_A50_MIN = 0.0    # Pine: > 0° = sloping up
+RS_WINDOWS = (("1m", 21), ("3m", 63), ("6m", 126), ("12m", 252))
 
 
-def is_not_extended(item: dict) -> bool:
-    """EXP gate: close within +5% of EMA10 (not extended above the EMA)."""
-    return float(item.get("ema10_ext_pct", 99.0)) <= MAX_EMA10_EXT_PCT
+def is_angle_ok(fan: dict) -> bool:
+    """EMA-angle leg of the trio (Pine color rule)."""
+    return bool(
+        fan.get("a10", 0.0) >= TRIO_A10_MIN
+        and fan.get("a20", 0.0) > TRIO_A20_MIN
+        and fan.get("a50", 0.0) > TRIO_A50_MIN
+    )
+
+
+def ema_stack(close: pd.Series) -> tuple:
+    """EMA leg of the trio. Returns (ok, e10, e20, e50, e200)."""
+    if close is None or len(close) < 201:
+        return False, 0.0, 0.0, 0.0, 0.0
+    e10 = float(close.ewm(span=10, adjust=False).mean().iloc[-1])
+    e20 = float(close.ewm(span=20, adjust=False).mean().iloc[-1])
+    e50 = float(close.ewm(span=50, adjust=False).mean().iloc[-1])
+    e200 = float(close.ewm(span=200, adjust=False).mean().iloc[-1])
+    c = float(close.iloc[-1])
+    return bool(c > e10 > e20 > e50 > e200), e10, e20, e50, e200
+
+
+def rs_wins(close: pd.Series, nifty_windows: dict) -> int:
+    """RS leg: count of 1M/3M/6M/12M windows where the stock beats NIFTY.
+    nifty_windows values are % returns (window_returns output)."""
+    if close is None or len(close) < 253:
+        return 0
+    wins = 0
+    for key, days in RS_WINDOWS:
+        n = nifty_windows.get(key)
+        if n is None:
+            continue
+        r = (float(close.iloc[-1]) / float(close.iloc[-days]) - 1.0) * 100.0
+        if r > n:
+            wins += 1
+    return wins
 
 
 def ema_fan(close: pd.Series) -> dict:
@@ -288,16 +329,6 @@ def ema_fan(close: pd.Series) -> dict:
     except Exception:
         pass
     return out
-
-
-def is_preferred_fan(fan: dict) -> bool:
-    """Steep aligned D fan — calibrated so all 10 user screenshots pass."""
-    return bool(
-        fan.get("a10", 0.0) >= FAN_A10_MIN
-        and fan.get("a20", 0.0) >= FAN_A20_MIN
-        and fan.get("a50", 0.0) > FAN_A50_MIN
-        and fan.get("a200", 0.0) > FAN_A200_MIN
-    )
 
 
 def fan_label(fan: dict) -> str:
@@ -361,11 +392,6 @@ def industry_leaderboard_line(ind_strength: dict, top: int = 6) -> str:
     if not strong:
         return "none"
     return " · ".join(f"{i.title()} ▲ {s:+.1f}%" for i, s in strong[:top])
-
-
-def pref_sort_key(item: dict):
-    """2Swing-Exp ranking: strong-industry first, then stars/score/price."""
-    return (bool(item.get("industry_strong")), item["stars"], item.get("score", 0), item["price"])
 
 
 def get_ema_support_sl(price: float, ema10: float, ema20: float, ema50: float) -> float:
@@ -586,13 +612,14 @@ def screen_mega_vcp(symbol, df, weekly_df, nifty_meta, market_cap_cr=10000, tv_m
     stars = 5 if ((score >= 9 and coil) or (candle == "SQUAT REVERSAL RECOVERY") or (score >= 8 and is_tennis_ball)) else (4 if score >= 8 else 3)
     t1, t2 = compute_targets(entry, sl_pts)
 
-    # EXP: EMA angle fan — D gates the extra filter, W shown alongside
-    # (same as the user's angle-matrix table columns).
+    # EXP v2 TRIO — RS + EMA + EMA ANGLE (all three must pass)
     fan = ema_fan(close)
     fan_w = ema_fan(weekly_df["Close"]) if weekly_df is not None and len(weekly_df) >= 10 else {"a10": 0.0, "a20": 0.0, "a50": 0.0, "a200": 0.0}
-    preferred = is_preferred_fan(fan)
-    # EXP: extension above EMA10 (extra gate — no chased, extended names)
-    ema10_ext_pct = round(((curr_close - ema10) / ema10) * 100.0, 1) if ema10 and ema10 > 0 else 0.0
+    stack_ok, _e10, _e20, _e50, _e200 = ema_stack(close)
+    angle_ok = is_angle_ok(fan)
+    rs_wins_n = rs_wins(close, nifty_meta.get("windows", {}))
+    rs_ok = bool(beats_nifty)
+    trio = bool(stack_ok and angle_ok and rs_ok)
 
     return {
         "symbol": nse_to_tv_ticker(symbol),
@@ -621,8 +648,11 @@ def screen_mega_vcp(symbol, df, weekly_df, nifty_meta, market_cap_cr=10000, tv_m
         "scanName": scan_label,
         "fan": fan,
         "fan_w": fan_w,
-        "preferred": preferred,
-        "ema10_ext_pct": ema10_ext_pct,
+        "ema_stack_ok": stack_ok,
+        "angle_ok": angle_ok,
+        "rs_ok": rs_ok,
+        "rs_wins": rs_wins_n,
+        "trio": trio,
         "fan_label": fan_label(fan),
         "fan_w_label": fan_label(fan_w)
     }
@@ -641,30 +671,25 @@ def categorize_pattern(pattern_name: str) -> str:
         return "DOJI & SPINNING TOP"
 
 def format_watchlist_header(item, stars=None):
-    """TradingView Watchlist header with ⭐️ rating at front. Preferred (EXP
-    EMA-fan) picks carry a 🏆 badge + D/W angle fan:
-    5⭐️ 🏆 BUY Q 100 • SL 50 … • D 66°/51°/29°/16° · W 45°/38°/30°/25° [VCP COIL]"""
+    """TradingView Watchlist header — TRIO strategy (RS + EMA + EMA angle):
+    ⭐⭐⭐ 🟢 BUY Q 100 • SL 50 … • D 66°/51°/29°/16° · RS 4/4 [VCP COIL]"""
     tag = item.get("context_tag", "[VCP COIL]")
     buildup_tag = f"⭐ {item['buildup']} • " if item.get("buildup") else ""
     stars_val = stars if stars is not None else item.get("stars", item.get("ema_stars", 3))
-    pref = "🏆 " if item.get("preferred") else ""
+    trio = bool(item.get("trio"))
     fan_txt = ""
-    if item.get("preferred"):
+    rs_txt = ""
+    if trio:
         d = item.get("fan_label") or ""
         w = item.get("fan_w_label") or ""
-        ext = item.get("ema10_ext_pct")
-        ext_txt = f" • EXT {ext:+.1f}%" if ext is not None else ""
-        fan_txt = f" • D {d}" + (f" · W {w}" if w else "") + ext_txt
-    ind_txt = ""
-    if item.get("industry") and item.get("industry_rs") is not None:
-        arrow = "▲" if item.get("industry_strong") else "▼"
-        ind_txt = f" • 🏭 {item['industry'].title()} {arrow} {item['industry_rs']:+.1f}%"
+        fan_txt = f" • D {d}" + (f" · W {w}" if w else "")
+        rs_txt = f" • RS {item.get('rs_wins', 0)}/4"
     t1 = item.get("t1")
     t2 = item.get("t2")
     tgt = f" • T1 ₹ {t1} • T2 ₹ {t2}" if t1 and t2 else ""
     return (
-        f"{stars_val}⭐️ {pref}🟢 BUY Q {item['qty']} • SL {item['sl_pts']} • SL ₹ {item['sl_price']}"
-        f"{tgt} • ₹ {item['price']}{fan_txt}{ind_txt} • {buildup_tag}{item['candle']} {tag}"
+        f"{display_stars(stars_val)} 🟢 BUY Q {item['qty']} • SL {item['sl_pts']} • SL ₹ {item['sl_price']}"
+        f"{tgt} • ₹ {item['price']}{fan_txt}{rs_txt} • {buildup_tag}{item['candle']} {tag}"
     )
 
 def _download_yahoo_batched(tickers, period="5y", batch_size=80):
@@ -722,16 +747,14 @@ def load_scan_universe():
 
 def build_watchlist_payload(pref_items, risk=RISK_APPETITE, leaderboard_line=""):
     """TradingView payload with per-account risk sizing (A1 ₹5K / A2 ₹1K).
-    EXP branch: EMA-fan + not-extended picks, strong-industry first."""
+    EXP v2: TRIO strategy — RS + EMA + EMA angle (all three must pass)."""
     ist_now = datetime.now() + timedelta(hours=5, minutes=30)
     payload = [
         f"###Last updated: {ist_now.strftime('%d.%m.%y %I:%M %p IST')}",
         f"###₹{risk} risk per stock",
-        "###2Swing-Exp · EMA-fan: D 10≥40° · 20≥30° · 50/200>0° · EXT ≤+5%",
+        "###2Swing-Exp · RS + EMA + EMA-angle trio",
+        "###EMA stack: C>E10>E20>E50>E200 · Angle: D10≥15° D20/D50>0 · RS: 50D>NIFTY",
     ]
-    if leaderboard_line and leaderboard_line != "none":
-        payload.append(f"###🏭 Strong industries: {leaderboard_line}")
-    payload.append("###Order: strong-industry first → stars")
     sep_i = 0
     last_stars = None
     for item in pref_items:
@@ -739,7 +762,7 @@ def build_watchlist_payload(pref_items, risk=RISK_APPETITE, leaderboard_line="")
         if stars != last_stars:
             payload.append(tv_separator(sep_i))
             sep_i += 1
-            payload.append(f"###🏆 EMA FAN · {stars}⭐️")
+            payload.append(f"###TRIO · {display_stars(stars)}")
             last_stars = stars
         row = dict(item)
         sl_pts = row.get("sl_pts") or 0
@@ -773,9 +796,10 @@ def main():
             n_close = float(n_df["Close"].iloc[-1])
             n_sma50 = float(n_df["Close"].rolling(50).mean().iloc[-1])
             n_ret50 = n_close / float(n_df["Close"].iloc[-50])
-            nifty_meta = {"nClose": n_close, "nSMA50": n_sma50, "nRet50": n_ret50}
+            nifty_meta = {"nClose": n_close, "nSMA50": n_sma50, "nRet50": n_ret50, "windows": {}}
             nifty_rets = window_returns(n_df["Close"])
-            print(f"📈 NIFTY Regime: LTP {n_close:.1f} > SMA50 {n_sma50:.1f} | 50D Return: {round((n_ret50-1)*100, 2)}%")
+            nifty_meta["windows"] = {k: v for k, v in nifty_rets.items() if v is not None}
+            print(f"📈 NIFTY Regime: LTP {n_close:.1f} > SMA50 {n_sma50:.1f} | 50D Return: {round((n_ret50-1)*100, 2)}% | windows {nifty_meta['windows']}")
     except Exception as e:
         print(f"⚠️ Could not compute NIFTY regime metrics, using default: {e}")
 
@@ -855,52 +879,41 @@ def main():
     )
 
     min_stars = int(os.environ.get("TV_MIN_STARS", "3"))
-    # EXP: the extra EMA-fan filter — ONLY fan-passing picks go to 2Swing-Exp,
-    # and only if they are NOT extended >5% above EMA10.
+    # EXP v2: TRIO filter — RS + EMA + EMA angle, all three must pass.
     pref_items = [
         it for it in qualified
-        if it.get("preferred") and it["stars"] >= min_stars and is_not_extended(it)
+        if it.get("trio") and it["stars"] >= min_stars
     ]
-    pref_items.sort(key=pref_sort_key, reverse=True)
-    fan_all = [it for it in qualified if it.get("preferred") and it["stars"] >= min_stars]
-    strong_sec = sum(1 for it in pref_items if it.get("industry_strong"))
-    dropped_ext = len(fan_all) - len(pref_items)
+    pref_items.sort(
+        key=lambda x: (x["stars"], x.get("rs_wins", 0), x.get("fan", {}).get("a10", 0), x.get("score", 0), x["price"]),
+        reverse=True,
+    )
+    trio_all = [it for it in qualified if it.get("trio")]
     print(
         f"⭐ Stars: 5={sum(1 for i in qualified if i['stars']==5)} "
         f"4={sum(1 for i in qualified if i['stars']==4)} "
         f"3={sum(1 for i in qualified if i['stars']==3)} "
-        f"→ EMA-fan pass {len(fan_all)} → watchlist {len(pref_items)} "
-        f"(dropped {dropped_ext} extended >+5% above EMA10) | "
-        f"strong-industry {strong_sec}/{len(pref_items)}"
+        f"→ TRIO pass {len(trio_all)} → watchlist {len(pref_items)}"
     )
 
-    watchlist_payload = build_watchlist_payload(pref_items, RISK_APPETITE, lb_line)
+    watchlist_payload = build_watchlist_payload(pref_items, RISK_APPETITE)
 
     def tg_line(item):
         d = item.get("fan_label") or ""
-        w = item.get("fan_w_label") or ""
-        ext = item.get("ema10_ext_pct")
-        ext_txt = f" • EXT {ext:+.1f}%" if ext is not None else ""
-        fan = f" • D {d}" + (f" · W {w}" if w else "") + ext_txt
-        ind = ""
-        if item.get("industry") and item.get("industry_rs") is not None:
-            arrow = "▲" if item.get("industry_strong") else "▼"
-            ind = f" • 🏭 {item['industry'].title()} {arrow} {item['industry_rs']:+.1f}%"
         return (
-            f"{item.get('stars', 3)}⭐️ 🏆 🟢 {item['clean_symbol']} • Q {item['qty']} • "
+            f"{display_stars(item.get('stars', 3))} 🟢 {item['clean_symbol']} • Q {item['qty']} • "
             f"SL {item['sl_pts']} • SL ₹{item['sl_price']} • T1 ₹{item.get('t1')} • T2 ₹{item.get('t2')} • "
-            f"₹{item['price']}{fan}{ind}"
+            f"₹{item['price']} • D {d} • RS {item.get('rs_wins', 0)}/4"
         )
 
     pref_tg = [tg_line(it) for it in pref_items]
-    sector_line = f"🏭 Strong industries: {lb_line}"
     telegram_sections = [
-        f"<b>🏆 2SWING-EXP · EMA FAN ({len(pref_tg)})</b>\n{sector_line}\n\n" + ("\n".join(pref_tg) if pref_tg else "No EMA-fan names today."),
+        f"<b>2SWING-EXP · RS + EMA + ANGLE ({len(pref_tg)})</b>\n" + ("\n".join(pref_tg) if pref_tg else "No trio names today."),
     ]
 
     output_data = {
         "lastUpdated": datetime.now().strftime("%d.%m.%y %I:%M %p IST"),
-        "scanName": "2Swing-Exp (Mega VCP + EMA angle fan filter)",
+        "scanName": "2Swing-Exp (RS + EMA + EMA-angle trio)",
         "count": len(qualified),
         "watchlistCount": len(pref_items),
         "watchlistMinStars": min_stars,
@@ -924,13 +937,16 @@ def main():
                 "stars": item.get("stars"),
                 "aiPick": bool(item.get("ai_pick")),
                 "aiStars": item.get("ai_stars") or 0,
-                "onWatchlist": bool(item.get("preferred")) and int(item.get("stars", 0)) >= min_stars and is_not_extended(item),
+                "onWatchlist": bool(item.get("trio")) and int(item.get("stars", 0)) >= min_stars,
                 "candlePattern": item["candle"],
                 "changePercent": item["change_percent"],
-                "preferred": bool(item.get("preferred")),
+                "trio": bool(item.get("trio")),
+                "emaStackOk": bool(item.get("ema_stack_ok")),
+                "angleOk": bool(item.get("angle_ok")),
+                "rsOk": bool(item.get("rs_ok")),
+                "rsWins": item.get("rs_wins", 0),
                 "fan": item.get("fan_label") or "",
                 "fanW": item.get("fan_w_label") or "",
-                "ema10ExtPct": item.get("ema10_ext_pct"),
                 "industry": item.get("industry") or "",
                 "industryRs": item.get("industry_rs"),
                 "industryStrong": bool(item.get("industry_strong")),
@@ -948,7 +964,7 @@ def main():
     accounts = get_tradingview_accounts()
     if accounts:
         per_account = {
-            acc["label"]: build_watchlist_payload(pref_items, acc["risk"], lb_line)
+            acc["label"]: build_watchlist_payload(pref_items, acc["risk"])
             for acc in accounts
         }
         update_tradingview_final(watchlist_payload, accounts, per_account_payloads=per_account)

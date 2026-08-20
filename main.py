@@ -122,7 +122,5 @@ if __name__ == "__main__":
 
     run_swing()
     merge_results()
-    run_shakeout()
-    run_push()
 
-    print("\n✅ 2Swing-Exp unified run done — TV '2Swing-Exp' = 🏆 EMA fan + 🎯 Shakeout + 🚀 ROC + 🚩 Flags (Prakhar suite)")
+    print("\n✅ 2Swing-Exp run done — TV '2Swing-Exp' = RS + EMA + EMA-angle trio")
