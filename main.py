@@ -27,6 +27,19 @@ def run_chartink():
         print(f"Chartink failed: {e}")
         return False
 
+def run_gann_1d():
+    print("\n" + "=" * 60)
+    print("💠 Gann Square Box — 1D only → TV 2Swing-Exp")
+    print("=" * 60)
+    try:
+        result = subprocess.run([sys.executable, "gann_1d_scanner.py"], capture_output=False)
+        print(f"Gann exit: {result.returncode}")
+        return result.returncode == 0
+    except Exception as e:
+        print(f"Gann failed: {e}")
+        return False
+
+
 def run_swing():
     print("\n" + "="*60)
     print("📈 Step 2: 5SwingGH Mega VCP (19-Filter)")
@@ -120,7 +133,7 @@ if __name__ == "__main__":
     else:
         print("Skipping Chartink (no ACCOUNTS_JSON and INCLUDE_CHARTINK != 1) — running 5SwingGH only")
 
-    run_swing()
-    merge_results()
+    # Gann Square Box 1D-only strategy (20 Aug 2026) — replaces the trio run
+    run_gann_1d()
 
-    print("\n✅ 2Swing-Exp run done — TV '2Swing-Exp' = RS + EMA + EMA-angle trio")
+    print("\n✅ 2Swing-Exp run done — TV '2Swing-Exp' = Gann Square Box 1D")

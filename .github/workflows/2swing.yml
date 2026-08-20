@@ -1,4 +1,4 @@
-name: 2Swing-Exp v3 Scan → TV Watchlist "2Swing-Exp" (auto-chained)
+name: 2Swing-Exp Scan → TV Watchlist "2Swing-Exp" (Gann Box 1D, auto-chained)
 run-name: "${{ inputs.narration || '2Swing-Exp scan — no narration given' }}"
 
 on:
@@ -54,7 +54,7 @@ jobs:
             echo "No ACCOUNTS_JSON, using TV_SESSIONID secrets"
           fi
 
-      - name: Run 2Swing-Exp (RS + EMA + EMA-angle trio → TV 2Swing-Exp)
+      - name: Run 2Swing-Exp (Gann Square Box 1D → TV 2Swing-Exp)
         env:
           TV_WATCHLIST_NAME: "2Swing-Exp"
           TV_ACCOUNTS_ONLY: "1"
