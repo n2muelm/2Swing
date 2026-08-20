@@ -1,4 +1,4 @@
-name: TV Clear Exp Lists
+name: Clear Experimental Watchlists (Account 1)
 
 on:
   workflow_dispatch:

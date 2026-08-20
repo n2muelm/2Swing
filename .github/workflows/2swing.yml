@@ -1,4 +1,4 @@
-name: 2Swing — Unified Swing Engine
+name: 2Swing Main Scan → TV Watchlist "2Swing"
 run-name: "${{ inputs.narration || '2Swing scan — no narration given' }}"
 
 on:

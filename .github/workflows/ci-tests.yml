@@ -1,4 +1,4 @@
-name: CI — Tests & Secret Scan
+name: Tests & Secret Scan (auto on code push)
 
 on:
   push:
