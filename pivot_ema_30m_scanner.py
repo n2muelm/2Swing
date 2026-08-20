@@ -362,9 +362,9 @@ def push_watchlist(rows):
     except Exception as exc:
         print(f"⚠️ TV session setup failed: {exc}")
         return
-    ist_now = ist_now()
+    now_ist = ist_now()
     payload = [
-        f"###Last updated: {ist_now.strftime('%d.%m.%y %I:%M %p IST')}",
+        f"###Last updated: {now_ist.strftime('%d.%m.%y %I:%M %p IST')}",
         f"###₹{account['risk']} risk per stock",
         "###1Pre-Exp · Pivot Boss + EMA 30m",
         f"###EMA10>20>50 · Open H4-H5 · Close>EMA10 · GPZ {GPZ_MODE}",
