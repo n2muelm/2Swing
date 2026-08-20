@@ -89,15 +89,34 @@ def main() -> int:
             failed.append((name, "404s"))
             print(f"  ❌ FAILED  {name} (ID {lid}): {' | '.join(statuses)}")
 
-    # report non-custom lists (flagged/colored) — cannot be deleted via this API
+    # colored/flagged lists — try known delete routes, report what remains
     allresp = session.get(TV_LIST_API + "all/", timeout=20)
     others = []
     if allresp.status_code == 200:
         others = [x for x in allresp.json() if str(x.get("type") or "") != "custom"]
-    if others:
-        print("⚠️ Non-custom lists present on Account 2 (manual removal only):")
-        for x in others:
-            print(f"   - {x.get('name')} (type {x.get('type')}, id {x.get('id')})")
+    for x in others:
+        lid = x.get("id")
+        ok = False
+        statuses = []
+        for method, url in [
+            ("DELETE", f"{TV_LIST_API}colored/{lid}/"),
+            ("DELETE", f"{TV_LIST_API}{lid}/delete/"),
+            ("POST", f"{TV_LIST_API}colored/{lid}/delete/"),
+        ]:
+            try:
+                resp = getattr(session, method.lower())(url, timeout=20)
+            except Exception as exc:
+                statuses.append(f"{method} err {exc}")
+                continue
+            statuses.append(f"{method} {resp.status_code}")
+            if resp.status_code in (200, 201, 204):
+                ok = True
+                break
+        tag = x.get("color") or "?"
+        if ok:
+            print(f"  🗑 DELETED colored [{tag}] (ID {lid}) via {url}")
+        else:
+            print(f"  ⚠️ COLORED [{tag}] (ID {lid}) NOT DELETABLE via API: {' | '.join(statuses)} — manual removal in TV UI")
 
     print(f"\n✅ KEPT: {kept} | DELETED: {len(deleted)} | FAILED: {len(failed)}")
     return 0 if not failed else 2
