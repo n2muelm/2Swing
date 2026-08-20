@@ -1005,7 +1005,13 @@ def main():
                 "stars": item.get("stars"),
                 "aiPick": bool(item.get("ai_pick")),
                 "aiStars": item.get("ai_stars") or 0,
-                "onWatchlist": bool(item.get("trio")) and int(item.get("stars", 0)) >= min_stars,
+                "onWatchlist": bool(
+                item.get("trio")
+                and int(item.get("stars", 0)) >= min_stars
+                and item.get("industry_strong")
+                and (item.get("rs_rating") or 0) >= RS_RATING_MIN
+                and float(item.get("ema10_ext_pct", 99.0)) <= MAX_EMA10_EXT_PCT
+            ),
                 "candlePattern": item["candle"],
                 "changePercent": item["change_percent"],
                 "trio": bool(item.get("trio")),

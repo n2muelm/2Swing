@@ -143,6 +143,8 @@ KNOWN_INDUSTRY_SUPPLEMENT = {
     "BLISSGVS": "pharmaceuticals: major",
     "WELCORP": "steel",
     "SHILPAMED": "pharmaceuticals: major",
+    "E2E": "information technology services",
+    "QUESS": "miscellaneous commercial services",
 }
 
 
