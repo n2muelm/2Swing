@@ -16,9 +16,9 @@ Daily reference = last completed daily bar BEFORE today (previous session OHLC):
 SIGNAL — ALL conditions on the 30m TF:
   1. EMA LADDER      : EMA10 > EMA20 > EMA50
   2. OPEN            : today's session open between H4 and H5.
-     Pre-open (no session bar yet) the previous close is used as the open
-     proxy and rows are tagged '≈prevC'. Set ALLOW_PREOPEN_PROXY=0 to require
-     the real session open (then pre-open runs simply find nothing).
+     NOTE: H4/H5 always sit ABOVE the previous close (H4 = C + 0.55r), so this
+     filter only fires once today's session has opened — a pre-open run
+     correctly returns zero signals (levels are still computed and printed).
   3. CLOSE > EMA10
   4. GPZ condition   : GPZ_MODE env — 'plus' (default: L3>BC, bullish levels),
      'minus' (H3<BC), 'either' (plus or minus), 'off' (no GPZ gate).
@@ -49,7 +49,6 @@ RISK_PER_STOCK = int(os.environ.get("RISK_APPETITE", "5000"))
 UNIVERSE_CAP = int(os.environ.get("UNIVERSE_CAP", "350"))
 
 GPZ_MODE = os.environ.get("GPZ_MODE", "plus").strip().lower()  # plus|minus|either|off
-ALLOW_PREOPEN_PROXY = os.environ.get("ALLOW_PREOPEN_PROXY", "1") == "1"
 
 SIGNAL_TYPE = "PIVOT_BOSS_30M"
 
@@ -116,8 +115,7 @@ def gpz_ok(ps: dict, mode: str) -> bool:
 
 
 def evaluate_symbol(symbol: str, df_30m: pd.DataFrame, df_daily: pd.DataFrame,
-                    today_iso: str, gpz_mode: str = GPZ_MODE,
-                    preopen_proxy: bool = ALLOW_PREOPEN_PROXY) -> dict:
+                    today_iso: str, gpz_mode: str = GPZ_MODE) -> dict:
     out = {"symbol": symbol, "signals": [], "metrics": {}}
     if df_30m is None or len(df_30m) < 60:
         return out
@@ -136,20 +134,13 @@ def evaluate_symbol(symbol: str, df_30m: pd.DataFrame, df_daily: pd.DataFrame,
         return out
     ladder = e10 > e20 > e50
 
-    # 2. Session open between H4 and H5
+    # 2. Session open between H4 and H5 (REAL open — needs the session to have
+    #    started; H4/H5 are above the prev close, so no pre-open proxy exists)
     today = pd.Timestamp(today_iso)
     t30 = df30[df30.index >= today]
-    if len(t30) > 0:
-        session_open = float(t30["Open"].iloc[0])
-        open_is_actual = True
-    else:
-        if not preopen_proxy:
-            return out
-        prev = df30[df30.index < today]
-        if len(prev) == 0:
-            return out
-        session_open = float(prev["Close"].iloc[-1])  # pre-open proxy = prev close
-        open_is_actual = False
+    if len(t30) == 0:
+        return out  # session not open yet — nothing can pass the open filter
+    session_open = float(t30["Open"].iloc[0])
 
     close = float(df30["Close"].iloc[-1])
     h3, h4, h5, bc = ps["H3"], ps["H4"], ps["H5"], ps["BC"]
@@ -161,7 +152,6 @@ def evaluate_symbol(symbol: str, df_30m: pd.DataFrame, df_daily: pd.DataFrame,
     out["metrics"] = {
         "price": round(close, 2),
         "open": round(session_open, 2),
-        "openActual": open_is_actual,
         "ema10": round(e10, 2),
         "ema20": round(e20, 2),
         "ema50": round(e50, 2),
@@ -175,7 +165,6 @@ def evaluate_symbol(symbol: str, df_30m: pd.DataFrame, df_daily: pd.DataFrame,
             "type": SIGNAL_TYPE,
             "stars": "⭐⭐⭐",
             "open": round(session_open, 2),
-            "openActual": open_is_actual,
             "ema10": round(e10, 2),
             "h3": h3, "h4": h4, "h5": h5, "bc": bc,
             "gpz": "PLUS" if ps["gpzBullish"] else "MINUS" if ps["gpzBearish"] else "—",
@@ -233,7 +222,7 @@ def build_rows(results):
             parts = [
                 f"{sg.get('stars','⭐')} {sg['type']} 🟢 BUY {sym}",
                 f"₹ {int(m['price'])}",
-                f"O {sg['open']}{'' if sg['openActual'] else ' ≈prevC'}",
+                f"O {sg['open']}",
                 "EMA10>20>50",
                 f"H4 {sg['h4']} • H5 {sg['h5']}",
                 f"GPZ{sg['gpz']}",
@@ -263,6 +252,8 @@ def push_watchlist(rows):
     for sig, sym, caption in rows:
         payload.append(f"###{caption}")
         payload.append(f"NSE:{sym}")
+    if not rows:
+        payload.append("###0 signals this run — if pre-open, re-run after 09:15")
     try:
         lresp = session.get(TV_LIST_API + "custom/", timeout=20)
         if lresp.status_code != 200:
@@ -291,7 +282,7 @@ def push_watchlist(rows):
 def main() -> int:
     symbols = load_universe_auto(UNIVERSE_CAP)
     print(f"💠 Pivot Boss + EMA 30m scan — universe {len(symbols)} | "
-          f"GPZ mode: {GPZ_MODE} | pre-open proxy: {ALLOW_PREOPEN_PROXY}")
+          f"GPZ mode: {GPZ_MODE}")
     if not symbols:
         print("❌ No universe — aborting (nothing to push).")
         return 1
@@ -307,14 +298,14 @@ def main() -> int:
     skipped_preopen = 0
     for s in symbols:
         ev = evaluate_symbol(s, frames_30m.get(f"{s}.NS"), frames_d.get(f"{s}.NS"),
-                             today_iso, gpz_mode=GPZ_MODE, preopen_proxy=ALLOW_PREOPEN_PROXY)
+                             today_iso, gpz_mode=GPZ_MODE)
         if ev["signals"]:
             results.append(ev)
         elif "price" not in ev["metrics"]:
             skipped_preopen += 1
     if skipped_preopen:
-        print(f"⏳ {skipped_preopen} names skipped: no session bars yet "
-              f"(pre-open proxy {'on' if ALLOW_PREOPEN_PROXY else 'off'})")
+        print(f"⏳ {skipped_preopen} names skipped: session not open yet — "
+              f"the OPEN filter needs the real 09:15+ open; re-run after open")
 
     results.sort(key=lambda x: x["metrics"]["price"])
 
@@ -341,8 +332,7 @@ def main() -> int:
     for ev in results[:40]:
         m = ev["metrics"]
         p = m["pivots"]
-        open_tag = "O" if m["openActual"] else "O≈prevC"
-        print(f"  {ev['symbol']:12s} ₹{m['price']:9.2f} {open_tag} {m['open']:9.2f} "
+        print(f"  {ev['symbol']:12s} ₹{m['price']:9.2f} O {m['open']:9.2f} "
               f"EMA {m['ema10']:.2f}>{m['ema20']:.2f}>{m['ema50']:.2f} "
               f"H3 {p['H3']:.2f} H4 {p['H4']:.2f} H5 {p['H5']:.2f} BC {p['BC']:.2f} ref {p['refDate']}")
     return 0

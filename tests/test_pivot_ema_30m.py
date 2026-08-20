@@ -2,7 +2,7 @@
 
 Spec v2 (21 Aug 2026):
   1. EMA ladder 30m      : EMA10 > EMA20 > EMA50
-  2. Session open        : H4 < open < H5 (prev close as proxy pre-open)
+  2. Session open        : H4 < open < H5 (REAL session open — pre-open runs find nothing)
   3. Close > EMA10
   4. GPZ modes           : plus (L3>BC) default · minus (H3<BC) · either · off
 """
@@ -108,7 +108,6 @@ class SignalTests(unittest.TestCase):
         ev = pb.evaluate_symbol("TEST", df30, self.DAILY_BULL, TODAY)
         m = ev["metrics"]
         self.assertTrue(m["ladder"], f"EMA {m['ema10']}>{m['ema20']}>{m['ema50']}")
-        self.assertTrue(m["openActual"])
         self.assertTrue(104.5 < m["open"] < 105.424)
         self.assertTrue(m["price"] > m["ema10"])
         self.assertEqual(len(ev["signals"]), 1)
@@ -117,20 +116,12 @@ class SignalTests(unittest.TestCase):
         self.assertEqual(sg["stars"], "⭐⭐⭐")
         self.assertEqual(sg["gpz"], "PLUS")
 
-    def test_preopen_uses_prev_close_proxy(self):
+    def test_preopen_no_session_bars_skips(self):
+        # H4/H5 always sit above the prev close, so without a real session
+        # open nothing can pass the open filter — and that is by design.
         closes = np.linspace(100.0, 105.0, 70)  # all bars yesterday
         df30 = make_30m(closes, "2026-08-18 12:00")
-        ev = pb.evaluate_symbol("TEST", df30, self.DAILY_BULL, TODAY, preopen_proxy=True)
-        m = ev["metrics"]
-        self.assertEqual(len(ev["signals"]), 1)
-        self.assertFalse(m["openActual"])          # proxy tagged
-        self.assertEqual(m["open"], 105.0)         # prev close as open
-        self.assertEqual(ev["signals"][0]["openActual"], False)
-
-    def test_preopen_proxy_disabled_skips(self):
-        closes = np.linspace(100.0, 105.0, 70)
-        df30 = make_30m(closes, "2026-08-18 12:00")
-        ev = pb.evaluate_symbol("TEST", df30, self.DAILY_BULL, TODAY, preopen_proxy=False)
+        ev = pb.evaluate_symbol("TEST", df30, self.DAILY_BULL, TODAY)
         self.assertEqual(len(ev["signals"]), 0)
         self.assertNotIn("price", ev["metrics"])
 
@@ -197,11 +188,11 @@ class RowTests(unittest.TestCase):
     def test_build_rows_shape(self):
         ev = {
             "symbol": "TEST",
-            "metrics": {"price": 101.0, "open": 105.0, "openActual": True,
+            "metrics": {"price": 101.0, "open": 105.0,
                         "ema10": 100.9, "ema20": 100.8, "ema50": 100.5,
                         "ladder": True, "gpzMode": "plus"},
             "signals": [{"type": "PIVOT_BOSS_30M", "stars": "⭐⭐⭐",
-                         "open": 105.0, "openActual": True, "ema10": 100.9,
+                         "open": 105.0, "ema10": 100.9,
                          "h3": 101.75, "h4": 104.5, "h5": 105.42, "bc": 95.0,
                          "gpz": "PLUS", "refDate": "2026-08-19"}],
         }
@@ -215,19 +206,19 @@ class RowTests(unittest.TestCase):
         self.assertIn("O 105.0", caption)
         self.assertIn("GPZPLUS", caption)
 
-    def test_preopen_caption_tags_proxy(self):
+    def test_caption_open_tag(self):
         ev = {
             "symbol": "X",
-            "metrics": {"price": 101.0, "open": 105.0, "openActual": False,
+            "metrics": {"price": 101.0, "open": 105.0,
                         "ema10": 100.9, "ema20": 100.8, "ema50": 100.5,
                         "ladder": True, "gpzMode": "plus"},
             "signals": [{"type": "PIVOT_BOSS_30M", "stars": "⭐⭐⭐",
-                         "open": 105.0, "openActual": False, "ema10": 100.9,
+                         "open": 105.0, "ema10": 100.9,
                          "h3": 101.75, "h4": 104.5, "h5": 105.42, "bc": 95.0,
                          "gpz": "PLUS", "refDate": "2026-08-19"}],
         }
         caption = pb.build_rows([ev])[0][2]
-        self.assertIn("≈prevC", caption)
+        self.assertIn("O 105.0", caption)
 
 
 if __name__ == "__main__":
