@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """pivot_ema_30m_scanner.py — PIVOT BOSS + EMA, 30m TF (user spec v2, 21 Aug 2026).
-Pushes to TradingView '1Pre-Exp' (Account 1 only).
+Pushes to TradingView '1Pre-Exp' on BOTH accounts: Account 1 (₹5,000 risk)
+and Account 2 (₹1,000 risk) — 1Pre-style narration, SL = previous day low.
 
 Daily reference = last completed daily bar BEFORE today (previous session OHLC):
     r  = H - L
@@ -47,14 +48,14 @@ import requests
 import yfinance as yf
 
 from gann_1d_scanner import (
-    get_tradingview_account1,
     load_universe_auto,
     tv_session,
 )
 
 TV_WATCHLIST_NAME = os.environ.get("TV_WATCHLIST_NAME", "1Pre-Exp")
 TV_LIST_API = "https://www.tradingview.com/api/v1/symbols_list/"
-RISK_PER_STOCK = int(os.environ.get("RISK_APPETITE", "5000"))
+RISK_ACCOUNT1 = int(os.environ.get("RISK_ACCOUNT1", "5000"))
+RISK_ACCOUNT2 = int(os.environ.get("RISK_ACCOUNT2", "1000"))
 UNIVERSE_CAP = int(os.environ.get("UNIVERSE_CAP", "350"))
 
 GPZ_MODE = os.environ.get("GPZ_MODE", "plus").strip().lower()  # plus|minus|either|off
@@ -166,6 +167,8 @@ def daily_pivot_set(df_daily: pd.DataFrame, today_iso: str) -> dict:
     l3 = c - r * (1.1 / 4.0)
     return {
         "refDate": str(ref.name.date()),
+        "refLow": round(l, 2),
+        "refHigh": round(h, 2),
         "range": round(r, 2),
         "PP": round(pp, 2), "BC": round(bc, 2), "TC": round(tc, 2),
         "H3": round(h3, 2), "H4": round(h4, 2), "H5": round(h5, 2),
@@ -261,6 +264,7 @@ def evaluate_symbol(symbol: str, df_30m: pd.DataFrame, df_daily: pd.DataFrame,
                 "h3": h3, "h4": h4, "h5": h5, "bc": bc,
                 "gpz": gpz_tag,
                 "refDate": ps["refDate"],
+                "refLow": ps["refLow"],
             })
     else:
         # No open source yet (night / pre 9:00) → watch-ready tier:
@@ -276,6 +280,7 @@ def evaluate_symbol(symbol: str, df_30m: pd.DataFrame, df_daily: pd.DataFrame,
                 "gpz": gpz_tag,
                 "gapToH4Pct": out["metrics"]["gapToH4Pct"],
                 "refDate": ps["refDate"],
+                "refLow": ps["refLow"],
             })
     return out
 
@@ -319,89 +324,124 @@ def _download_batched(tickers, period, interval, batch_size, workers=3):
     return frames
 
 
-# ── TV push (Account 1 ONLY, same custom/replace flow as the Gann scanner) ───
-def build_rows(results):
+# ── TV push — BOTH accounts (same custom/replace flow as the Gann scanner) ──
+def get_tradingview_accounts():
+    """Account 1 (₹5,000 risk) + Account 2 (₹1,000 risk). Missing sessions
+    are skipped — the list is updated on every account that has credentials."""
+    accounts = []
+    spec = (
+        ("TradingView Account 1", "TV_SESSIONID", "TV_SESSIONID_SIGN", RISK_ACCOUNT1),
+        ("TradingView Account 2", "TV_SESSIONID_2", "TV_SESSIONID_SIGN_2", RISK_ACCOUNT2),
+    )
+    for label, sid_env, sign_env, risk in spec:
+        sid = os.environ.get(sid_env, "").strip()
+        if not sid:
+            continue
+        accounts.append({
+            "label": label,
+            "session_id": sid,
+            "sessionid_sign": os.environ.get(sign_env, "").strip(),
+            "risk": risk,
+        })
+    return accounts
+def _sl_and_qty(price: float, ref_low: float, risk: int):
+    """Prev-day-low stop + multiple-of-10 quantity (1Pre narration rule)."""
+    sl_price = round(ref_low, 2)
+    sl_pts = max(1, math.ceil(abs(price - sl_price)))
+    qty = max(10, int((risk / sl_pts) // 10 * 10))
+    return sl_price, sl_pts, qty
+
+
+def build_rows(results, risk: int):
+    """1Pre-style narration per account risk:
+    '⭐⭐⭐ BUY Q 550 · SL 9 · SL ₹313 · ₹321 · GPZPLUS PRE'"""
     rows = []
     watch = []
     for ev in results:
         m = ev["metrics"]
         sym = ev["symbol"]
+        price = m["price"]
         for sg in ev["signals"]:
+            sl_price, sl_pts, qty = _sl_and_qty(price, sg.get("refLow") or price, risk)
             if sg["type"] == SIGNAL_TYPE:
                 parts = [
-                    f"{sg.get('stars','⭐')} {sg['type']} 🟢 BUY {sym}",
-                    f"₹ {int(m['price'])}",
-                    f"O {sg['open']} ({sg['openTag']})",
-                    "EMA10>20>50",
-                    f"H4 {sg['h4']} • H5 {sg['h5']}",
-                    f"GPZ{sg['gpz']}",
+                    f"{sg.get('stars','⭐')} BUY Q {qty}",
+                    f"SL {sl_pts}",
+                    f"SL ₹{int(sl_price)}",
+                    f"₹{int(price)}",
+                    f"GPZ{sg['gpz']} {sg['openTag']}",
                 ]
-                rows.append((SIGNAL_TYPE, sym, " • ".join(parts)))
+                rows.append((SIGNAL_TYPE, sym, " · ".join(parts)))
             else:  # watch-ready
                 parts = [
-                    f"{sg.get('stars','⭐')} {sg['type']} 👀 {sym}",
-                    f"₹ {int(m['price'])}",
-                    f"gap to H4 {sg['gapToH4Pct']}%",
-                    "EMA10>20>50",
-                    f"H4 {sg['h4']} • H5 {sg['h5']}",
+                    f"{sg.get('stars','⭐')} WATCH {sym}",
+                    f"SL ₹{int(sl_price)}",
+                    f"₹{int(price)}",
+                    f"gapH4 {sg['gapToH4Pct']}%",
                     f"GPZ{sg['gpz']}",
                 ]
-                watch.append((WATCH_TYPE, sym, " • ".join(parts), sg["gapToH4Pct"]))
+                watch.append((WATCH_TYPE, sym, " · ".join(parts), sg["gapToH4Pct"]))
     rows.sort(key=lambda r: r[1])
     watch.sort(key=lambda r: r[3])  # nearest to the band first
     return rows + [w[:3] for w in watch[:WATCH_CAP]]
 
 
-def push_watchlist(rows):
-    account = get_tradingview_account1()
-    if not account:
-        print("⚠️ TV push skipped: TV_SESSIONID not set")
-        return
-    try:
-        session = tv_session(account)
-    except Exception as exc:
-        print(f"⚠️ TV session setup failed: {exc}")
+def push_watchlist(rows_by_account):
+    """Push the same watchlist to EVERY TradingView account that has
+    credentials — each with its own risk-adjusted narration."""
+    accounts = get_tradingview_accounts()
+    if not accounts:
+        print("⚠️ TV push skipped: no TradingView sessions set")
         return
     now_ist = ist_now()
-    payload = [
-        f"###Last updated: {now_ist.strftime('%d.%m.%y %I:%M %p IST')}",
-        f"###₹{account['risk']} risk per stock",
-        "###1Pre-Exp · Pivot Boss + EMA 30m",
-        f"###EMA10>20>50 · Open H4-H5 · Close>EMA10 · GPZ {GPZ_MODE}",
-        "###Open src: NSE pre-open IEP (09:00-09:15) → real 9:15+ open",
-    ]
-    cur = None
-    for sig, sym, caption in rows:
-        if sig != cur:
-            payload.append(f"###{sig}")
-            cur = sig
-        payload.append(f"###{caption}")
-        payload.append(f"NSE:{sym}")
-    if not rows:
-        payload.append("###0 signals — no open data yet (re-run after 09:00/09:15)")
-    try:
-        lresp = session.get(TV_LIST_API + "custom/", timeout=20)
-        if lresp.status_code != 200:
-            print(f"⚠️ custom list fetch HTTP {lresp.status_code}: {lresp.text[:200]}")
-            return
-        wl = next((x for x in lresp.json() if x.get("name") == TV_WATCHLIST_NAME), None)
-        if not wl:
-            cresp = session.post(TV_LIST_API + "custom/", json={"name": TV_WATCHLIST_NAME, "symbols": []}, timeout=20)
-            wl = cresp.json() if cresp.status_code in (200, 201) else {}
-        wid = wl.get("id")
-        if not wid:
-            print("⚠️ could not find/create watchlist id")
-            return
-        resp = session.post(
-            f"{TV_LIST_API}custom/{wid}/replace/?unsafe=true",
-            json=payload, timeout=30,
-        )
-        ok = resp.status_code in (200, 201, 204)
-        print(f"{'✅' if ok else '❌'} {account['label']}: updated '{TV_WATCHLIST_NAME}' (HTTP {resp.status_code})")
-        if not ok:
-            print(resp.text[:300])
-    except Exception as exc:
-        print(f"⚠️ TV push failed: {exc}")
+    for account in accounts:
+        rows = rows_by_account.get(account["label"]) or []
+        try:
+            session = tv_session(account)
+        except Exception as exc:
+            print(f"⚠️ {account['label']}: TV session setup failed: {exc}")
+            continue
+        payload = [
+            f"###Last updated: {now_ist.strftime('%d.%m.%y %I:%M %p IST')}",
+            f"###{account['risk']} RISK PER STOCK",
+            "###ORDER: ALL BUY FIRST. THEN SELL",
+            "###⭐⭐⭐ / ⭐⭐ / ⭐",
+            f"###GPZ: DAILY ({GPZ_MODE})",
+            "###30M CONFIRM: EMA10>20>50 · Open H4-H5 · Close>EMA10",
+            "###SL = PREV DAY LOW · QTY = MULTIPLE OF 10",
+        ]
+        cur = None
+        for sig, sym, caption in rows:
+            if sig != cur:
+                payload.append(f"###{sig}")
+                cur = sig
+            payload.append(f"###{caption}")
+            payload.append(f"NSE:{sym}")
+        if not rows:
+            payload.append("###0 signals — no open data yet (re-run after 09:00/09:15)")
+        try:
+            lresp = session.get(TV_LIST_API + "custom/", timeout=20)
+            if lresp.status_code != 200:
+                print(f"⚠️ {account['label']}: custom list fetch HTTP {lresp.status_code}: {lresp.text[:200]}")
+                continue
+            wl = next((x for x in lresp.json() if x.get("name") == TV_WATCHLIST_NAME), None)
+            if not wl:
+                cresp = session.post(TV_LIST_API + "custom/", json={"name": TV_WATCHLIST_NAME, "symbols": []}, timeout=20)
+                wl = cresp.json() if cresp.status_code in (200, 201) else {}
+            wid = wl.get("id")
+            if not wid:
+                print(f"⚠️ {account['label']}: could not find/create watchlist id")
+                continue
+            resp = session.post(
+                f"{TV_LIST_API}custom/{wid}/replace/?unsafe=true",
+                json=payload, timeout=30,
+            )
+            ok = resp.status_code in (200, 201, 204)
+            print(f"{'✅' if ok else '❌'} {account['label']}: updated '{TV_WATCHLIST_NAME}' (HTTP {resp.status_code})")
+            if not ok:
+                print(resp.text[:300])
+        except Exception as exc:
+            print(f"⚠️ {account['label']}: TV push failed: {exc}")
 
 
 def main() -> int:
@@ -450,10 +490,14 @@ def main() -> int:
         json.dump(payload, f, indent=2, ensure_ascii=False)
     print("📁 latest_results.json written (Pivot Boss + EMA 30m)")
 
-    rows = build_rows(results)
-    push_watchlist(rows)
-    print(f"📺 TV '1Pre-Exp': {len(full)} signals + {min(len(watch), WATCH_CAP)} watch-ready "
-          f"(Account 1 only)")
+    rows_by_account = {
+        a["label"]: build_rows(results, a["risk"])
+        for a in get_tradingview_accounts()
+    }
+    push_watchlist(rows_by_account)
+    for label, rows in rows_by_account.items():
+        print(f"📺 TV '1Pre-Exp' [{label}]: {len(rows)} rows "
+              f"({len(full)} signals + {min(len(watch), WATCH_CAP)} watch-ready)")
 
     print("\n═══ signals ═══")
     for ev in results[:40]:

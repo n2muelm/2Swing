@@ -216,26 +216,53 @@ class SignalTests(unittest.TestCase):
 
 
 class RowTests(unittest.TestCase):
-    def test_build_rows_shape(self):
+    def test_build_rows_1pre_narration_5k(self):
+        # mirrors the 1Pre watchlist format:
+        # "⭐⭐⭐ BUY Q 550 · SL 9 · SL ₹313 · ₹321 · GPZPLUS PRE"
         ev = {
-            "symbol": "TEST",
-            "metrics": {"price": 101.0, "open": 105.0,
-                        "ema10": 100.9, "ema20": 100.8, "ema50": 100.5,
+            "symbol": "ARTEMISMED",
+            "metrics": {"price": 321.30, "open": 325.0, "openTag": "PRE",
+                        "ema10": 318.9, "ema20": 315.1, "ema50": 310.0,
                         "ladder": True, "gpzMode": "plus"},
             "signals": [{"type": "PIVOT_BOSS_30M", "stars": "⭐⭐⭐",
-                         "open": 105.0, "openTag": "OPEN", "ema10": 100.9,
-                         "h3": 101.75, "h4": 104.5, "h5": 105.42, "bc": 95.0,
-                         "gpz": "PLUS", "refDate": "2026-08-19"}],
+                         "open": 325.0, "openTag": "PRE", "ema10": 318.9,
+                         "h3": 313.0, "h4": 316.0, "h5": 318.0, "bc": 305.0,
+                         "gpz": "PLUS", "refDate": "2026-08-19",
+                         "refLow": 313.0}],
         }
-        rows = pb.build_rows([ev])
+        rows = pb.build_rows([ev], risk=5000)
         self.assertEqual(len(rows), 1)
         sig, sym, caption = rows[0]
         self.assertEqual(sig, "PIVOT_BOSS_30M")
-        self.assertEqual(sym, "TEST")
-        self.assertIn("TEST", caption)
-        self.assertIn("EMA10>20>50", caption)
-        self.assertIn("O 105.0", caption)
-        self.assertIn("GPZPLUS", caption)
+        self.assertEqual(sym, "ARTEMISMED")
+        # SL = prev-day low: 321.30 - 313 = 8.3 -> ceil 9
+        # Q = (5000/9)//10*10 = 550
+        self.assertIn("⭐⭐⭐ BUY Q 550", caption)
+        self.assertIn("SL 9", caption)
+        self.assertIn("SL ₹313", caption)
+        self.assertIn("₹321", caption)
+        self.assertIn("GPZPLUS PRE", caption)
+
+    def test_build_rows_1k_risk_smaller_qty(self):
+        ev = {
+            "symbol": "TEST",
+            "metrics": {"price": 321.30, "open": 325.0, "openTag": "PRE",
+                        "ema10": 318.9, "ema20": 315.1, "ema50": 310.0,
+                        "ladder": True, "gpzMode": "plus"},
+            "signals": [{"type": "PIVOT_BOSS_30M", "stars": "⭐⭐⭐",
+                         "open": 325.0, "openTag": "PRE", "ema10": 318.9,
+                         "h3": 313.0, "h4": 316.0, "h5": 318.0, "bc": 305.0,
+                         "gpz": "PLUS", "refDate": "2026-08-19",
+                         "refLow": 313.0}],
+        }
+        caption = pb.build_rows([ev], risk=1000)[0][2]
+        self.assertIn("BUY Q 110", caption)  # (1000/9)//10*10 = 110
+
+    def test_sl_qty_helper(self):
+        sl, pts, qty = pb._sl_and_qty(price=1835.0, ref_low=1826.0, risk=5000)
+        self.assertEqual(sl, 1826.0)
+        self.assertEqual(pts, 9)
+        self.assertEqual(qty, 550)  # 5000/9 -> 555 -> floor to 550
 
     def test_caption_open_tag(self):
         ev = {
@@ -246,10 +273,10 @@ class RowTests(unittest.TestCase):
             "signals": [{"type": "PIVOT_BOSS_30M", "stars": "⭐⭐⭐",
                          "open": 105.0, "openTag": "OPEN", "ema10": 100.9,
                          "h3": 101.75, "h4": 104.5, "h5": 105.42, "bc": 95.0,
-                         "gpz": "PLUS", "refDate": "2026-08-19"}],
+                         "gpz": "PLUS", "refDate": "2026-08-19", "refLow": 99.0}],
         }
-        caption = pb.build_rows([ev])[0][2]
-        self.assertIn("O 105.0", caption)
+        caption = pb.build_rows([ev], risk=5000)[0][2]
+        self.assertIn("GPZPLUS OPEN", caption)
 
 
     def test_watch_row_shape(self):
@@ -261,15 +288,16 @@ class RowTests(unittest.TestCase):
             "signals": [{"type": "WATCH_READY", "stars": "⭐⭐",
                          "ema10": 103.5, "h3": 101.75, "h4": 104.5, "h5": 105.42,
                          "bc": 95.0, "gpz": "PLUS", "gapToH4Pct": 0.48,
-                         "refDate": "2026-08-19"}],
+                         "refDate": "2026-08-19", "refLow": 100.0}],
         }
-        rows = pb.build_rows([ev])
+        rows = pb.build_rows([ev], risk=5000)
         self.assertEqual(len(rows), 1)
         sig, sym, caption = rows[0]
         self.assertEqual(sig, "WATCH_READY")
         self.assertEqual(sym, "WATCHCO")
-        self.assertIn("👀 WATCHCO", caption)
-        self.assertIn("gap to H4 0.48%", caption)
+        self.assertIn("WATCH WATCHCO", caption)
+        self.assertIn("SL ₹100", caption)      # refLow
+        self.assertIn("gapH4 0.48%", caption)
 
 
 if __name__ == "__main__":

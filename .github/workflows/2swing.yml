@@ -50,7 +50,8 @@ jobs:
       - name: Run 1Pre-Exp (Pivot Boss + EMA 30m → TV 1Pre-Exp)
         env:
           TV_WATCHLIST_NAME: "1Pre-Exp"
-          TV_ACCOUNTS_ONLY: "1"
+          RISK_ACCOUNT1: "5000"
+          RISK_ACCOUNT2: "1000"
           TV_SESSIONID: ${{ secrets.TV_SESSIONID }}
           TV_SESSIONID_SIGN: ${{ secrets.TV_SESSIONID_SIGN }}
           TV_SESSIONID_2: ${{ secrets.TV_SESSIONID_2 }}
