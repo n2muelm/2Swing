@@ -3,12 +3,15 @@
 Pushes to TradingView '1Pre-Exp' on BOTH accounts: Account 1 (₹5,000 risk)
 and Account 2 (₹1,000 risk) — 1Pre-style narration, SL = previous day low.
 
-Daily reference = last completed daily bar BEFORE today (previous session OHLC):
-    r  = H - L
-    H3 = C + r * (1.1 / 4)           (Camarilla H3)
-    H4 = C + r * (1.1 / 2)           (Camarilla H4)
-    H5 = C + r * (1.1 * 1.168 / 2)   (Camarilla H5)
-    L3 = C - r * (1.1 / 4)           (Camarilla L3)
+Daily reference = last completed daily bar BEFORE today (previous session OHLC).
+Formulas EXACTLY as on pivotboss.com "The Camarilla Equation Explained":
+    RANGE = H - L
+    H4 = C + RANGE * 1.1/2
+    H3 = C + RANGE * 1.1/4
+    L3 = C - RANGE * 1.1/4
+    L4 = C - RANGE * 1.1/2
+    H5 = (H / L) * C
+    L5 = C - (H5 - C)
     BC = (H + L) / 2                 (bottom central of the daily CPR)
     GPZ+ (bullish Golden Pivot Zone) = L3 > BC
     GPZ- (bearish Golden Pivot Zone) = H3 < BC
@@ -163,8 +166,10 @@ def daily_pivot_set(df_daily: pd.DataFrame, today_iso: str) -> dict:
     tc = pp * 2.0 - bc
     h3 = c + r * (1.1 / 4.0)
     h4 = c + r * (1.1 / 2.0)
-    h5 = c + r * (1.1 * 1.168 / 2.0)
+    h5 = (h / l) * c                 # pivotboss.com exact H5
     l3 = c - r * (1.1 / 4.0)
+    l4 = c - r * (1.1 / 2.0)
+    l5 = c - (h5 - c)                # pivotboss.com exact L5
     return {
         "refDate": str(ref.name.date()),
         "refLow": round(l, 2),
@@ -172,7 +177,7 @@ def daily_pivot_set(df_daily: pd.DataFrame, today_iso: str) -> dict:
         "range": round(r, 2),
         "PP": round(pp, 2), "BC": round(bc, 2), "TC": round(tc, 2),
         "H3": round(h3, 2), "H4": round(h4, 2), "H5": round(h5, 2),
-        "L3": round(l3, 2),
+        "L3": round(l3, 2), "L4": round(l4, 2), "L5": round(l5, 2),
         "gpzBullish": bool(l3 > bc),   # GPZ+ : L3 > BC
         "gpzBearish": bool(h3 < bc),   # GPZ- : H3 < BC
     }

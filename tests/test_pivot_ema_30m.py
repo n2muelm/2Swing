@@ -43,13 +43,16 @@ def make_30m(closes, start, opens=None):
 class DailyPivotSetTests(unittest.TestCase):
     def test_camarilla_and_bc_math(self):
         # ref bar: H=100, L=90, C=95 -> r=10
+        # EXACT pivotboss.com formulas
         df = make_daily("2026-08-19", 100, 90, 95)
         ps = pb.daily_pivot_set(df, TODAY)
         self.assertAlmostEqual(ps["range"], 10.0)
-        self.assertAlmostEqual(ps["H3"], 95 + 10 * (1.1 / 4), places=2)            # 97.75
-        self.assertAlmostEqual(ps["H4"], 95 + 10 * (1.1 / 2), places=2)            # 100.50
-        self.assertAlmostEqual(ps["H5"], 95 + 10 * (1.1 * 1.168 / 2), places=2)    # 101.42
-        self.assertAlmostEqual(ps["L3"], 95 - 10 * (1.1 / 4), places=2)            # 92.25
+        self.assertAlmostEqual(ps["H3"], 95 + 10 * (1.1 / 4), places=2)      # 97.75
+        self.assertAlmostEqual(ps["H4"], 95 + 10 * (1.1 / 2), places=2)      # 100.50
+        self.assertAlmostEqual(ps["H5"], (100 / 90) * 95, places=2)          # 105.56 (H/L * C)
+        self.assertAlmostEqual(ps["L3"], 95 - 10 * (1.1 / 4), places=2)      # 92.25
+        self.assertAlmostEqual(ps["L4"], 95 - 10 * (1.1 / 2), places=2)      # 89.50
+        self.assertAlmostEqual(ps["L5"], 95 - ((100 / 90) * 95 - 95), places=2)  # C-(H5-C) = 84.44
         self.assertAlmostEqual(ps["BC"], 95.0, places=2)
 
     def test_reference_skips_todays_live_bar(self):
@@ -145,7 +148,7 @@ class SignalTests(unittest.TestCase):
     def test_iep_outside_band_no_signal(self):
         closes = np.linspace(100.0, 101.0, 70)
         df30 = make_30m(closes, "2026-08-18 12:00")
-        preopen = {"TEST": {"iep": 106.5, "when": "21-Aug-2026 09:07:07"}}  # above H5
+        preopen = {"TEST": {"iep": 111.0, "when": "21-Aug-2026 09:07:07"}}  # above H5 (110.0)
         ev = pb.evaluate_symbol("TEST", df30, self.DAILY_BULL, TODAY, preopen=preopen)
         self.assertEqual(len(ev["signals"]), 0)  # open source exists but fails the band
 
