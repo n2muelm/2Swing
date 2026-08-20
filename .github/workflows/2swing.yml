@@ -1,4 +1,4 @@
-name: 2Swing-Exp Scan → TV Watchlist "2Swing-Exp" (Gann Box 1D, auto-chained)
+name: 2Swing-Exp Scan → TV Watchlist "2Swing-Exp" (Pivot Boss + EMA 30m, auto-chained)
 run-name: "${{ inputs.narration || '2Swing-Exp scan — no narration given' }}"
 
 on:
@@ -32,14 +32,7 @@ jobs:
           cache: pip
 
       - name: Install dependencies
-        env:
-          GH_TOKEN: ${{ secrets.GH_TOKEN || secrets.GITHUB_TOKEN }}
-        run: |
-          python -m pip install --upgrade pip
-          if grep -q "tvdatafeed" requirements.txt; then
-            sed -i "s|https://github.com/rongardF/tvdatafeed.git|https://${GH_TOKEN}@github.com/rongardF/tvdatafeed.git|g" requirements.txt || true
-          fi
-          pip install -r requirements.txt
+        run: pip install -r requirements.txt
 
       - name: Recreate accounts.json from secret (for Chartink)
         if: env.ACCOUNTS_JSON != ''
@@ -54,7 +47,7 @@ jobs:
             echo "No ACCOUNTS_JSON, using TV_SESSIONID secrets"
           fi
 
-      - name: Run 2Swing-Exp (Gann Square Box 1D → TV 2Swing-Exp)
+      - name: Run 2Swing-Exp (Pivot Boss + EMA 30m → TV 2Swing-Exp)
         env:
           TV_WATCHLIST_NAME: "2Swing-Exp"
           TV_ACCOUNTS_ONLY: "1"

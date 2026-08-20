@@ -29,7 +29,7 @@ def run_chartink():
 
 def run_gann_1d():
     print("\n" + "=" * 60)
-    print("💠 Gann Square Box — 1D only → TV 2Swing-Exp")
+    print("💠 Gann Square Box — 1D only → TV 2Swing-Exp (PARKED — not the active strategy)")
     print("=" * 60)
     try:
         result = subprocess.run([sys.executable, "gann_1d_scanner.py"], capture_output=False)
@@ -37,6 +37,19 @@ def run_gann_1d():
         return result.returncode == 0
     except Exception as e:
         print(f"Gann failed: {e}")
+        return False
+
+
+def run_pivot_ema_30m():
+    print("\n" + "=" * 60)
+    print("💠 Pivot Boss + EMA — 30m only → TV 2Swing-Exp")
+    print("=" * 60)
+    try:
+        result = subprocess.run([sys.executable, "pivot_ema_30m_scanner.py"], capture_output=False)
+        print(f"Pivot Boss + EMA exit: {result.returncode}")
+        return result.returncode == 0
+    except Exception as e:
+        print(f"Pivot Boss + EMA failed: {e}")
         return False
 
 
@@ -133,7 +146,7 @@ if __name__ == "__main__":
     else:
         print("Skipping Chartink (no ACCOUNTS_JSON and INCLUDE_CHARTINK != 1) — running 5SwingGH only")
 
-    # Gann Square Box 1D-only strategy (20 Aug 2026) — replaces the trio run
-    run_gann_1d()
+    # Pivot Boss + EMA 30m strategy (20 Aug 2026) — replaces the Gann 1D run
+    run_pivot_ema_30m()
 
-    print("\n✅ 2Swing-Exp run done — TV '2Swing-Exp' = Gann Square Box 1D")
+    print("\n✅ 2Swing-Exp run done — TV '2Swing-Exp' = Pivot Boss + EMA 30m")
