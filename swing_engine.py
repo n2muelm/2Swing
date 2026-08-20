@@ -181,6 +181,9 @@ def update_tradingview_final(watchlist_payload, accounts, per_account_payloads=N
         payload = deduped
         try:
             headers = build_tradingview_headers(session, account)
+            print(f"[debug] payload ({len(payload)} lines):")
+            for line in payload:
+                print("   " + str(line)[:110])
             watchlist = get_or_create_custom_watchlist(session, headers, account)
             if not watchlist:
                 continue
