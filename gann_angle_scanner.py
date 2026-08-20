@@ -430,7 +430,8 @@ def push_watchlist(rows):
                 return
             wl = cresp.json()
             print(f"➕ {account['label']}: created watchlist '{TV_WATCHLIST_NAME}' (ID {wl.get('id')})")
-        resp = session.put(f"{TV_LIST_API}{wl['id']}/", json={"symbols": payload}, timeout=30)
+        base = f"{TV_LIST_API}custom/{wl['id']}/"
+        resp = session.post(base + "replace/?unsafe=true", json=payload, timeout=30)
         ok = resp.status_code in (200, 201, 204)
         print(f"{'✅' if ok else '❌'} {account['label']}: updated '{TV_WATCHLIST_NAME}' (HTTP {resp.status_code})")
         if not ok:
