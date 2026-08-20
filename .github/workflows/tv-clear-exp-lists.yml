@@ -1,0 +1,27 @@
+name: TV Clear Exp Lists
+
+on:
+  workflow_dispatch:
+    inputs:
+      targets:
+        description: "Comma-separated watchlist names to clear (Account 1)"
+        required: false
+        default: "2Swing-Exp,2Swing-Exp2"
+
+jobs:
+  clear:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Install requests
+        run: pip install "requests>=2.31.0,<3"
+      - name: Clear watchlists (Account 1 only)
+        env:
+          TV_SESSIONID: ${{ secrets.TV_SESSIONID }}
+          TV_SESSIONID_SIGN: ${{ secrets.TV_SESSIONID_SIGN }}
+          TV_CLEAR_TARGETS: ${{ inputs.targets }}
+        run: python tv_clear_lists.py
