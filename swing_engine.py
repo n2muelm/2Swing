@@ -168,6 +168,17 @@ def update_tradingview_final(watchlist_payload, accounts, per_account_payloads=N
         session = requests.Session()
         account_label = account["label"]
         payload = (per_account_payloads or {}).get(account_label, watchlist_payload)
+        # TradingView rejects payloads with duplicated tickers (HTTP 422
+        # duplicated_symbols) — keep the first occurrence of every symbol.
+        seen = set()
+        deduped = []
+        for line in payload:
+            if not str(line).startswith("###") and str(line) in seen:
+                continue
+            if not str(line).startswith("###"):
+                seen.add(str(line))
+            deduped.append(line)
+        payload = deduped
         try:
             headers = build_tradingview_headers(session, account)
             watchlist = get_or_create_custom_watchlist(session, headers, account)
