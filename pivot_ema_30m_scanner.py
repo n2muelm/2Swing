@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """pivot_ema_30m_scanner.py — PIVOT BOSS + EMA, 30m TF (user spec 20 Aug 2026).
-Pushes to TradingView '2Swing-Exp' (Account 1 only).
+Pushes to TradingView '1Pre-Exp' (Account 1 only).
 
 Definitions (Secrets of a Pivot Boss / suite's port of the 'FUTURE EA & GPZ
 TABLE' PineScript):
@@ -40,7 +40,7 @@ from gann_1d_scanner import (
     tv_session,
 )
 
-TV_WATCHLIST_NAME = os.environ.get("TV_WATCHLIST_NAME", "2Swing-Exp")
+TV_WATCHLIST_NAME = os.environ.get("TV_WATCHLIST_NAME", "1Pre-Exp")
 TV_LIST_API = "https://www.tradingview.com/api/v1/symbols_list/"
 RISK_PER_STOCK = int(os.environ.get("RISK_APPETITE", "5000"))
 UNIVERSE_CAP = int(os.environ.get("UNIVERSE_CAP", "350"))
@@ -197,7 +197,7 @@ def push_watchlist(rows):
     payload = [
         f"###Last updated: {ist_now.strftime('%d.%m.%y %I:%M %p IST')}",
         f"###₹{account['risk']} risk per stock",
-        "###2Swing-Exp · Pivot Boss + EMA 30m",
+        "###1Pre-Exp · Pivot Boss + EMA 30m",
         "###EMA10 H3-H4 · Close H4-H5 · Daily GPZ breach H3<BC",
     ]
     for sig, sym, caption in rows:
@@ -252,7 +252,7 @@ def main() -> int:
     payload = {
         "generatedAt": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
         "generatedAtIST": (datetime.now(timezone.utc) + timedelta(hours=5, minutes=30)).strftime("%d.%m.%y %I:%M %p IST"),
-        "scanName": "2Swing-Exp · Pivot Boss + EMA 30m",
+        "scanName": "1Pre-Exp · Pivot Boss + EMA 30m",
         "universeSize": len(symbols),
         "fetched30m": len(frames_30m),
         "fetchedDaily": len(frames_d),
@@ -265,7 +265,7 @@ def main() -> int:
 
     rows = build_rows(results)
     push_watchlist(rows)
-    print(f"📺 TV '2Swing-Exp': {len(rows)} rows (Account 1 only)")
+    print(f"📺 TV '1Pre-Exp': {len(rows)} rows (Account 1 only)")
 
     print("\n═══ signals ═══")
     for ev in results[:40]:

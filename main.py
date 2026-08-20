@@ -5,14 +5,14 @@ Merged from:
   - chartink-tv-sync: Chartink Atlas "VCP - JohnXWick" → TV 2Swing
   - 5SwingGH: 19-Filter + Mega VCP Indicator → TV 2Swing
 
-EXP BRANCH: pushes merged picks to TV watchlist "2Swing-Exp" (mirror) —
+EXP BRANCH: pushes merged picks to TV watchlist "1Pre-Exp" (mirror) —
 original main keeps pushing to "2Swing" and is untouched.
 """
 import os, json, sys, subprocess, pathlib
 
 def run_chartink():
     print("\n" + "="*60)
-    print("📊 Step 1: Chartink Atlas VCP - JohnXWick (2Swing-Exp)")
+    print("📊 Step 1: Chartink Atlas VCP - JohnXWick (1Pre-Exp)")
     print("="*60)
     try:
         # chartink_to_tradingview.py expects ACCOUNTS_JSON or TV_SESSIONID
@@ -42,7 +42,7 @@ def run_gann_1d():
 
 def run_pivot_ema_30m():
     print("\n" + "=" * 60)
-    print("💠 Pivot Boss + EMA — 30m only → TV 2Swing-Exp")
+    print("💠 Pivot Boss + EMA — 30m only → TV 1Pre-Exp")
     print("=" * 60)
     try:
         result = subprocess.run([sys.executable, "pivot_ema_30m_scanner.py"], capture_output=False)
@@ -129,10 +129,10 @@ def merge_results():
     return True
 
 if __name__ == "__main__":
-    # Ensure TV watchlist name is exactly 2Swing (mirror)
-    os.environ["TV_WATCHLIST_NAME"] = "2Swing-Exp"
-    print("2Swing — Unified Swing Engine")
-    print("Chartink Atlas + 5SwingGH → TV watchlist '2Swing-Exp' (🏆 preferred EMA fan first, then 🧪 AI, then full tape)")
+    # Ensure TV watchlist name is exactly 1Pre-Exp (Pivot Boss + EMA 30m target)
+    os.environ["TV_WATCHLIST_NAME"] = "1Pre-Exp"
+    print("2Swing — Unified Swing Engine (exp branch)")
+    print("Pivot Boss + EMA 30m → TV watchlist '1Pre-Exp' (pre-open confluence scan)")
     print(f"TV_WATCHLIST_NAME={os.environ['TV_WATCHLIST_NAME']}")
 
     # For the merged repo, we run swing_engine as primary (it has full 5K risk, TV push)
@@ -149,4 +149,4 @@ if __name__ == "__main__":
     # Pivot Boss + EMA 30m strategy (20 Aug 2026) — replaces the Gann 1D run
     run_pivot_ema_30m()
 
-    print("\n✅ 2Swing-Exp run done — TV '2Swing-Exp' = Pivot Boss + EMA 30m")
+    print("\n✅ 1Pre-Exp run done — TV '1Pre-Exp' = Pivot Boss + EMA 30m")

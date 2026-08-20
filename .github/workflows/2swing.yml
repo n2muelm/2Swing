@@ -1,5 +1,5 @@
-name: 2Swing-Exp Scan → TV Watchlist "2Swing-Exp" (Pivot Boss + EMA 30m, auto-chained)
-run-name: "${{ inputs.narration || '2Swing-Exp scan — no narration given' }}"
+name: 1Pre-Exp Scan → TV Watchlist "1Pre-Exp" (Pivot Boss + EMA 30m, auto-chained)
+run-name: "${{ inputs.narration || '1Pre-Exp scan — no narration given' }}"
 
 on:
   workflow_dispatch:
@@ -47,9 +47,9 @@ jobs:
             echo "No ACCOUNTS_JSON, using TV_SESSIONID secrets"
           fi
 
-      - name: Run 2Swing-Exp (Pivot Boss + EMA 30m → TV 2Swing-Exp)
+      - name: Run 1Pre-Exp (Pivot Boss + EMA 30m → TV 1Pre-Exp)
         env:
-          TV_WATCHLIST_NAME: "2Swing-Exp"
+          TV_WATCHLIST_NAME: "1Pre-Exp"
           TV_ACCOUNTS_ONLY: "1"
           TV_SESSIONID: ${{ secrets.TV_SESSIONID }}
           TV_SESSIONID_SIGN: ${{ secrets.TV_SESSIONID_SIGN }}
@@ -81,7 +81,7 @@ jobs:
           TV_MIN_STARS: "3"
           INCLUDE_CHARTINK: ${{ inputs.include_chartink && '1' || '0' }}
         run: |
-          echo "TV_WATCHLIST_NAME=$TV_WATCHLIST_NAME (must be exact '2Swing-Exp' — mirror)"
+          echo "TV_WATCHLIST_NAME=$TV_WATCHLIST_NAME (must be exact '1Pre-Exp' — mirror)"
           python main.py
 
       - name: Commit results (mirror TV)
@@ -90,7 +90,7 @@ jobs:
           git config user.email "github-actions[bot]@users.noreply.github.com"
           git add latest_results.json 2Swing_results.json chartink_results.json 2>/dev/null || true
           git add *.json 2>/dev/null || true
-          git diff --staged --quiet || git commit -m "chore(2Swing-Exp): sync TV watchlist '2Swing-Exp' mirror [skip ci]"
+          git diff --staged --quiet || git commit -m "chore(1Pre-Exp): sync TV watchlist '1Pre-Exp' mirror [skip ci]"
           git push origin "${{ github.ref_name }}" || echo "Nothing to push"
 
       - name: Upload results artifact
