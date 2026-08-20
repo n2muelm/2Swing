@@ -306,10 +306,27 @@ def download(tickers, period="3y"):
     return frames
 
 
-def main() -> int:
+def load_universe_auto(cap=UNIVERSE_CAP):
+    """Local liquid_symbols.txt first, else the Stocks-universe loader
+    (stock_database, same as swing_engine uses on the runner)."""
     universe_file = os.environ.get("UNIVERSE_FILE", "liquid_symbols.txt")
-    symbols = load_universe(universe_file)
+    syms = load_universe(universe_file)
+    if not syms:
+        try:
+            from stock_database import get_nse_scan_symbols
+            syms = [str(s).strip().upper() for s in (get_nse_scan_symbols() or [])][:cap]
+            print(f"📚 universe from n2mu2/Stocks loader: {len(syms)}")
+        except Exception as exc:
+            print(f"⚠️ Stocks universe loader failed: {exc}")
+    return syms
+
+
+def main() -> int:
+    symbols = load_universe_auto()
     print(f"💠 Gann 1D box scan — universe {len(symbols)}")
+    if not symbols:
+        print("❌ No universe — aborting (nothing to push).")
+        return 1
     frames = download([f"{s}.NS" for s in symbols])
     print(f"📥 downloaded {len(frames)}/{len(symbols)}")
 
