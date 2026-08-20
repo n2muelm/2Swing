@@ -63,13 +63,31 @@ def main() -> int:
             kept.append(name)
             print(f"  ✔ KEEP   {name} (ID {lid})")
             continue
-        resp = session.delete(f"{TV_LIST_API}{lid}/", timeout=20)
-        if resp.status_code in (200, 201, 204):
+        ok = False
+        candidates = [
+            ("DELETE", f"{TV_LIST_API}{lid}/"),
+            ("DELETE", f"{TV_LIST_API}{lid}"),
+            ("POST", f"{TV_LIST_API}{lid}/delete/"),
+            ("POST", f"{TV_LIST_API}{lid}/delete"),
+            ("DELETE", f"{TV_LIST_API}custom/{lid}/"),
+        ]
+        statuses = []
+        for method, url in candidates:
+            try:
+                resp = getattr(session, method.lower())(url, timeout=20)
+            except Exception as exc:
+                statuses.append(f"{method} err {exc}")
+                continue
+            statuses.append(f"{method} {resp.status_code}")
+            if resp.status_code in (200, 201, 204):
+                ok = True
+                break
+        if ok:
             deleted.append(name)
-            print(f"  🗑 DELETED {name} (ID {lid}) HTTP {resp.status_code}")
+            print(f"  🗑 DELETED {name} (ID {lid}) via {url}")
         else:
-            failed.append((name, resp.status_code))
-            print(f"  ❌ FAILED  {name} (ID {lid}) HTTP {resp.status_code}: {resp.text[:150]}")
+            failed.append((name, "404s"))
+            print(f"  ❌ FAILED  {name} (ID {lid}): {' | '.join(statuses)}")
 
     # report non-custom lists (flagged/colored) — cannot be deleted via this API
     allresp = session.get(TV_LIST_API + "all/", timeout=20)
