@@ -168,22 +168,29 @@ def update_tradingview_final(watchlist_payload, accounts, per_account_payloads=N
         session = requests.Session()
         account_label = account["label"]
         payload = (per_account_payloads or {}).get(account_label, watchlist_payload)
-        # TradingView rejects payloads with duplicated tickers (HTTP 422
-        # duplicated_symbols) — keep the first occurrence of every symbol.
-        seen = set()
+        # TradingView's replace API rejects BOTH duplicated tickers AND
+        # duplicated NOTE lines (HTTP 422 duplicated_symbols — verified via
+        # probe). Keep first occurrence of every symbol; make repeated notes
+        # unique with a trailing counter.
+        seen_syms = set()
+        seen_notes = {}
         deduped = []
         for line in payload:
-            if not str(line).startswith("###") and str(line) in seen:
+            line = str(line)
+            if line.startswith("###"):
+                n = seen_notes.get(line, 0)
+                if n:
+                    line = f"{line} ·{n}"
+                seen_notes[line.split(" ·")[0]] = n + 1
+                deduped.append(line)
                 continue
-            if not str(line).startswith("###"):
-                seen.add(str(line))
+            if line in seen_syms:
+                continue
+            seen_syms.add(line)
             deduped.append(line)
         payload = deduped
         try:
             headers = build_tradingview_headers(session, account)
-            print(f"[debug] payload ({len(payload)} lines):")
-            for line in payload:
-                print("   " + str(line)[:110])
             watchlist = get_or_create_custom_watchlist(session, headers, account)
             if not watchlist:
                 continue
