@@ -1,73 +1,11 @@
 {
-  "generatedAt": "2026-08-20T20:10:35Z",
-  "generatedAtIST": "21.08.26 01:40 AM IST",
+  "generatedAt": "2026-08-20T20:18:47Z",
+  "generatedAtIST": "21.08.26 01:48 AM IST",
   "scanName": "1Pre-Exp · Pivot Boss + EMA 30m",
+  "gpzMode": "plus",
   "universeSize": 350,
   "fetched30m": 350,
   "fetchedDaily": 350,
-  "signalCount": 2,
-  "signals": [
-    {
-      "symbol": "FINKURVE",
-      "signals": [
-        {
-          "type": "PIVOT_BOSS_30M",
-          "stars": "⭐⭐⭐",
-          "ema10": 75.59,
-          "h3": 73.48,
-          "h4": 75.61,
-          "h5": 76.32,
-          "bc": 74.43,
-          "refDate": "2026-08-19"
-        }
-      ],
-      "metrics": {
-        "price": 76.32,
-        "ema10": 75.59,
-        "pivots": {
-          "refDate": "2026-08-19",
-          "range": 7.72,
-          "PP": 73.41,
-          "BC": 74.43,
-          "TC": 72.38,
-          "H3": 73.48,
-          "H4": 75.61,
-          "H5": 76.32,
-          "gpzBearish": true,
-          "gpzBullish": false
-        }
-      }
-    },
-    {
-      "symbol": "GANECOS",
-      "signals": [
-        {
-          "type": "PIVOT_BOSS_30M",
-          "stars": "⭐⭐⭐",
-          "ema10": 1083.43,
-          "h3": 1079.82,
-          "h4": 1093.73,
-          "h5": 1098.41,
-          "bc": 1086.5,
-          "refDate": "2026-08-19"
-        }
-      ],
-      "metrics": {
-        "price": 1095.5,
-        "ema10": 1083.43,
-        "pivots": {
-          "refDate": "2026-08-19",
-          "range": 50.6,
-          "PP": 1079.63,
-          "BC": 1086.5,
-          "TC": 1072.77,
-          "H3": 1079.82,
-          "H4": 1093.73,
-          "H5": 1098.41,
-          "gpzBearish": true,
-          "gpzBullish": false
-        }
-      }
-    }
-  ]
+  "signalCount": 0,
+  "signals": []
 }
