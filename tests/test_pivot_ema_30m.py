@@ -2,7 +2,8 @@
 
 Spec v2 (21 Aug 2026):
   1. EMA ladder 30m      : EMA10 > EMA20 > EMA50
-  2. Session open        : H4 < open < H5 (REAL session open — pre-open runs find nothing)
+  2. Open in H4-H5       : open source = NSE pre-open IEP (today's) → real
+                           session open → none (then WATCH-READY tier)
   3. Close > EMA10
   4. GPZ modes           : plus (L3>BC) default · minus (H3<BC) · either · off
 """
@@ -116,14 +117,44 @@ class SignalTests(unittest.TestCase):
         self.assertEqual(sg["stars"], "⭐⭐⭐")
         self.assertEqual(sg["gpz"], "PLUS")
 
-    def test_preopen_no_session_bars_skips(self):
-        # H4/H5 always sit above the prev close, so without a real session
-        # open nothing can pass the open filter — and that is by design.
+    def test_preopen_no_open_source_gives_watch_ready(self):
+        # No session bars and no IEP -> can't pass the open filter, but the
+        # run still surfaces the name as WATCH-READY (conditions 1+3+4).
         closes = np.linspace(100.0, 105.0, 70)  # all bars yesterday
         df30 = make_30m(closes, "2026-08-18 12:00")
         ev = pb.evaluate_symbol("TEST", df30, self.DAILY_BULL, TODAY)
+        self.assertEqual(len(ev["signals"]), 1)
+        sg = ev["signals"][0]
+        self.assertEqual(sg["type"], "WATCH_READY")
+        self.assertEqual(sg["stars"], "⭐⭐")
+        self.assertIsNone(ev["metrics"]["open"])
+        self.assertEqual(ev["metrics"]["openTag"], "NONE")
+        self.assertIsNotNone(ev["metrics"]["gapToH4Pct"])
+
+    def test_iep_open_source_fires_pre(self):
+        closes = np.linspace(100.0, 101.0, 70)
+        df30 = make_30m(closes, "2026-08-18 12:00")  # no session bars yet
+        preopen = {"TEST": {"iep": 105.0, "when": "21-Aug-2026 09:07:07"}}
+        ev = pb.evaluate_symbol("TEST", df30, self.DAILY_BULL, TODAY, preopen=preopen)
+        self.assertEqual(len(ev["signals"]), 1)
+        sg = ev["signals"][0]
+        self.assertEqual(sg["type"], "PIVOT_BOSS_30M")
+        self.assertEqual(sg["openTag"], "PRE")
+        self.assertEqual(sg["open"], 105.0)  # between H4 104.5 and H5 105.424
+
+    def test_iep_outside_band_no_signal(self):
+        closes = np.linspace(100.0, 101.0, 70)
+        df30 = make_30m(closes, "2026-08-18 12:00")
+        preopen = {"TEST": {"iep": 106.5, "when": "21-Aug-2026 09:07:07"}}  # above H5
+        ev = pb.evaluate_symbol("TEST", df30, self.DAILY_BULL, TODAY, preopen=preopen)
+        self.assertEqual(len(ev["signals"]), 0)  # open source exists but fails the band
+
+    def test_ladder_failure_yields_no_watch(self):
+        closes = np.full(70, 100.0)  # flat -> no ladder
+        df30 = make_30m(closes, "2026-08-18 12:00")
+        ev = pb.evaluate_symbol("TEST", df30, self.DAILY_BULL, TODAY)
         self.assertEqual(len(ev["signals"]), 0)
-        self.assertNotIn("price", ev["metrics"])
+        self.assertFalse(ev["metrics"]["ladder"])
 
     def test_gpz_minus_mode(self):
         # bearish levels daily; default 'plus' must NOT fire, 'minus' must
@@ -192,7 +223,7 @@ class RowTests(unittest.TestCase):
                         "ema10": 100.9, "ema20": 100.8, "ema50": 100.5,
                         "ladder": True, "gpzMode": "plus"},
             "signals": [{"type": "PIVOT_BOSS_30M", "stars": "⭐⭐⭐",
-                         "open": 105.0, "ema10": 100.9,
+                         "open": 105.0, "openTag": "OPEN", "ema10": 100.9,
                          "h3": 101.75, "h4": 104.5, "h5": 105.42, "bc": 95.0,
                          "gpz": "PLUS", "refDate": "2026-08-19"}],
         }
@@ -213,12 +244,32 @@ class RowTests(unittest.TestCase):
                         "ema10": 100.9, "ema20": 100.8, "ema50": 100.5,
                         "ladder": True, "gpzMode": "plus"},
             "signals": [{"type": "PIVOT_BOSS_30M", "stars": "⭐⭐⭐",
-                         "open": 105.0, "ema10": 100.9,
+                         "open": 105.0, "openTag": "OPEN", "ema10": 100.9,
                          "h3": 101.75, "h4": 104.5, "h5": 105.42, "bc": 95.0,
                          "gpz": "PLUS", "refDate": "2026-08-19"}],
         }
         caption = pb.build_rows([ev])[0][2]
         self.assertIn("O 105.0", caption)
+
+
+    def test_watch_row_shape(self):
+        ev = {
+            "symbol": "WATCHCO",
+            "metrics": {"price": 104.0, "open": None, "openTag": "NONE",
+                        "ema10": 103.5, "ema20": 103.0, "ema50": 102.0,
+                        "ladder": True, "gpzMode": "plus", "gapToH4Pct": 0.48},
+            "signals": [{"type": "WATCH_READY", "stars": "⭐⭐",
+                         "ema10": 103.5, "h3": 101.75, "h4": 104.5, "h5": 105.42,
+                         "bc": 95.0, "gpz": "PLUS", "gapToH4Pct": 0.48,
+                         "refDate": "2026-08-19"}],
+        }
+        rows = pb.build_rows([ev])
+        self.assertEqual(len(rows), 1)
+        sig, sym, caption = rows[0]
+        self.assertEqual(sig, "WATCH_READY")
+        self.assertEqual(sym, "WATCHCO")
+        self.assertIn("👀 WATCHCO", caption)
+        self.assertIn("gap to H4 0.48%", caption)
 
 
 if __name__ == "__main__":

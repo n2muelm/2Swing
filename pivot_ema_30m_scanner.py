@@ -15,14 +15,23 @@ Daily reference = last completed daily bar BEFORE today (previous session OHLC):
 
 SIGNAL — ALL conditions on the 30m TF:
   1. EMA LADDER      : EMA10 > EMA20 > EMA50
-  2. OPEN            : today's session open between H4 and H5.
-     NOTE: H4/H5 always sit ABOVE the previous close (H4 = C + 0.55r), so this
-     filter only fires once today's session has opened — a pre-open run
-     correctly returns zero signals (levels are still computed and printed).
+  2. OPEN            : today's open between H4 and H5. Open source, in order:
+     a) NSE pre-open indicative open (IEP) — the 9:00-9:15 pre-open session's
+        equilibrium price, fetched from the NSE pre-open API; only accepted
+        when its per-symbol timestamp is TODAY (stale feed = ignored).
+     b) the real 9:15+ session's first 30m bar open.
+     NOTE: H4/H5 always sit ABOVE the previous close (H4 = C + 0.55r), so
+     without an open source nothing can pass this filter — by design.
   3. CLOSE > EMA10
   4. GPZ condition   : GPZ_MODE env — 'plus' (default: L3>BC, bullish levels),
      'minus' (H3<BC), 'either' (plus or minus), 'off' (no GPZ gate).
-Rating: ⭐⭐⭐ single confluence signal.
+
+When NO open source exists yet (night / before 9:00), the run emits a
+WATCH-READY section instead of staying empty: names passing conditions
+1+3+4, sorted by smallest gap to the H4-H5 band, tagged 👀 — these are the
+names most likely to fire once they open inside the band.
+
+Rating: ⭐⭐⭐ full confluence signal · ⭐⭐ watch-ready.
 """
 
 import json
@@ -49,8 +58,78 @@ RISK_PER_STOCK = int(os.environ.get("RISK_APPETITE", "5000"))
 UNIVERSE_CAP = int(os.environ.get("UNIVERSE_CAP", "350"))
 
 GPZ_MODE = os.environ.get("GPZ_MODE", "plus").strip().lower()  # plus|minus|either|off
+WATCH_CAP = int(os.environ.get("WATCH_CAP", "25"))  # max watch-ready rows
+
+NSE_PREOPEN_URL = "https://www.nseindia.com/api/market-data-pre-open?key=ALL"
+NSE_HEADERS = {
+    "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36",
+    "Accept": "*/*",
+    "Accept-Language": "en-US,en;q=0.9",
+    "Referer": "https://www.nseindia.com/",
+    "X-Requested-With": "XMLHttpRequest",
+}
 
 SIGNAL_TYPE = "PIVOT_BOSS_30M"
+WATCH_TYPE = "WATCH_READY"
+
+MONTHS = {"jan": 1, "feb": 2, "mar": 3, "apr": 4, "may": 5, "jun": 6,
+          "jul": 7, "aug": 8, "sep": 9, "oct": 10, "nov": 11, "dec": 12}
+
+
+def ist_now() -> datetime:
+    return datetime.now(timezone.utc) + timedelta(hours=5, minutes=30)
+
+
+# ── NSE pre-open (indicative open / IEP) ─────────────────────────────────────
+def fetch_nse_preopen(today_iso: str) -> dict:
+    """NSE pre-open feed -> {SYMBOL: {"iep": float, "when": "DD-Mon-YYYY HH:MM:SS"}}.
+    Only entries whose per-symbol lastUpdateTime is TODAY are kept (the API
+    serves the previous session's snapshot outside pre-open hours).
+    Non-fatal: returns {} on any failure."""
+    out = {}
+    try:
+        r = requests.get(NSE_PREOPEN_URL, headers=NSE_HEADERS, timeout=20)
+        if r.status_code != 200:
+            print(f"⚠️ NSE pre-open HTTP {r.status_code}")
+            return {}
+        data = r.json().get("data") or []
+        for item in data:
+            md = item.get("metadata") or {}
+            sym = str(md.get("symbol") or "").upper()
+            det = (item.get("detail") or {}).get("preOpenMarket") or {}
+            iep = det.get("IEP")
+            when = str(det.get("lastUpdateTime") or "")
+            if not sym or iep in (None, "", "-"):
+                continue
+            # staleness guard: timestamp must carry today's date (IST day)
+            m = __import__("re").search(r"(\d{2})-([A-Za-z]{3})-(\d{4})", when)
+            if not m:
+                continue
+            when_iso = f"{m.group(3)}-{MONTHS[m.group(2).lower()]:02d}-{int(m.group(1)):02d}"
+            if when_iso != today_iso:
+                continue
+            try:
+                out[sym] = {"iep": float(iep), "when": when}
+            except (TypeError, ValueError):
+                continue
+    except Exception as exc:
+        print(f"⚠️ NSE pre-open fetch failed (non-fatal): {exc}")
+    return out
+
+
+def _norm_nse(sym: str) -> str:
+    return "".join(ch for ch in (sym or "").upper() if ch.isalnum())
+
+
+def iep_for(symbol: str, preopen: dict):
+    if symbol in preopen:
+        return preopen[symbol]
+    # secondary match: NSE uses M&M / BAJAJ-AUTO style codes
+    key = _norm_nse(symbol)
+    for s, v in preopen.items():
+        if _norm_nse(s) == key:
+            return v
+    return None
 
 
 # ── pivot math ───────────────────────────────────────────────────────────────
@@ -115,7 +194,8 @@ def gpz_ok(ps: dict, mode: str) -> bool:
 
 
 def evaluate_symbol(symbol: str, df_30m: pd.DataFrame, df_daily: pd.DataFrame,
-                    today_iso: str, gpz_mode: str = GPZ_MODE) -> dict:
+                    today_iso: str, gpz_mode: str = GPZ_MODE,
+                    preopen: dict = None) -> dict:
     out = {"symbol": symbol, "signals": [], "metrics": {}}
     if df_30m is None or len(df_30m) < 60:
         return out
@@ -134,42 +214,69 @@ def evaluate_symbol(symbol: str, df_30m: pd.DataFrame, df_daily: pd.DataFrame,
         return out
     ladder = e10 > e20 > e50
 
-    # 2. Session open between H4 and H5 (REAL open — needs the session to have
-    #    started; H4/H5 are above the prev close, so no pre-open proxy exists)
-    today = pd.Timestamp(today_iso)
-    t30 = df30[df30.index >= today]
-    if len(t30) == 0:
-        return out  # session not open yet — nothing can pass the open filter
-    session_open = float(t30["Open"].iloc[0])
-
     close = float(df30["Close"].iloc[-1])
     h3, h4, h5, bc = ps["H3"], ps["H4"], ps["H5"], ps["BC"]
 
-    cond_open = h4 < session_open < h5
+    # 3. close > EMA10 · 4. GPZ — computed once for both signal tiers
     cond_close = close > e10
     cond_gpz = gpz_ok(ps, gpz_mode)
+    gpz_tag = "PLUS" if ps["gpzBullish"] else "MINUS" if ps["gpzBearish"] else "—"
 
     out["metrics"] = {
         "price": round(close, 2),
-        "open": round(session_open, 2),
         "ema10": round(e10, 2),
         "ema20": round(e20, 2),
         "ema50": round(e50, 2),
         "ladder": bool(ladder),
         "gpzMode": gpz_mode,
         "pivots": ps,
+        "gapToH4Pct": round((h4 - close) / close * 100.0, 2) if close else None,
     }
 
-    if ladder and cond_open and cond_close and cond_gpz:
-        out["signals"].append({
-            "type": SIGNAL_TYPE,
-            "stars": "⭐⭐⭐",
-            "open": round(session_open, 2),
-            "ema10": round(e10, 2),
-            "h3": h3, "h4": h4, "h5": h5, "bc": bc,
-            "gpz": "PLUS" if ps["gpzBullish"] else "MINUS" if ps["gpzBearish"] else "—",
-            "refDate": ps["refDate"],
-        })
+    # 2. OPEN source: NSE pre-open IEP (today) → real session open → none
+    open_val = None
+    open_tag = None
+    iep = iep_for(symbol, preopen or {})
+    if iep:
+        open_val = iep["iep"]
+        open_tag = "PRE"
+    else:
+        today = pd.Timestamp(today_iso)
+        t30 = df30[df30.index >= today]
+        if len(t30) > 0:
+            open_val = float(t30["Open"].iloc[0])
+            open_tag = "OPEN"
+
+    if open_val is not None:
+        cond_open = h4 < open_val < h5
+        out["metrics"]["open"] = round(open_val, 2)
+        out["metrics"]["openTag"] = open_tag
+        if ladder and cond_open and cond_close and cond_gpz:
+            out["signals"].append({
+                "type": SIGNAL_TYPE,
+                "stars": "⭐⭐⭐",
+                "open": round(open_val, 2),
+                "openTag": open_tag,
+                "ema10": round(e10, 2),
+                "h3": h3, "h4": h4, "h5": h5, "bc": bc,
+                "gpz": gpz_tag,
+                "refDate": ps["refDate"],
+            })
+    else:
+        # No open source yet (night / pre 9:00) → watch-ready tier:
+        # conditions 1+3+4 only; the open filter stays pending.
+        out["metrics"]["open"] = None
+        out["metrics"]["openTag"] = "NONE"
+        if ladder and cond_close and cond_gpz:
+            out["signals"].append({
+                "type": WATCH_TYPE,
+                "stars": "⭐⭐",
+                "ema10": round(e10, 2),
+                "h3": h3, "h4": h4, "h5": h5, "bc": bc,
+                "gpz": gpz_tag,
+                "gapToH4Pct": out["metrics"]["gapToH4Pct"],
+                "refDate": ps["refDate"],
+            })
     return out
 
 
@@ -215,21 +322,34 @@ def _download_batched(tickers, period, interval, batch_size, workers=3):
 # ── TV push (Account 1 ONLY, same custom/replace flow as the Gann scanner) ───
 def build_rows(results):
     rows = []
+    watch = []
     for ev in results:
         m = ev["metrics"]
         sym = ev["symbol"]
         for sg in ev["signals"]:
-            parts = [
-                f"{sg.get('stars','⭐')} {sg['type']} 🟢 BUY {sym}",
-                f"₹ {int(m['price'])}",
-                f"O {sg['open']}",
-                "EMA10>20>50",
-                f"H4 {sg['h4']} • H5 {sg['h5']}",
-                f"GPZ{sg['gpz']}",
-            ]
-            rows.append((SIGNAL_TYPE, sym, " • ".join(parts)))
+            if sg["type"] == SIGNAL_TYPE:
+                parts = [
+                    f"{sg.get('stars','⭐')} {sg['type']} 🟢 BUY {sym}",
+                    f"₹ {int(m['price'])}",
+                    f"O {sg['open']} ({sg['openTag']})",
+                    "EMA10>20>50",
+                    f"H4 {sg['h4']} • H5 {sg['h5']}",
+                    f"GPZ{sg['gpz']}",
+                ]
+                rows.append((SIGNAL_TYPE, sym, " • ".join(parts)))
+            else:  # watch-ready
+                parts = [
+                    f"{sg.get('stars','⭐')} {sg['type']} 👀 {sym}",
+                    f"₹ {int(m['price'])}",
+                    f"gap to H4 {sg['gapToH4Pct']}%",
+                    "EMA10>20>50",
+                    f"H4 {sg['h4']} • H5 {sg['h5']}",
+                    f"GPZ{sg['gpz']}",
+                ]
+                watch.append((WATCH_TYPE, sym, " • ".join(parts), sg["gapToH4Pct"]))
     rows.sort(key=lambda r: r[1])
-    return rows
+    watch.sort(key=lambda r: r[3])  # nearest to the band first
+    return rows + [w[:3] for w in watch[:WATCH_CAP]]
 
 
 def push_watchlist(rows):
@@ -242,18 +362,23 @@ def push_watchlist(rows):
     except Exception as exc:
         print(f"⚠️ TV session setup failed: {exc}")
         return
-    ist_now = datetime.now(timezone.utc) + timedelta(hours=5, minutes=30)
+    ist_now = ist_now()
     payload = [
         f"###Last updated: {ist_now.strftime('%d.%m.%y %I:%M %p IST')}",
         f"###₹{account['risk']} risk per stock",
         "###1Pre-Exp · Pivot Boss + EMA 30m",
         f"###EMA10>20>50 · Open H4-H5 · Close>EMA10 · GPZ {GPZ_MODE}",
+        "###Open src: NSE pre-open IEP (09:00-09:15) → real 9:15+ open",
     ]
+    cur = None
     for sig, sym, caption in rows:
+        if sig != cur:
+            payload.append(f"###{sig}")
+            cur = sig
         payload.append(f"###{caption}")
         payload.append(f"NSE:{sym}")
     if not rows:
-        payload.append("###0 signals this run — if pre-open, re-run after 09:15")
+        payload.append("###0 signals — no open data yet (re-run after 09:00/09:15)")
     try:
         lresp = session.get(TV_LIST_API + "custom/", timeout=20)
         if lresp.status_code != 200:
@@ -281,12 +406,15 @@ def push_watchlist(rows):
 
 def main() -> int:
     symbols = load_universe_auto(UNIVERSE_CAP)
-    print(f"💠 Pivot Boss + EMA 30m scan — universe {len(symbols)} | "
-          f"GPZ mode: {GPZ_MODE}")
+    print(f"💠 Pivot Boss + EMA 30m scan — universe {len(symbols)} | GPZ mode: {GPZ_MODE}")
     if not symbols:
         print("❌ No universe — aborting (nothing to push).")
         return 1
-    today_iso = (datetime.now(timezone.utc) + timedelta(hours=5, minutes=30)).strftime("%Y-%m-%d")
+    today = ist_now()
+    today_iso = today.strftime("%Y-%m-%d")
+
+    preopen = fetch_nse_preopen(today_iso)
+    print(f"📡 NSE pre-open IEPs for today: {len(preopen)} symbols")
 
     yf_30m = [f"{s}.NS" for s in symbols]
     print("📥 fetching 30m bars (5d) + daily pivots (5d) in parallel...")
@@ -295,29 +423,27 @@ def main() -> int:
     print(f"📥 30m: {len(frames_30m)}/{len(symbols)} · daily: {len(frames_d)}/{len(symbols)}")
 
     results = []
-    skipped_preopen = 0
     for s in symbols:
         ev = evaluate_symbol(s, frames_30m.get(f"{s}.NS"), frames_d.get(f"{s}.NS"),
-                             today_iso, gpz_mode=GPZ_MODE)
+                             today_iso, gpz_mode=GPZ_MODE, preopen=preopen)
         if ev["signals"]:
             results.append(ev)
-        elif "price" not in ev["metrics"]:
-            skipped_preopen += 1
-    if skipped_preopen:
-        print(f"⏳ {skipped_preopen} names skipped: session not open yet — "
-              f"the OPEN filter needs the real 09:15+ open; re-run after open")
 
+    full = [e for e in results if any(g["type"] == SIGNAL_TYPE for g in e["signals"])]
+    watch = [e for e in results if all(g["type"] == WATCH_TYPE for g in e["signals"])]
     results.sort(key=lambda x: x["metrics"]["price"])
 
     payload = {
         "generatedAt": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
-        "generatedAtIST": (datetime.now(timezone.utc) + timedelta(hours=5, minutes=30)).strftime("%d.%m.%y %I:%M %p IST"),
+        "generatedAtIST": today.strftime("%d.%m.%y %I:%M %p IST"),
         "scanName": "1Pre-Exp · Pivot Boss + EMA 30m",
         "gpzMode": GPZ_MODE,
         "universeSize": len(symbols),
         "fetched30m": len(frames_30m),
         "fetchedDaily": len(frames_d),
-        "signalCount": len(results),
+        "nsePreopenIepCount": len(preopen),
+        "signalCount": len(full),
+        "watchReadyCount": min(len(watch), WATCH_CAP),
         "signals": results,
     }
     with open("latest_results.json", "w", encoding="utf-8") as f:
@@ -326,15 +452,22 @@ def main() -> int:
 
     rows = build_rows(results)
     push_watchlist(rows)
-    print(f"📺 TV '1Pre-Exp': {len(rows)} rows (Account 1 only)")
+    print(f"📺 TV '1Pre-Exp': {len(full)} signals + {min(len(watch), WATCH_CAP)} watch-ready "
+          f"(Account 1 only)")
 
     print("\n═══ signals ═══")
     for ev in results[:40]:
         m = ev["metrics"]
         p = m["pivots"]
-        print(f"  {ev['symbol']:12s} ₹{m['price']:9.2f} O {m['open']:9.2f} "
-              f"EMA {m['ema10']:.2f}>{m['ema20']:.2f}>{m['ema50']:.2f} "
-              f"H3 {p['H3']:.2f} H4 {p['H4']:.2f} H5 {p['H5']:.2f} BC {p['BC']:.2f} ref {p['refDate']}")
+        for sg in ev["signals"]:
+            if sg["type"] == SIGNAL_TYPE:
+                print(f"  {ev['symbol']:12s} ₹{m['price']:9.2f} O{sg['openTag']} {sg['open']:9.2f} "
+                      f"EMA {m['ema10']:.2f}>{m['ema20']:.2f}>{m['ema50']:.2f} "
+                      f"H4 {p['H4']:.2f} H5 {p['H5']:.2f} GPZ{sg['gpz']} ref {p['refDate']}")
+            else:
+                print(f"  {ev['symbol']:12s} ₹{m['price']:9.2f} 👀 WATCH gapH4 {sg['gapToH4Pct']:5.2f}% "
+                      f"EMA {m['ema10']:.2f}>{m['ema20']:.2f}>{m['ema50']:.2f} "
+                      f"H4 {p['H4']:.2f} H5 {p['H5']:.2f} GPZ{sg['gpz']} ref {p['refDate']}")
     return 0
 
 
