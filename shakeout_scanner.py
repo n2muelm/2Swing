@@ -190,7 +190,7 @@ def main() -> int:
 
     yf_tickers = [f"{s}.NS" for s in symbols]
     print("📥 Downloading 2y daily history...")
-    frames = _download_yahoo_batched(yf_tickers, period="2y", batch_size=80)
+    frames = _download_yahoo_batched(yf_tickers, period="5y", batch_size=80)  # 5y so the ROC 10y-listing proxy (≥1250 sessions) can evaluate
 
     hits = []
     skipped = 0

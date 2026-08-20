@@ -127,5 +127,14 @@ class FlagEngineTests(unittest.TestCase):
         self.assertEqual(pk.evaluate_flag(make_df(n=100), 1000.0, 200.0), {})
 
 
+class FnoSetTests(unittest.TestCase):
+    def test_load_fno_set_has_names(self):
+        s = pk.load_fno_set()
+        # repo ships dhan_nse_fno_lot_size.csv (211 symbols)
+        self.assertGreater(len(s), 100)
+        self.assertNotIn("NIFTY", s)
+        self.assertIn("RELIANCE", s)
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -202,12 +202,44 @@ def scan_symbols(symbols, frames, mcap_map, fno_set, evaluator, w52_map, label):
 
 
 def load_fno_set():
-    """F&O symbol set from n2mu2/Stocks (local files). Empty on failure."""
+    """F&O symbol set: stock_database loader first, then the repo's local
+    dhan_nse_fno_lot_size.csv / fno_lot_sizes.json (the loader's spaced
+    filename no longer matches the repo file). Empty set → cash-only clause
+    is skipped (documented approximation)."""
     out = set()
     try:
         if get_fno_symbols:
             out = {str(s).strip().upper() for s in get_fno_symbols(include_indices=False)}
     except Exception:
         pass
+    if not out:
+        import csv as _csv
+        import json as _json
+        import os as _os
+        try:
+            csv_path = _os.path.join("data", "dhan_nse_fno_lot_size.csv")
+            if not _os.path.exists(csv_path):
+                csv_path = _os.path.join(_os.path.dirname(_os.path.abspath(__file__)), "data", "dhan_nse_fno_lot_size.csv")
+            if _os.path.exists(csv_path):
+                with open(csv_path, encoding="utf-8-sig", errors="ignore") as f:
+                    for row in _csv.DictReader(f):
+                        sym = (row.get("Symbol") or row.get("SYMBOL") or "").strip().upper()
+                        if sym and sym not in ("NIFTY", "BANKNIFTY", "FINNIFTY", "MIDCPNIFTY", "NIFTYNXT50"):
+                            out.add(sym)
+        except Exception:
+            pass
+        if not out:
+            try:
+                jpath = _os.path.join("data", "fno_lot_sizes.json")
+                if not _os.path.exists(jpath):
+                    jpath = _os.path.join(_os.path.dirname(_os.path.abspath(__file__)), "data", "fno_lot_sizes.json")
+                if _os.path.exists(jpath):
+                    data = _json.load(open(jpath, encoding="utf-8"))
+                    for k in (data if isinstance(data, dict) else []):
+                        s2 = str(k).strip().upper()
+                        if s2 not in ("NIFTY", "BANKNIFTY", "FINNIFTY", "MIDCPNIFTY", "NIFTYNXT50"):
+                            out.add(s2)
+            except Exception:
+                pass
     print(f"[roc] F&O exclusion set: {len(out)} symbols")
     return out
