@@ -54,7 +54,7 @@ jobs:
             echo "No ACCOUNTS_JSON, using TV_SESSIONID secrets"
           fi
 
-      - name: Run 2Swing Unified (Chartink + 5Swing → TV 2Swing)
+      - name: Run 2Swing-Exp (fan picks + 🎯 Shakeout Prakhar → TV 2Swing-Exp)
         env:
           TV_WATCHLIST_NAME: "2Swing-Exp"
           TV_SESSIONID: ${{ secrets.TV_SESSIONID }}
