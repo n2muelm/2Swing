@@ -1,6 +1,6 @@
 {
-  "generatedAt": "2026-08-20T20:33:25Z",
-  "generatedAtIST": "21.08.26 02:01 AM IST",
+  "generatedAt": "2026-08-20T20:41:06Z",
+  "generatedAtIST": "21.08.26 02:10 AM IST",
   "scanName": "1Pre-Exp · Pivot Boss + EMA 30m",
   "gpzMode": "plus",
   "universeSize": 350,
@@ -23,7 +23,8 @@
           "bc": 23.49,
           "gpz": "PLUS",
           "gapToH4Pct": 1.66,
-          "refDate": "2026-08-19"
+          "refDate": "2026-08-19",
+          "refLow": 22.99
         }
       ],
       "metrics": {
@@ -35,6 +36,8 @@
         "gpzMode": "plus",
         "pivots": {
           "refDate": "2026-08-19",
+          "refLow": 22.99,
+          "refHigh": 24.0,
           "range": 1.01,
           "PP": 23.64,
           "BC": 23.49,
@@ -64,7 +67,8 @@
           "bc": 40.85,
           "gpz": "PLUS",
           "gapToH4Pct": 0.3,
-          "refDate": "2026-08-19"
+          "refDate": "2026-08-19",
+          "refLow": 39.5
         }
       ],
       "metrics": {
@@ -76,6 +80,8 @@
         "gpzMode": "plus",
         "pivots": {
           "refDate": "2026-08-19",
+          "refLow": 39.5,
+          "refHigh": 42.2,
           "range": 2.7,
           "PP": 41.21,
           "BC": 40.85,
@@ -105,7 +111,8 @@
           "bc": 70.12,
           "gpz": "PLUS",
           "gapToH4Pct": -2.02,
-          "refDate": "2026-08-19"
+          "refDate": "2026-08-19",
+          "refLow": 68.25
         }
       ],
       "metrics": {
@@ -117,6 +124,8 @@
         "gpzMode": "plus",
         "pivots": {
           "refDate": "2026-08-19",
+          "refLow": 68.25,
+          "refHigh": 72.0,
           "range": 3.75,
           "PP": 70.67,
           "BC": 70.12,
@@ -146,7 +155,8 @@
           "bc": 472.43,
           "gpz": "PLUS",
           "gapToH4Pct": 1.52,
-          "refDate": "2026-08-19"
+          "refDate": "2026-08-19",
+          "refLow": 461.0
         }
       ],
       "metrics": {
@@ -158,6 +168,8 @@
         "gpzMode": "plus",
         "pivots": {
           "refDate": "2026-08-19",
+          "refLow": 461.0,
+          "refHigh": 483.85,
           "range": 22.85,
           "PP": 474.53,
           "BC": 472.43,
@@ -187,7 +199,8 @@
           "bc": 464.38,
           "gpz": "PLUS",
           "gapToH4Pct": -3.29,
-          "refDate": "2026-08-19"
+          "refDate": "2026-08-19",
+          "refLow": 450.0
         }
       ],
       "metrics": {
@@ -199,6 +212,8 @@
         "gpzMode": "plus",
         "pivots": {
           "refDate": "2026-08-19",
+          "refLow": 450.0,
+          "refHigh": 478.75,
           "range": 28.75,
           "PP": 468.1,
           "BC": 464.38,
@@ -228,7 +243,8 @@
           "bc": 494.0,
           "gpz": "PLUS",
           "gapToH4Pct": -3.37,
-          "refDate": "2026-08-19"
+          "refDate": "2026-08-19",
+          "refLow": 488.0
         }
       ],
       "metrics": {
@@ -240,6 +256,8 @@
         "gpzMode": "plus",
         "pivots": {
           "refDate": "2026-08-19",
+          "refLow": 488.0,
+          "refHigh": 500.0,
           "range": 12.0,
           "PP": 495.6,
           "BC": 494.0,
@@ -269,7 +287,8 @@
           "bc": 1131.55,
           "gpz": "PLUS",
           "gapToH4Pct": -0.22,
-          "refDate": "2026-08-19"
+          "refDate": "2026-08-19",
+          "refLow": 1127.1
         }
       ],
       "metrics": {
@@ -281,6 +300,8 @@
         "gpzMode": "plus",
         "pivots": {
           "refDate": "2026-08-19",
+          "refLow": 1127.1,
+          "refHigh": 1136.0,
           "range": 8.9,
           "PP": 1132.57,
           "BC": 1131.55,
@@ -310,7 +331,8 @@
           "bc": 1596.5,
           "gpz": "PLUS",
           "gapToH4Pct": 0.56,
-          "refDate": "2026-08-19"
+          "refDate": "2026-08-19",
+          "refLow": 1543.0
         }
       ],
       "metrics": {
@@ -322,6 +344,8 @@
         "gpzMode": "plus",
         "pivots": {
           "refDate": "2026-08-19",
+          "refLow": 1543.0,
+          "refHigh": 1650.0,
           "range": 107.0,
           "PP": 1609.2,
           "BC": 1596.5,
@@ -351,7 +375,8 @@
           "bc": 1675.5,
           "gpz": "PLUS",
           "gapToH4Pct": -0.28,
-          "refDate": "2026-08-19"
+          "refDate": "2026-08-19",
+          "refLow": 1667.0
         }
       ],
       "metrics": {
@@ -363,6 +388,8 @@
         "gpzMode": "plus",
         "pivots": {
           "refDate": "2026-08-19",
+          "refLow": 1667.0,
+          "refHigh": 1684.0,
           "range": 17.0,
           "PP": 1677.63,
           "BC": 1675.5,
@@ -392,7 +419,8 @@
           "bc": 1734.65,
           "gpz": "PLUS",
           "gapToH4Pct": 1.66,
-          "refDate": "2026-08-19"
+          "refDate": "2026-08-19",
+          "refLow": 1699.3
         }
       ],
       "metrics": {
@@ -404,6 +432,8 @@
         "gpzMode": "plus",
         "pivots": {
           "refDate": "2026-08-19",
+          "refLow": 1699.3,
+          "refHigh": 1770.0,
           "range": 70.7,
           "PP": 1743.97,
           "BC": 1734.65,
@@ -433,7 +463,8 @@
           "bc": 1801.7,
           "gpz": "PLUS",
           "gapToH4Pct": -2.71,
-          "refDate": "2026-08-19"
+          "refDate": "2026-08-19",
+          "refLow": 1785.4
         }
       ],
       "metrics": {
@@ -445,6 +476,8 @@
         "gpzMode": "plus",
         "pivots": {
           "refDate": "2026-08-19",
+          "refLow": 1785.4,
+          "refHigh": 1818.0,
           "range": 32.6,
           "PP": 1805.5,
           "BC": 1801.7,
@@ -474,7 +507,8 @@
           "bc": 2109.5,
           "gpz": "PLUS",
           "gapToH4Pct": -0.22,
-          "refDate": "2026-08-19"
+          "refDate": "2026-08-19",
+          "refLow": 2097.2
         }
       ],
       "metrics": {
@@ -486,6 +520,8 @@
         "gpzMode": "plus",
         "pivots": {
           "refDate": "2026-08-19",
+          "refLow": 2097.2,
+          "refHigh": 2121.8,
           "range": 24.6,
           "PP": 2113.6,
           "BC": 2109.5,
@@ -515,7 +551,8 @@
           "bc": 14288.0,
           "gpz": "PLUS",
           "gapToH4Pct": -0.67,
-          "refDate": "2026-08-19"
+          "refDate": "2026-08-19",
+          "refLow": 14026.0
         }
       ],
       "metrics": {
@@ -527,6 +564,8 @@
         "gpzMode": "plus",
         "pivots": {
           "refDate": "2026-08-19",
+          "refLow": 14026.0,
+          "refHigh": 14550.0,
           "range": 524.0,
           "PP": 14346.0,
           "BC": 14288.0,
