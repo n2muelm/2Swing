@@ -178,10 +178,11 @@ def update_tradingview_final(watchlist_payload, accounts, per_account_payloads=N
         for line in payload:
             line = str(line)
             if line.startswith("###"):
-                n = seen_notes.get(line, 0)
+                base = line
+                n = seen_notes.get(base, 0)
                 if n:
-                    line = f"{line} ·{n}"
-                seen_notes[line.split(" ·")[0]] = n + 1
+                    line = f"{base} #{n}"
+                seen_notes[base] = n + 1
                 deduped.append(line)
                 continue
             if line in seen_syms:
