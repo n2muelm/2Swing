@@ -424,7 +424,7 @@ def push_watchlist(rows):
         if wl:
             print(f"✅ {account['label']}: found watchlist '{TV_WATCHLIST_NAME}' (ID {wl['id']})")
         else:
-            cresp = session.post(TV_LIST_API, json={"name": TV_WATCHLIST_NAME, "symbols": []}, timeout=20)
+            cresp = session.post(TV_LIST_API + "custom/", json={"name": TV_WATCHLIST_NAME, "symbols": []}, timeout=20)
             if cresp.status_code not in (200, 201, 204):
                 print(f"⚠️ create watchlist HTTP {cresp.status_code}: {cresp.text[:200]}")
                 return
