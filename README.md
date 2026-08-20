@@ -56,7 +56,7 @@ TV watchlist is a **flat 5★ → 4★ → 3★** list (no candle-category secti
   TV_SESSIONID, TV_SESSIONID_SIGN ... TV_SESSIONID_10
   TELEGRAM_BOT_TOKEN, TELEGRAM_CHAT_ID (optional)
   ACCOUNTS_JSON (optional, for Chartink Atlas widget: {"chartink": {"dashboard_id":..., "widget_name":"VCP - JohnXWick"}})
-  GH_TOKEN or GH_PAT_FOR_SECRETS (private tvdatafeed + n2mu2/Stocks)
+  GH_TOKEN or GH_PAT_FOR_SECRETS (n2mu2/Stocks access)
   ```
 
 ## Local Test
