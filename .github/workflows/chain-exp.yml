@@ -1,4 +1,4 @@
-name: Auto-Chain: Run 2Swing-Exp After 2Swing Main
+name: Auto-Chain — 2Swing-Exp After 2Swing Main
 run-name: "Chain: 2Swing done → run 2Swing-Exp (exp branch)"
 
 # When the main 2Swing workflow completes successfully, automatically run
@@ -6,7 +6,7 @@ run-name: "Chain: 2Swing done → run 2Swing-Exp (exp branch)"
 # no cron/schedule anywhere — 2Swing-Exp simply follows 2Swing.
 on:
   workflow_run:
-    workflows: ["2Swing Main Scan → TV Watchlist \"2Swing\""]
+    workflows: ['2Swing Main Scan → TV Watchlist "2Swing"']
     types: [completed]
     branches: [main]
 
