@@ -41,6 +41,19 @@ def run_swing():
         print(f"5Swing failed: {e}")
         return False
 
+def run_push():
+    print("\n" + "=" * 60)
+    print("🧩 Step 4: Combined TV push — fan + shakeout + ROC + flags")
+    print("=" * 60)
+    try:
+        result = subprocess.run([sys.executable, "push_exp_watchlist.py"], capture_output=False)
+        print(f"Push exit: {result.returncode}")
+        return result.returncode == 0
+    except Exception as e:
+        print(f"Push failed: {e}")
+        return False
+
+
 def run_shakeout():
     print("\n" + "=" * 60)
     print("🎯 Step 3: Shakeout 2% — Minervini TTC + demand tail (Prakhar)")
@@ -110,5 +123,6 @@ if __name__ == "__main__":
     run_swing()
     merge_results()
     run_shakeout()
+    run_push()
 
-    print("\n✅ 2Swing-Exp unified run done — TV '2Swing-Exp' = 🎯 Shakeout (Prakhar) + 🏆 EMA fan picks")
+    print("\n✅ 2Swing-Exp unified run done — TV '2Swing-Exp' = 🏆 EMA fan + 🎯 Shakeout + 🚀 ROC + 🚩 Flags (Prakhar suite)")

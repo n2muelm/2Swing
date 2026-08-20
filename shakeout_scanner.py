@@ -39,6 +39,7 @@ import pandas as pd
 from datetime import datetime, timedelta
 
 # Reuse the exp-branch engine helpers (same repo — formula isolation kept)
+from prakhar_scanners import evaluate_roc, evaluate_flag, scan_symbols, load_fno_set
 from swing_engine import (
     RISK_APPETITE,
     _download_yahoo_batched,
@@ -243,19 +244,22 @@ def main() -> int:
     except Exception as e:
         print(f"⚠️ Could not read fan results: {e}")
 
-    combined_symbols = fan_rows + hits
-    payload = build_shakeout_payload(hits, RISK_APPETITE)
+    # ── 🚀 HIGH ROC + 🚩 STRONG FLAGS (Prakhar's other scans, same frames) ──
+    fno_set = load_fno_set()
+    w52_map = {}
+    for s in symbols:
+        df = frames.get(f"{s}.NS")
+        if df is None:
+            continue
+        weekly = df.dropna(subset=["Close"]).resample("W-FRI").last().dropna(subset=["Close"])
+        if len(weekly) >= 5:
+            w52_map[s] = float(weekly["High"].tail(52).max())
+        elif len(df) >= 250:
+            w52_map[s] = float(df["High"].tail(250).max())
+    roc_hits = scan_symbols(symbols, frames, mcap_map, fno_set, evaluate_roc, w52_map, "🚀 HIGH ROC")
+    flag_hits = scan_symbols(symbols, frames, mcap_map, fno_set, evaluate_flag, w52_map, "🚩 STRONG FLAGS")
 
-    accounts = get_tradingview_accounts()
-    if accounts:
-        per_account = {
-            acc["label"]: build_shakeout_payload(hits, acc["risk"]) for acc in accounts
-        }
-        update_tradingview_final(payload, accounts, per_account_payloads=per_account)
-    else:
-        print("⚠️ TradingView update skipped: no TV_SESSIONID secrets")
-
-    # Persist combined results (fan symbols unchanged + shakeout block)
+    # Persist combined results (fan symbols unchanged + all Prakhar blocks)
     out_data = {}
     try:
         with open("latest_results.json", encoding="utf-8") as f:
@@ -267,18 +271,16 @@ def main() -> int:
     out_data["shakeoutCount"] = len(hits)
     out_data["shakeoutSymbols"] = [h["clean_symbol"] for h in hits]
     out_data["shakeout"] = hits
+    out_data["rocCount"] = len(roc_hits)
+    out_data["rocSymbols"] = [h["clean_symbol"] for h in roc_hits]
+    out_data["roc"] = roc_hits
+    out_data["flagCount"] = len(flag_hits)
+    out_data["flagSymbols"] = [h["clean_symbol"] for h in flag_hits]
+    out_data["flag"] = flag_hits
     with open("latest_results.json", "w", encoding="utf-8") as f:
         json.dump(out_data, f, indent=2, ensure_ascii=False)
-    print("📁 latest_results.json updated with shakeout block")
-
-    tg = [
-        f"<b>🎯 SHAKEOUT ({len(hits)}) · Minervini TTC + demand tail</b>\n" +
-        ("\n".join(
-            f"🎯 {h['clean_symbol']} • ₹{h['price']} • DT {h['demand_tail_pct']:.0f}% • "
-            f"EXT50 {h['ext50_pct']:+.1f}% • SL ₹{h['sl_price']}" for h in hits[:15]
-        ) if hits else "No shakeout names today.")
-    ]
-    send_telegram_alert("\n\n".join(tg)[:3900], title=None)
+    print("📁 latest_results.json updated (shakeout + roc + flag blocks)")
+    print(f"🎯 Shakeout {len(hits)} | 🚀 ROC {len(roc_hits)} | 🚩 Flag {len(flag_hits)} — final TV push happens in push_exp_watchlist.py")
     return 0
 
 
