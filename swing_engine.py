@@ -33,6 +33,18 @@ TV_SEPARATOR_MARK = "🔶"
 TV_SEPARATOR_LEN = 22
 
 
+def display_stars(stars) -> str:
+    """Uniform ⭐ rating (app + all repos + TV): ⭐⭐⭐ Outstanding · ⭐⭐ Good · ⭐ Average · 🔴 Reject."""
+    s = int(stars or 0)
+    if s >= 5:
+        return "⭐⭐⭐"
+    if s == 4:
+        return "⭐⭐"
+    if s == 3:
+        return "⭐"
+    return "🔴"
+
+
 def tv_separator(index: int = 0) -> str:
     """TradingView drops duplicate ### lines, so each bar is a unique length."""
     return "###" + (TV_SEPARATOR_MARK * (TV_SEPARATOR_LEN + int(index)))
@@ -496,7 +508,8 @@ def categorize_pattern(pattern_name: str) -> str:
         return "DOJI & SPINNING TOP"
 
 def format_watchlist_header(item, stars=None):
-    """TradingView Watchlist header with ⭐️ rating at front: 5⭐️ 🟢 BUY Q 100 • SL 50 • SL ₹ 1335 • ₹ 1385 • HAMMER [VCP COIL]"""
+    """TradingView Watchlist header with uniform ⭐ rating at front:
+    ⭐⭐⭐ 🟢 BUY Q 100 • SL 50 • SL ₹ 1335 • ₹ 1385 • HAMMER [VCP COIL]"""
     tag = item.get("context_tag", "[VCP COIL]")
     buildup_tag = f"⭐ {item['buildup']} • " if item.get("buildup") else ""
     stars_val = stars if stars is not None else item.get("stars", item.get("ema_stars", 3))
@@ -504,7 +517,7 @@ def format_watchlist_header(item, stars=None):
     t2 = item.get("t2")
     tgt = f" • T1 ₹ {t1} • T2 ₹ {t2}" if t1 and t2 else ""
     return (
-        f"{stars_val}⭐️ 🟢 BUY Q {item['qty']} • SL {item['sl_pts']} • SL ₹ {item['sl_price']}"
+        f"{display_stars(stars_val)} 🟢 BUY Q {item['qty']} • SL {item['sl_pts']} • SL ₹ {item['sl_price']}"
         f"{tgt} • ₹ {item['price']} • {buildup_tag}{item['candle']} {tag}"
     )
 
@@ -567,7 +580,7 @@ def build_watchlist_payload(ai_items, rest_items, risk=RISK_APPETITE):
     payload = [
         f"###Last updated: {ist_now.strftime('%d.%m.%y %I:%M %p IST')}",
         f"###₹{risk} risk per stock",
-        "###Order: 🧪 AI first, then 2Swing · 5⭐️→3⭐️",
+        "###Order: 🧪 AI first, then 2Swing · ⭐⭐⭐→⭐",
     ]
     sep_i = 0
 
@@ -579,7 +592,7 @@ def build_watchlist_payload(ai_items, rest_items, risk=RISK_APPETITE):
             if stars != last_stars:
                 payload.append(tv_separator(sep_i))
                 sep_i += 1
-                payload.append(f"###{section_label} · {stars}⭐️")
+                payload.append(f"###{section_label} · {display_stars(stars)}")
                 last_stars = stars
             row = dict(item)
             sl_pts = row.get("sl_pts") or 0
@@ -692,7 +705,7 @@ def main():
 
     def tg_line(item, stars):
         return (
-            f"{stars}⭐️ 🟢 {item['clean_symbol']} • Q {item['qty']} • "
+            f"{display_stars(stars)} 🟢 {item['clean_symbol']} • Q {item['qty']} • "
             f"SL {item['sl_pts']} • SL ₹{item['sl_price']} • T1 ₹{item.get('t1')} • T2 ₹{item.get('t2')} • "
             f"₹{item['price']}"
         )

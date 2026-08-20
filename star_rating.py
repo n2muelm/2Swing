@@ -7,7 +7,7 @@
 """
 star_rating.py — Standardized Star Rating, SL, Qty Rounding & Pick Line Formatter
 Enforces:
-  • Per-stock narration: 01. 🟢 SYMBOL • Q {qty} • SL {sl_pts} • SL ₹{sl_price} • ₹{price} • {stars}⭐️
+  • Per-stock narration: 01. 🟢 SYMBOL • Q {qty} • SL {sl_pts} • SL ₹{sl_price} • ₹{price} • {display_stars(stars)}
   • EMA-based star calculation (1⭐️ to 5⭐️):
       - Close > EMA10 > EMA20 > EMA50 (> EMA200): 5⭐️
       - Close > EMA10 > EMA20 > EMA50: 4⭐️
@@ -35,6 +35,18 @@ NIFTY_SPREAD_VIX_THRESHOLD = 12.0        # 7B: Switch to Current Month (CM) when
 ORDER_DEFAULT_TYPE = "MARKET"            # 8B: Default 1-Click order type is MARKET for guaranteed fill
 WEEKEND_CACHE_WARNING = False            # 9A: Display Friday cached results normally without warnings
 TELEGRAM_INSTANT_ALERTS = True           # 10B: Send individual instant Telegram alerts as stocks are discovered
+
+def display_stars(stars) -> str:
+    """Uniform ⭐ rating: ⭐⭐⭐ Outstanding · ⭐⭐ Good · ⭐ Average · 🔴 Reject."""
+    s = int(stars or 0)
+    if s >= 5:
+        return "⭐⭐⭐"
+    if s == 4:
+        return "⭐⭐"
+    if s == 3:
+        return "⭐"
+    return "🔴"
+
 
 def get_ema_stars(close: float, ema10: float, ema20: float, ema50: float, ema200: float = 0.0) -> int:
     """
@@ -81,15 +93,15 @@ def calc_qty_multiple_10(price: float, sl_price: float, risk_appetite: float = 5
 def format_narration_line(idx: int, symbol: str, qty: int, sl_pts: int, sl_price: float, price: float, stars: int, is_usd: bool = False, action: str = "BUY") -> str:
     """
     Formats pick line as:
-      01. 🟢 SYMBOL • Q {qty} • SL {sl_pts} • SL ₹{sl_price} • ₹{price} • {stars}⭐️
+      01. 🟢 SYMBOL • Q {qty} • SL {sl_pts} • SL ₹{sl_price} • ₹{price} • {display_stars(stars)}
     """
     dot = "🟢" if action.upper() == "BUY" else "🔴"
     curr = "$" if is_usd else "₹"
-    return f"{idx:02d}. {dot} {symbol} • Q {qty} • SL {sl_pts} • SL {curr}{int(round(sl_price))} • {curr}{int(round(price))} • {stars}⭐️"
+    return f"{idx:02d}. {dot} {symbol} • Q {qty} • SL {sl_pts} • SL {curr}{int(round(sl_price))} • {curr}{int(round(price))} • {display_stars(stars)}"
 
 def sort_by_stars_descending(items: list, star_key=lambda x: x['stars'], price_key=lambda x: x['price']) -> list:
     """
-    Sorts list of picks by stars descending (5⭐️ down to 1⭐️), then by price descending.
+    Sorts list of picks by stars descending (⭐⭐⭐ down to 🔴), then by price descending.
     'Put more star stocks up, less stars below.'
     """
     return sorted(items, key=lambda x: (star_key(x), price_key(x)), reverse=True)

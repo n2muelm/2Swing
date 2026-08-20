@@ -346,7 +346,7 @@ def format_tvwl_line(action: str, qty: int, sl_points: float, sl_price: float, p
     """TVWLFORMAT: compact label used in TradingView watchlists."""
     candle = "DOJI" if int(sl_points) % 2 == 0 else "HAMMER"
     tag = f"⭐ {buildup} • {candle} [VCP COIL]" if buildup else f"{candle} [VCP COIL]"
-    return f"4⭐️ {action_dot(action)} {action.upper()} Q {int(qty)} • SL {int(sl_points)} • SL ₹ {int(sl_price)} • ₹ {int(price)} • {tag}"
+    return f"⭐⭐ {action_dot(action)} {action.upper()} Q {int(qty)} • SL {int(sl_points)} • SL ₹ {int(sl_price)} • ₹ {int(price)} • {tag}"
 
 
 def tradingview_sync_time_section() -> str:
