@@ -272,18 +272,52 @@ def compute_targets(entry: int, sl_pts: int) -> tuple[int, int]:
 #  ALL THREE must pass for a name to reach the 2Swing-Exp watchlist.
 # ---------------------------------------------------------------------------
 TRIO_A10_MIN = 15.0   # Pine strong-green threshold (angle >= 15°)
+TRIO_A10_MAX = 30.0   # v3: angle cap — steep but NOT vertical (climactic names)
 TRIO_A20_MIN = 0.0    # Pine: > 0° = sloping up
 TRIO_A50_MIN = 0.0    # Pine: > 0° = sloping up
+MAX_EMA10_EXT_PCT = 5.0   # v3 timing gate: close <= EMA10 * 1.05 (never >5% above)
+RS_RATING_MIN = 70        # v3: percentile RS rating floor (0-99, IBD-style)
+RS_TIER_EXCELLENT = 80    # v3: rating >= 80 → ⭐⭐⭐ else ⭐⭐
 RS_WINDOWS = (("1m", 21), ("3m", 63), ("6m", 126), ("12m", 252))
 
 
 def is_angle_ok(fan: dict) -> bool:
     """EMA-angle leg of the trio (Pine color rule)."""
     return bool(
-        fan.get("a10", 0.0) >= TRIO_A10_MIN
+        TRIO_A10_MIN <= fan.get("a10", 0.0) <= TRIO_A10_MAX
         and fan.get("a20", 0.0) > TRIO_A20_MIN
         and fan.get("a50", 0.0) > TRIO_A50_MIN
     )
+
+
+def rs_score(close: pd.Series, nifty_windows: dict):
+    """IBD-style weighted relative strength vs NIFTY (%, windows from
+    window_returns). None when 12M unavailable."""
+    if close is None or len(close) < 253:
+        return None
+    s, wsum = 0.0, 0.0
+    for key, days, w in (("1m", 21, 0.4), ("3m", 63, 0.2), ("6m", 126, 0.2), ("12m", 252, 0.2)):
+        n = nifty_windows.get(key)
+        if n is None:
+            continue
+        r = (float(close.iloc[-1]) / float(close.iloc[-days]) - 1.0) * 100.0
+        s += w * (r - n)
+        wsum += w
+    return round(s / wsum, 2) if wsum else None
+
+
+def percentile_rank(sorted_values: list, value: float) -> int:
+    """0-99 percentile of value inside the sorted universe."""
+    if not sorted_values:
+        return 0
+    import bisect
+    return round(bisect.bisect_left(sorted_values, value) / len(sorted_values) * 100.0)
+
+
+def rs_stars_display(rating) -> str:
+    if rating is None:
+        return "⭐"
+    return "⭐⭐⭐" if rating >= RS_TIER_EXCELLENT else ("⭐⭐" if rating >= RS_RATING_MIN else "⭐")
 
 
 def ema_stack(close: pd.Series) -> tuple:
@@ -620,6 +654,7 @@ def screen_mega_vcp(symbol, df, weekly_df, nifty_meta, market_cap_cr=10000, tv_m
     rs_wins_n = rs_wins(close, nifty_meta.get("windows", {}))
     rs_ok = bool(beats_nifty)
     trio = bool(stack_ok and angle_ok and rs_ok)
+    ema10_ext_pct = round(((curr_close - ema10) / ema10) * 100.0, 1) if ema10 and ema10 > 0 else 0.0
 
     return {
         "symbol": nse_to_tv_ticker(symbol),
@@ -653,6 +688,7 @@ def screen_mega_vcp(symbol, df, weekly_df, nifty_meta, market_cap_cr=10000, tv_m
         "rs_ok": rs_ok,
         "rs_wins": rs_wins_n,
         "trio": trio,
+        "ema10_ext_pct": ema10_ext_pct,
         "fan_label": fan_label(fan),
         "fan_w_label": fan_label(fan_w)
     }
@@ -671,25 +707,27 @@ def categorize_pattern(pattern_name: str) -> str:
         return "DOJI & SPINNING TOP"
 
 def format_watchlist_header(item, stars=None):
-    """TradingView Watchlist header — TRIO strategy (RS + EMA + EMA angle):
-    ⭐⭐⭐ 🟢 BUY Q 100 • SL 50 … • D 66°/51°/29°/16° · RS 4/4 [VCP COIL]"""
+    """TradingView Watchlist header — TRIO v3 (sector RS + RS rating + EMA +
+    angle band + ≤5% extension):
+    ⭐⭐⭐ 🟢 BUY Q 100 • SL 50 … • D 27°/22°/16°/8° • RS 87 • EXT +3.2% [VCP COIL]"""
     tag = item.get("context_tag", "[VCP COIL]")
     buildup_tag = f"⭐ {item['buildup']} • " if item.get("buildup") else ""
-    stars_val = stars if stars is not None else item.get("stars", item.get("ema_stars", 3))
-    trio = bool(item.get("trio"))
-    fan_txt = ""
-    rs_txt = ""
-    if trio:
-        d = item.get("fan_label") or ""
-        w = item.get("fan_w_label") or ""
-        fan_txt = f" • D {d}" + (f" · W {w}" if w else "")
-        rs_txt = f" • RS {item.get('rs_wins', 0)}/4"
+    stars_val = stars if stars is not None else item.get("stars_display") or item.get("stars", 3)
+    stars_disp = stars_val if isinstance(stars_val, str) else display_stars(stars_val)
+    d = item.get("fan_label") or ""
+    fan_txt = f" • D {d}" if d else ""
+    rs_txt = f" • RS {item.get('rs_rating')}" if item.get("rs_rating") is not None else ""
+    ext = item.get("ema10_ext_pct")
+    ext_txt = f" • EXT {ext:+.1f}%" if ext is not None else ""
+    sec_txt = ""
+    if item.get("industry"):
+        sec_txt = f" • {item['industry'].title()}"
     t1 = item.get("t1")
     t2 = item.get("t2")
     tgt = f" • T1 ₹ {t1} • T2 ₹ {t2}" if t1 and t2 else ""
     return (
-        f"{display_stars(stars_val)} 🟢 BUY Q {item['qty']} • SL {item['sl_pts']} • SL ₹ {item['sl_price']}"
-        f"{tgt} • ₹ {item['price']}{fan_txt}{rs_txt} • {buildup_tag}{item['candle']} {tag}"
+        f"{stars_disp} 🟢 BUY Q {item['qty']} • SL {item['sl_pts']} • SL ₹ {item['sl_price']}"
+        f"{tgt} • ₹ {item['price']}{fan_txt}{rs_txt}{ext_txt}{sec_txt} • {buildup_tag}{item['candle']} {tag}"
     )
 
 def _download_yahoo_batched(tickers, period="5y", batch_size=80):
@@ -752,23 +790,23 @@ def build_watchlist_payload(pref_items, risk=RISK_APPETITE, leaderboard_line="")
     payload = [
         f"###Last updated: {ist_now.strftime('%d.%m.%y %I:%M %p IST')}",
         f"###₹{risk} risk per stock",
-        "###2Swing-Exp · RS + EMA + EMA-angle trio",
-        "###EMA stack: C>E10>E20>E50>E200 · Angle: D10≥15° D20/D50>0 · RS: 50D>NIFTY",
+        "###2Swing-Exp v3 · Sector RS + RS rating + EMA + angle + timing",
+        "###Sector RS>0 · Rating≥70 · C>E10>E20>E50>E200 · 15°≤D10≤30° · EXT≤+5%",
     ]
     sep_i = 0
     last_stars = None
     for item in pref_items:
-        stars = int(item.get("stars") or 3)
-        if stars != last_stars:
+        stars_val = item.get("stars_display") or display_stars(item.get("stars", 3))
+        if stars_val != last_stars:
             payload.append(tv_separator(sep_i))
             sep_i += 1
-            payload.append(f"###TRIO · {display_stars(stars)}")
-            last_stars = stars
+            payload.append(f"###TRIO v3 · {stars_val}")
+            last_stars = stars_val
         row = dict(item)
         sl_pts = row.get("sl_pts") or 0
         if sl_pts > 0:
             row["qty"] = max(10, int(math.floor((risk / sl_pts) / 10.0)) * 10)
-        payload.append(f"###{format_watchlist_header(row, stars=stars)}")
+        payload.append(f"###{format_watchlist_header(row, stars=stars_val)}")
         payload.append(row.get("tv_symbol") or nse_to_tv_ticker(row["clean_symbol"]))
     return payload
 
@@ -825,6 +863,20 @@ def main():
     print(f"🏭 Industries scored: {len(ind_strength)} | strong: {len(strong_industries)}")
     print(f"   Strong: {lb_line[:180]}")
 
+    # v3: IBD-style RS rating (0-99) — weighted rel. return vs NIFTY, ranked
+    # across every fetched universe symbol.
+    rs_scores = {}
+    for s in symbols:
+        df = frames.get(f"{s}.NS")
+        if df is None:
+            continue
+        c = df["Close"].dropna()
+        sc = rs_score(c, nifty_rets)
+        if sc is not None:
+            rs_scores[s] = sc
+    rs_sorted = sorted(rs_scores.values())
+    print(f"💪 RS universe scored: {len(rs_scores)}")
+
     qualified = []
     screened = 0
     skipped_history = 0
@@ -859,6 +911,10 @@ def main():
     for item in qualified:
         s = int(item.get("stars") or 3)
         item["stars"] = 5 if s >= 5 else (4 if s == 4 else 3)
+        # v3: RS rating + display tier
+        sc = rs_scores.get(item["clean_symbol"])
+        item["rs_rating"] = percentile_rank(rs_sorted, sc) if sc is not None else None
+        item["stars_display"] = rs_stars_display(item["rs_rating"])
         # EXP: attach industry strength
         ind = industry_map.get(item["clean_symbol"], "")
         a = ind_strength.get(ind) if ind else None
@@ -879,31 +935,43 @@ def main():
     )
 
     min_stars = int(os.environ.get("TV_MIN_STARS", "3"))
-    # EXP v2: TRIO filter — RS + EMA + EMA angle, all three must pass.
+    # EXP v3: TRIO + sector RS + RS rating + timing (extension <= +5%)
+    trio_all = [it for it in qualified if it.get("trio")]
     pref_items = [
         it for it in qualified
-        if it.get("trio") and it["stars"] >= min_stars
+        if it.get("trio")
+        and it["stars"] >= min_stars
+        and it.get("industry_strong")
+        and (it.get("rs_rating") or 0) >= RS_RATING_MIN
+        and float(it.get("ema10_ext_pct", 99.0)) <= MAX_EMA10_EXT_PCT
     ]
     pref_items.sort(
-        key=lambda x: (x["stars"], x.get("rs_wins", 0), x.get("fan", {}).get("a10", 0), x.get("score", 0), x["price"]),
+        key=lambda x: (
+            (x.get("industry_rs") if x.get("industry_rs") is not None else -999.0),
+            (x.get("rs_rating") or 0),
+            x["stars"],
+            x.get("fan", {}).get("a10", 0),
+        ),
         reverse=True,
     )
-    trio_all = [it for it in qualified if it.get("trio")]
     print(
         f"⭐ Stars: 5={sum(1 for i in qualified if i['stars']==5)} "
         f"4={sum(1 for i in qualified if i['stars']==4)} "
         f"3={sum(1 for i in qualified if i['stars']==3)} "
-        f"→ TRIO pass {len(trio_all)} → watchlist {len(pref_items)}"
+        f"→ TRIO {len(trio_all)} → v3 watchlist {len(pref_items)} "
+        f"(sector RS>0 · rating≥{RS_RATING_MIN} · angle 15-30° · EXT≤+{MAX_EMA10_EXT_PCT}%)"
     )
 
     watchlist_payload = build_watchlist_payload(pref_items, RISK_APPETITE)
 
     def tg_line(item):
         d = item.get("fan_label") or ""
+        ext = item.get("ema10_ext_pct")
+        ext_txt = f" • EXT {ext:+.1f}%" if ext is not None else ""
         return (
-            f"{display_stars(item.get('stars', 3))} 🟢 {item['clean_symbol']} • Q {item['qty']} • "
+            f"{item.get('stars_display', '⭐')} 🟢 {item['clean_symbol']} • Q {item['qty']} • "
             f"SL {item['sl_pts']} • SL ₹{item['sl_price']} • T1 ₹{item.get('t1')} • T2 ₹{item.get('t2')} • "
-            f"₹{item['price']} • D {d} • RS {item.get('rs_wins', 0)}/4"
+            f"₹{item['price']} • D {d} • RS {item.get('rs_rating')}{ext_txt}"
         )
 
     pref_tg = [tg_line(it) for it in pref_items]
@@ -913,7 +981,7 @@ def main():
 
     output_data = {
         "lastUpdated": datetime.now().strftime("%d.%m.%y %I:%M %p IST"),
-        "scanName": "2Swing-Exp (RS + EMA + EMA-angle trio)",
+        "scanName": "2Swing-Exp v3 (sector RS + RS rating + EMA + angle band 15-30° + EXT≤5%)",
         "count": len(qualified),
         "watchlistCount": len(pref_items),
         "watchlistMinStars": min_stars,
@@ -945,6 +1013,9 @@ def main():
                 "angleOk": bool(item.get("angle_ok")),
                 "rsOk": bool(item.get("rs_ok")),
                 "rsWins": item.get("rs_wins", 0),
+                "rsRating": item.get("rs_rating"),
+                "starsDisplay": item.get("stars_display"),
+                "ema10ExtPct": item.get("ema10_ext_pct"),
                 "fan": item.get("fan_label") or "",
                 "fanW": item.get("fan_w_label") or "",
                 "industry": item.get("industry") or "",

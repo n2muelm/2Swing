@@ -24,16 +24,51 @@ class EmaFanTests(unittest.TestCase):
             self.assertIn(k, fan)
             self.assertIsInstance(fan[k], float)
 
-    def test_angle_ok_pine_rule(self):
-        # Pine thresholds: a10 >= 15°, a20 > 0, a50 > 0
+    def test_angle_band_rule(self):
+        # v3 band: 15° <= a10 <= 30°, a20 > 0, a50 > 0
         self.assertTrue(m.is_angle_ok({"a10": 20.0, "a20": 5.0, "a50": 2.0, "a200": 1.0}))
-        self.assertFalse(m.is_angle_ok({"a10": 10.0, "a20": 5.0, "a50": 2.0, "a200": 1.0}))
+        self.assertTrue(m.is_angle_ok({"a10": 30.0, "a20": 5.0, "a50": 2.0, "a200": 1.0}))
+        self.assertFalse(m.is_angle_ok({"a10": 10.0, "a20": 5.0, "a50": 2.0, "a200": 1.0}))   # too flat
+        self.assertFalse(m.is_angle_ok({"a10": 35.0, "a20": 5.0, "a50": 2.0, "a200": 1.0}))   # vertical (climactic)
         self.assertFalse(m.is_angle_ok({"a10": 20.0, "a20": -1.0, "a50": 2.0, "a200": 1.0}))
         self.assertFalse(m.is_angle_ok({"a10": 20.0, "a20": 5.0, "a50": -2.0, "a200": 1.0}))
 
-    def test_steep_rally_passes_angle(self):
+    def test_rs_score_weighted(self):
+        idx = pd.date_range("2024-01-01", periods=400, freq="D")
+        strong = pd.Series([100.0 * (1.0 + 0.004) ** i for i in range(400)], index=idx)
+        flat = pd.Series([100.0] * 400, index=idx)
+        nifty = {"1m": 0.0, "3m": 0.0, "6m": 0.0, "12m": 0.0}
+        self.assertGreater(m.rs_score(strong, nifty), 0)
+        self.assertAlmostEqual(m.rs_score(flat, nifty), 0.0, places=2)
+        # missing windows ignored (weights renormalise)
+        self.assertIsNotNone(m.rs_score(strong, {"1m": 0.0}))
+        # short history → None
+        self.assertIsNone(m.rs_score(pd.Series([100.0]*100), nifty))
+
+    def test_percentile_rank(self):
+        sorted_v = [0, 10, 20, 30, 40, 50, 60, 70, 80, 90]
+        self.assertEqual(m.percentile_rank(sorted_v, 0), 0)
+        self.assertEqual(m.percentile_rank(sorted_v, 100), 100)
+        self.assertEqual(m.percentile_rank(sorted_v, 20), 20)
+
+    def test_rs_stars_tiers(self):
+        self.assertEqual(m.rs_stars_display(85), "⭐⭐⭐")
+        self.assertEqual(m.rs_stars_display(80), "⭐⭐⭐")
+        self.assertEqual(m.rs_stars_display(75), "⭐⭐")
+        self.assertEqual(m.rs_stars_display(70), "⭐⭐")
+        self.assertEqual(m.rs_stars_display(69), "⭐")
+        self.assertEqual(m.rs_stars_display(None), "⭐")
+
+    def test_steep_rally_exceeds_band(self):
+        # very steep drift → a10 blows past 30° → v3 band rejects (climactic)
         fan = m.ema_fan(make_close(drift=0.012))
-        self.assertTrue(m.is_angle_ok(fan), fan)
+        self.assertGreater(fan["a10"], 30.0)
+        self.assertFalse(m.is_angle_ok(fan))
+
+    def test_moderate_rally_in_band(self):
+        fan = m.ema_fan(make_close(drift=0.0035))
+        self.assertTrue(15.0 <= fan["a10"] <= 30.0, fan)
+        self.assertTrue(m.is_angle_ok(fan))
 
     def test_flat_series_fails_angle(self):
         flat = pd.Series([100.0] * 260)
