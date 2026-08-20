@@ -1,0 +1,53 @@
+name: 2Swing-Exp2 — Gann Box × EMA Angle (research, manual)
+run-name: "${{ inputs.narration || '2Swing-Exp2 Gann scan' }}"
+
+on:
+  workflow_dispatch:
+    inputs:
+      narration:
+        description: "What changed / why this run"
+        required: false
+        default: ""
+        type: string
+
+permissions:
+  contents: write
+
+jobs:
+  scan:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install deps
+        run: pip install -r requirements.txt
+
+      - name: Fetch liquid universe from n2mu2/Stocks
+        env:
+          GH_TOKEN: ${{ secrets.GH_TOKEN || secrets.GITHUB_TOKEN }}
+        run: |
+          curl -sL -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/vnd.github.raw" \
+            "https://api.github.com/repos/n2mu2/Stocks/contents/india/liquid_symbols.txt" -o liquid_symbols.txt
+          wc -l liquid_symbols.txt
+
+      - name: Run Gann × EMA-angle scan → TV 2Swing-Exp2 (Account 1 ONLY)
+        env:
+          TV_WATCHLIST_NAME: "2Swing-Exp2"
+          TV_SESSIONID: ${{ secrets.TV_SESSIONID }}
+          TV_SESSIONID_SIGN: ${{ secrets.TV_SESSIONID_SIGN }}
+          UNIVERSE_FILE: liquid_symbols.txt
+          UNIVERSE_CAP: "350"
+        run: python gann_angle_scanner.py
+
+      - name: Commit results
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add gann_results.json
+          git diff --staged --quiet || git commit -m "chore(2Swing-Exp2): Gann scan results [skip ci]"
+          git push origin "${{ github.ref_name }}" || echo "Nothing to push"
