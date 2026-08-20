@@ -1,5 +1,4 @@
-name: 🧹 TV Account 2 Cleanup (keep only 1Pre + 2Swing)
-run-name: "Account 2 cleanup — ${{ github.event.inputs.dry_run == 'true' && 'DRY RUN' || 'LIVE' }}"
+name: TV Account 2 Cleanup
 
 on:
   workflow_dispatch:
@@ -28,13 +27,11 @@ jobs:
           DRY_RUN: ${{ inputs.dry_run }}
         run: |
           if [ "$DRY_RUN" = "true" ]; then
-            echo "⚠️ DRY RUN — listing only"
+            echo "DRY RUN - listing only"
             python - <<'PY'
 import os
-os.environ.setdefault("DRY_RUN", "1")
-import tv_account2_cleanup as c
-# dry-run mode: list without deleting
 import requests
+import tv_account2_cleanup as c
 s = c.session_for_account2()
 if s:
     lists = s.get(c.TV_LIST_API + "custom/", timeout=20).json()
