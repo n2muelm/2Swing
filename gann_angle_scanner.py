@@ -396,7 +396,11 @@ def push_watchlist(rows):
     if not account:
         print("⚠️ TV push skipped: TV_SESSIONID not set")
         return
-    session = tv_session(account)
+    try:
+        session = tv_session(account)
+    except Exception as exc:
+        print(f"⚠️ TV session setup failed: {exc}")
+        return
     ist_now = datetime.now(timezone.utc) + timedelta(hours=5, minutes=30)
     payload = [
         f"###Last updated: {ist_now.strftime('%d.%m.%y %I:%M %p IST')}",
@@ -410,19 +414,29 @@ def push_watchlist(rows):
             cur_section = sig
         payload.append(f"###{caption}")
         payload.append(f"NSE:{sym}")
-    lists = session.get(TV_LIST_API + "custom/", timeout=20).json()
-    wl = next((x for x in lists if x.get("name") == TV_WATCHLIST_NAME), None)
-    if wl:
-        print(f"✅ {account['label']}: found watchlist '{TV_WATCHLIST_NAME}' (ID {wl['id']})")
-    else:
-        created = session.post(TV_LIST_API, json={"name": TV_WATCHLIST_NAME, "symbols": []}, timeout=20).json()
-        wl = created
-        print(f"➕ {account['label']}: created watchlist '{TV_WATCHLIST_NAME}' (ID {created.get('id')})")
-    resp = session.put(f"{TV_LIST_API}{wl['id']}/", json={"symbols": payload}, timeout=30)
-    ok = resp.status_code in (200, 201, 204)
-    print(f"{'✅' if ok else '❌'} {account['label']}: updated '{TV_WATCHLIST_NAME}' (HTTP {resp.status_code})")
-    if not ok:
-        print(resp.text[:300])
+    try:
+        lresp = session.get(TV_LIST_API + "custom/", timeout=20)
+        if lresp.status_code != 200:
+            print(f"⚠️ custom list fetch HTTP {lresp.status_code}: {lresp.text[:200]}")
+            return
+        lists = lresp.json()
+        wl = next((x for x in lists if x.get("name") == TV_WATCHLIST_NAME), None)
+        if wl:
+            print(f"✅ {account['label']}: found watchlist '{TV_WATCHLIST_NAME}' (ID {wl['id']})")
+        else:
+            cresp = session.post(TV_LIST_API, json={"name": TV_WATCHLIST_NAME, "symbols": []}, timeout=20)
+            if cresp.status_code not in (200, 201, 204):
+                print(f"⚠️ create watchlist HTTP {cresp.status_code}: {cresp.text[:200]}")
+                return
+            wl = cresp.json()
+            print(f"➕ {account['label']}: created watchlist '{TV_WATCHLIST_NAME}' (ID {wl.get('id')})")
+        resp = session.put(f"{TV_LIST_API}{wl['id']}/", json={"symbols": payload}, timeout=30)
+        ok = resp.status_code in (200, 201, 204)
+        print(f"{'✅' if ok else '❌'} {account['label']}: updated '{TV_WATCHLIST_NAME}' (HTTP {resp.status_code})")
+        if not ok:
+            print(resp.text[:300])
+    except Exception as exc:
+        print(f"⚠️ TV push failed (non-fatal — results saved to gann_results.json): {exc}")
 
 
 SIGNAL_ORDER = {"GANN_BREAK": 0, "GANN_SPRING": 1, "GANN_DIAG": 2}
