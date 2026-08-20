@@ -57,6 +57,7 @@ jobs:
       - name: Run 2Swing-Exp (fan + 🎯 Shakeout + 🚀 ROC + 🚩 Flags → TV 2Swing-Exp)
         env:
           TV_WATCHLIST_NAME: "2Swing-Exp"
+          TV_ACCOUNTS_ONLY: "1"
           TV_SESSIONID: ${{ secrets.TV_SESSIONID }}
           TV_SESSIONID_SIGN: ${{ secrets.TV_SESSIONID_SIGN }}
           TV_SESSIONID_2: ${{ secrets.TV_SESSIONID_2 }}

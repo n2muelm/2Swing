@@ -151,7 +151,10 @@ def merge_env_tradingview_accounts(cfg: dict) -> dict:
     cfg.setdefault("accounts", [])
     seen_session_ids = {a.get("session_id") for a in cfg["accounts"] if a.get("session_id")}
 
+    only = [int(x) for x in os.environ.get("TV_ACCOUNTS_ONLY", "").split(",") if x.strip().isdigit()]
     for idx in range(1, 11):
+        if only and idx not in only:
+            continue
         sid = os.environ.get("TV_SESSIONID" if idx == 1 else f"TV_SESSIONID_{idx}")
         sign = os.environ.get("TV_SESSIONID_SIGN" if idx == 1 else f"TV_SESSIONID_SIGN_{idx}")
         if not sid or sid in seen_session_ids:

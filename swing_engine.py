@@ -79,9 +79,14 @@ NSE_UNIVERSE_CAPS = {
 # ==============================================================================
 # TRADINGVIEW CUSTOM WATCHLIST API INTEGRATION
 # ==============================================================================
+TV_ACCOUNTS_ONLY = [int(x) for x in os.environ.get("TV_ACCOUNTS_ONLY", "").split(",") if x.strip().isdigit()]
+
+
 def get_tradingview_accounts():
     accounts = []
     for idx in range(1, 11):
+        if TV_ACCOUNTS_ONLY and idx not in TV_ACCOUNTS_ONLY:
+            continue
         sid = os.environ.get("TV_SESSIONID" if idx == 1 else f"TV_SESSIONID_{idx}")
         sign = os.environ.get("TV_SESSIONID_SIGN" if idx == 1 else f"TV_SESSIONID_SIGN_{idx}")
         if sid:
