@@ -1,25 +1,28 @@
 #!/usr/bin/env python3
-"""pivot_ema_30m_scanner.py — PIVOT BOSS + EMA, 30m TF (user spec 20 Aug 2026).
+"""pivot_ema_30m_scanner.py — PIVOT BOSS + EMA, 30m TF (user spec v2, 21 Aug 2026).
 Pushes to TradingView '1Pre-Exp' (Account 1 only).
 
-Definitions (Secrets of a Pivot Boss / suite's port of the 'FUTURE EA & GPZ
-TABLE' PineScript):
-  Daily reference bar = the last COMPLETED daily bar BEFORE today
-  (yesterday's H/L/C — today's session pivots are computed from it).
+Daily reference = last completed daily bar BEFORE today (previous session OHLC):
     r  = H - L
-    H3 = C + r * (1.1 / 4)          (Camarilla H3 — matches the ported engine)
-    H4 = C + r * (1.1 / 2)          (Camarilla H4)
-    H5 = C + r * (1.1 * 1.168 / 2)  (Camarilla H5, standard companion multiplier)
-    BC = (H + L) / 2                (bottom central of the daily CPR)
-    GPZ- (bearish Golden Pivot Zone breach) = H3 < BC  ← user's "DH3 < DBC" ✓
+    H3 = C + r * (1.1 / 4)           (Camarilla H3)
+    H4 = C + r * (1.1 / 2)           (Camarilla H4)
+    H5 = C + r * (1.1 * 1.168 / 2)   (Camarilla H5)
+    L3 = C - r * (1.1 / 4)           (Camarilla L3)
+    BC = (H + L) / 2                 (bottom central of the daily CPR)
+    GPZ+ (bullish Golden Pivot Zone) = L3 > BC
+    GPZ- (bearish Golden Pivot Zone) = H3 < BC
+    (definitions match the suite's port of the 'FUTURE EA & GPZ TABLE' Pine)
 
-SIGNAL (all three must be true on the last completed 30m bar):
-  1. EMA10(30m closes) > H3  AND  EMA10 < H4
-  2. Close > H4  AND  Close < H5
-  3. Daily GPZ breached: H3 < BC
-
-Rating: ⭐⭐⭐ when the full confluence fires (single signal type).
-No SL/TP invented here — the spec defines entry conditions only.
+SIGNAL — ALL conditions on the 30m TF:
+  1. EMA LADDER      : EMA10 > EMA20 > EMA50
+  2. OPEN            : today's session open between H4 and H5.
+     Pre-open (no session bar yet) the previous close is used as the open
+     proxy and rows are tagged '≈prevC'. Set ALLOW_PREOPEN_PROXY=0 to require
+     the real session open (then pre-open runs simply find nothing).
+  3. CLOSE > EMA10
+  4. GPZ condition   : GPZ_MODE env — 'plus' (default: L3>BC, bullish levels),
+     'minus' (H3<BC), 'either' (plus or minus), 'off' (no GPZ gate).
+Rating: ⭐⭐⭐ single confluence signal.
 """
 
 import json
@@ -45,19 +48,29 @@ TV_LIST_API = "https://www.tradingview.com/api/v1/symbols_list/"
 RISK_PER_STOCK = int(os.environ.get("RISK_APPETITE", "5000"))
 UNIVERSE_CAP = int(os.environ.get("UNIVERSE_CAP", "350"))
 
+GPZ_MODE = os.environ.get("GPZ_MODE", "plus").strip().lower()  # plus|minus|either|off
+ALLOW_PREOPEN_PROXY = os.environ.get("ALLOW_PREOPEN_PROXY", "1") == "1"
+
 SIGNAL_TYPE = "PIVOT_BOSS_30M"
 
 
 # ── pivot math ───────────────────────────────────────────────────────────────
+def _naive(df: pd.DataFrame) -> pd.DataFrame:
+    """Strip tz-awareness so comparisons with naive ISO dates never raise."""
+    if df is not None and getattr(df.index, "tz", None) is not None:
+        df = df.copy()
+        df.index = df.index.tz_localize(None)
+    return df
+
+
 def daily_pivot_set(df_daily: pd.DataFrame, today_iso: str) -> dict:
     """Pivot set from the last COMPLETED daily bar (before today's session).
     Returns None when there is no completed bar."""
     if df_daily is None or len(df_daily) == 0:
         return None
-    df = df_daily.dropna(subset=["High", "Low", "Close"])
+    df = _naive(df_daily).dropna(subset=["High", "Low", "Close"])
     if len(df) == 0:
         return None
-    # Reference = last bar strictly before today (today's bar may be live).
     past = df[df.index < pd.Timestamp(today_iso)]
     ref = past.iloc[-1] if len(past) > 0 else df.iloc[-1]
     h = float(ref["High"])
@@ -72,54 +85,100 @@ def daily_pivot_set(df_daily: pd.DataFrame, today_iso: str) -> dict:
     h3 = c + r * (1.1 / 4.0)
     h4 = c + r * (1.1 / 2.0)
     h5 = c + r * (1.1 * 1.168 / 2.0)
+    l3 = c - r * (1.1 / 4.0)
     return {
         "refDate": str(ref.name.date()),
         "range": round(r, 2),
         "PP": round(pp, 2), "BC": round(bc, 2), "TC": round(tc, 2),
         "H3": round(h3, 2), "H4": round(h4, 2), "H5": round(h5, 2),
-        "gpzBearish": bool(h3 < bc),   # "DH3 < DBC"
-        "gpzBullish": False,           # bullish variant would be L3 > BC (not used)
+        "L3": round(l3, 2),
+        "gpzBullish": bool(l3 > bc),   # GPZ+ : L3 > BC
+        "gpzBearish": bool(h3 < bc),   # GPZ- : H3 < BC
     }
 
 
-def ema10(series: pd.Series) -> float:
-    """EMA(10) of 30m closes (Wilder/standard, adjust=False)."""
+def ema(series: pd.Series, span: int) -> float:
+    """EMA of 30m closes (adjust=False). NaN when history is too short."""
     s = series.dropna()
-    if len(s) < 10:
+    if len(s) < span:
         return float("nan")
-    return float(s.ewm(span=10, adjust=False).mean().iloc[-1])
+    return float(s.ewm(span=span, adjust=False).mean().iloc[-1])
+
+
+def gpz_ok(ps: dict, mode: str) -> bool:
+    if mode == "plus":
+        return ps["gpzBullish"]
+    if mode == "minus":
+        return ps["gpzBearish"]
+    if mode == "either":
+        return ps["gpzBullish"] or ps["gpzBearish"]
+    return True  # 'off'
 
 
 def evaluate_symbol(symbol: str, df_30m: pd.DataFrame, df_daily: pd.DataFrame,
-                    today_iso: str) -> dict:
+                    today_iso: str, gpz_mode: str = GPZ_MODE,
+                    preopen_proxy: bool = ALLOW_PREOPEN_PROXY) -> dict:
     out = {"symbol": symbol, "signals": [], "metrics": {}}
-    if df_30m is None or len(df_30m) < 30:
+    if df_30m is None or len(df_30m) < 60:
+        return out
+    df30 = _naive(df_30m).dropna(subset=["Close", "Open"])
+    if len(df30) < 60:
         return out
     ps = daily_pivot_set(df_daily, today_iso)
     if ps is None:
         return out
 
-    close = float(df_30m["Close"].iloc[-1])
-    e10 = ema10(df_30m["Close"])
-    if math.isnan(e10):
+    # 1. EMA ladder on 30m
+    e10 = ema(df30["Close"], 10)
+    e20 = ema(df30["Close"], 20)
+    e50 = ema(df30["Close"], 50)
+    if math.isnan(e10) or math.isnan(e20) or math.isnan(e50):
         return out
+    ladder = e10 > e20 > e50
 
+    # 2. Session open between H4 and H5
+    today = pd.Timestamp(today_iso)
+    t30 = df30[df30.index >= today]
+    if len(t30) > 0:
+        session_open = float(t30["Open"].iloc[0])
+        open_is_actual = True
+    else:
+        if not preopen_proxy:
+            return out
+        prev = df30[df30.index < today]
+        if len(prev) == 0:
+            return out
+        session_open = float(prev["Close"].iloc[-1])  # pre-open proxy = prev close
+        open_is_actual = False
+
+    close = float(df30["Close"].iloc[-1])
     h3, h4, h5, bc = ps["H3"], ps["H4"], ps["H5"], ps["BC"]
+
+    cond_open = h4 < session_open < h5
+    cond_close = close > e10
+    cond_gpz = gpz_ok(ps, gpz_mode)
+
     out["metrics"] = {
         "price": round(close, 2),
+        "open": round(session_open, 2),
+        "openActual": open_is_actual,
         "ema10": round(e10, 2),
+        "ema20": round(e20, 2),
+        "ema50": round(e50, 2),
+        "ladder": bool(ladder),
+        "gpzMode": gpz_mode,
         "pivots": ps,
     }
 
-    cond1 = e10 > h3 and e10 < h4
-    cond2 = close > h4 and close < h5
-    cond3 = ps["gpzBearish"]  # daily GPZ breached: H3 < BC
-    if cond1 and cond2 and cond3:
+    if ladder and cond_open and cond_close and cond_gpz:
         out["signals"].append({
             "type": SIGNAL_TYPE,
             "stars": "⭐⭐⭐",
+            "open": round(session_open, 2),
+            "openActual": open_is_actual,
             "ema10": round(e10, 2),
             "h3": h3, "h4": h4, "h5": h5, "bc": bc,
+            "gpz": "PLUS" if ps["gpzBullish"] else "MINUS" if ps["gpzBearish"] else "—",
             "refDate": ps["refDate"],
         })
     return out
@@ -174,9 +233,10 @@ def build_rows(results):
             parts = [
                 f"{sg.get('stars','⭐')} {sg['type']} 🟢 BUY {sym}",
                 f"₹ {int(m['price'])}",
-                f"EMA10 {m['ema10']}",
-                f"H3 {sg['h3']} • H4 {sg['h4']} • H5 {sg['h5']}",
-                f"BC {sg['bc']}",
+                f"O {sg['open']}{'' if sg['openActual'] else ' ≈prevC'}",
+                "EMA10>20>50",
+                f"H4 {sg['h4']} • H5 {sg['h5']}",
+                f"GPZ{sg['gpz']}",
             ]
             rows.append((SIGNAL_TYPE, sym, " • ".join(parts)))
     rows.sort(key=lambda r: r[1])
@@ -198,7 +258,7 @@ def push_watchlist(rows):
         f"###Last updated: {ist_now.strftime('%d.%m.%y %I:%M %p IST')}",
         f"###₹{account['risk']} risk per stock",
         "###1Pre-Exp · Pivot Boss + EMA 30m",
-        "###EMA10 H3-H4 · Close H4-H5 · Daily GPZ breach H3<BC",
+        f"###EMA10>20>50 · Open H4-H5 · Close>EMA10 · GPZ {GPZ_MODE}",
     ]
     for sig, sym, caption in rows:
         payload.append(f"###{caption}")
@@ -230,7 +290,8 @@ def push_watchlist(rows):
 
 def main() -> int:
     symbols = load_universe_auto(UNIVERSE_CAP)
-    print(f"💠 Pivot Boss + EMA 30m scan — universe {len(symbols)}")
+    print(f"💠 Pivot Boss + EMA 30m scan — universe {len(symbols)} | "
+          f"GPZ mode: {GPZ_MODE} | pre-open proxy: {ALLOW_PREOPEN_PROXY}")
     if not symbols:
         print("❌ No universe — aborting (nothing to push).")
         return 1
@@ -243,10 +304,17 @@ def main() -> int:
     print(f"📥 30m: {len(frames_30m)}/{len(symbols)} · daily: {len(frames_d)}/{len(symbols)}")
 
     results = []
+    skipped_preopen = 0
     for s in symbols:
-        ev = evaluate_symbol(s, frames_30m.get(f"{s}.NS"), frames_d.get(f"{s}.NS"), today_iso)
+        ev = evaluate_symbol(s, frames_30m.get(f"{s}.NS"), frames_d.get(f"{s}.NS"),
+                             today_iso, gpz_mode=GPZ_MODE, preopen_proxy=ALLOW_PREOPEN_PROXY)
         if ev["signals"]:
             results.append(ev)
+        elif "price" not in ev["metrics"]:
+            skipped_preopen += 1
+    if skipped_preopen:
+        print(f"⏳ {skipped_preopen} names skipped: no session bars yet "
+              f"(pre-open proxy {'on' if ALLOW_PREOPEN_PROXY else 'off'})")
 
     results.sort(key=lambda x: x["metrics"]["price"])
 
@@ -254,6 +322,7 @@ def main() -> int:
         "generatedAt": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
         "generatedAtIST": (datetime.now(timezone.utc) + timedelta(hours=5, minutes=30)).strftime("%d.%m.%y %I:%M %p IST"),
         "scanName": "1Pre-Exp · Pivot Boss + EMA 30m",
+        "gpzMode": GPZ_MODE,
         "universeSize": len(symbols),
         "fetched30m": len(frames_30m),
         "fetchedDaily": len(frames_d),
@@ -272,8 +341,10 @@ def main() -> int:
     for ev in results[:40]:
         m = ev["metrics"]
         p = m["pivots"]
-        print(f"  {ev['symbol']:12s} ₹{m['price']:9.2f} EMA10 {m['ema10']:8.2f} "
-              f"H3 {p['H3']:8.2f} H4 {p['H4']:8.2f} H5 {p['H5']:8.2f} BC {p['BC']:8.2f} ref {p['refDate']}")
+        open_tag = "O" if m["openActual"] else "O≈prevC"
+        print(f"  {ev['symbol']:12s} ₹{m['price']:9.2f} {open_tag} {m['open']:9.2f} "
+              f"EMA {m['ema10']:.2f}>{m['ema20']:.2f}>{m['ema50']:.2f} "
+              f"H3 {p['H3']:.2f} H4 {p['H4']:.2f} H5 {p['H5']:.2f} BC {p['BC']:.2f} ref {p['refDate']}")
     return 0
 
 

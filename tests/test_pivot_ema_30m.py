@@ -1,4 +1,11 @@
-"""Tests for pivot_ema_30m_scanner.py — offline pivot/EMA math only."""
+"""Tests for pivot_ema_30m_scanner.py — offline pivot/EMA math only.
+
+Spec v2 (21 Aug 2026):
+  1. EMA ladder 30m      : EMA10 > EMA20 > EMA50
+  2. Session open        : H4 < open < H5 (prev close as proxy pre-open)
+  3. Close > EMA10
+  4. GPZ modes           : plus (L3>BC) default · minus (H3<BC) · either · off
+"""
 
 import os
 import sys
@@ -21,16 +28,28 @@ def make_daily(idx, h, l, c):
     )
 
 
+def make_30m(closes, start, opens=None):
+    """30m frame with the given closes; optional per-bar opens (default=closes)."""
+    n = len(closes)
+    idx = pd.date_range(start=start, periods=n, freq="30min")
+    opens = opens if opens is not None else list(closes)
+    return pd.DataFrame(
+        {"Open": list(opens)[:n], "High": list(closes), "Low": list(closes), "Close": list(closes)},
+        index=idx,
+    )
+
+
 class DailyPivotSetTests(unittest.TestCase):
     def test_camarilla_and_bc_math(self):
         # ref bar: H=100, L=90, C=95 -> r=10
         df = make_daily("2026-08-19", 100, 90, 95)
         ps = pb.daily_pivot_set(df, TODAY)
         self.assertAlmostEqual(ps["range"], 10.0)
-        self.assertAlmostEqual(ps["H3"], 95 + 10 * (1.1 / 4), places=2)        # 97.75
-        self.assertAlmostEqual(ps["H4"], 95 + 10 * (1.1 / 2), places=2)        # 100.50
-        self.assertAlmostEqual(ps["H5"], 95 + 10 * (1.1 * 1.168 / 2), places=2)  # 101.42
-        self.assertAlmostEqual(ps["BC"], 95.0, places=2)                       # (100+90)/2
+        self.assertAlmostEqual(ps["H3"], 95 + 10 * (1.1 / 4), places=2)            # 97.75
+        self.assertAlmostEqual(ps["H4"], 95 + 10 * (1.1 / 2), places=2)            # 100.50
+        self.assertAlmostEqual(ps["H5"], 95 + 10 * (1.1 * 1.168 / 2), places=2)    # 101.42
+        self.assertAlmostEqual(ps["L3"], 95 - 10 * (1.1 / 4), places=2)            # 92.25
+        self.assertAlmostEqual(ps["BC"], 95.0, places=2)
 
     def test_reference_skips_todays_live_bar(self):
         df = pd.DataFrame(
@@ -38,81 +57,139 @@ class DailyPivotSetTests(unittest.TestCase):
             index=[pd.Timestamp("2026-08-18"), pd.Timestamp("2026-08-19"), pd.Timestamp(TODAY)],
         )
         ps = pb.daily_pivot_set(df, TODAY)
-        self.assertEqual(ps["refDate"], "2026-08-19")  # yesterday, not today's live bar
+        self.assertEqual(ps["refDate"], "2026-08-19")
         self.assertAlmostEqual(ps["BC"], (110 + 95) / 2, places=2)
 
-    def test_reference_uses_latest_when_all_before_today(self):
-        df = pd.DataFrame(
-            {"High": [100, 110], "Low": [90, 95], "Close": [95, 100]},
-            index=[pd.Timestamp("2026-08-18"), pd.Timestamp("2026-08-19")],
-        )
-        ps = pb.daily_pivot_set(df, TODAY)
-        self.assertEqual(ps["refDate"], "2026-08-19")
-
     def test_zero_range_returns_none(self):
-        df = make_daily("2026-08-19", 100, 100, 100)
-        self.assertIsNone(pb.daily_pivot_set(df, TODAY))
+        self.assertIsNone(pb.daily_pivot_set(make_daily("2026-08-19", 100, 100, 100), TODAY))
 
-    def test_gpz_bearish_mapping(self):
-        """User spec: 'breached GPZ on daily = DH3 < DBC' → H3 < BC."""
-        # C in the lower part of the range puts H3 below BC
-        df = make_daily("2026-08-19", 100, 90, 91)  # r=10, H3=93.75, BC=95
-        ps = pb.daily_pivot_set(df, TODAY)
-        self.assertTrue(ps["gpzBearish"])           # H3 < BC  ✓
-        # strong close: H3 above BC → no bearish breach
-        df2 = make_daily("2026-08-19", 100, 90, 99)  # H3=101.75, BC=95
-        ps2 = pb.daily_pivot_set(df2, TODAY)
-        self.assertFalse(ps2["gpzBearish"])
+    def test_gpz_plus_when_close_in_top_quartile(self):
+        # k = (C-L)/r = 0.9 → L3 > BC (GPZ+), H3 > BC (no GPZ-)
+        ps = pb.daily_pivot_set(make_daily("2026-08-19", 100, 90, 99), TODAY)
+        self.assertTrue(ps["gpzBullish"])
+        self.assertFalse(ps["gpzBearish"])
+
+    def test_gpz_minus_when_close_in_bottom_quartile(self):
+        # k = 0.1 → H3 < BC (GPZ-), L3 < BC (no GPZ+)
+        ps = pb.daily_pivot_set(make_daily("2026-08-19", 100, 90, 91), TODAY)
+        self.assertTrue(ps["gpzBearish"])
+        self.assertFalse(ps["gpzBullish"])
+
+    def test_no_gpz_when_close_mid_range(self):
+        ps = pb.daily_pivot_set(make_daily("2026-08-19", 100, 90, 95), TODAY)
+        self.assertFalse(ps["gpzBullish"])
+        self.assertFalse(ps["gpzBearish"])
 
 
 class EmaTests(unittest.TestCase):
-    def test_ema10_matches_pandas(self):
+    def test_ema_matches_pandas(self):
         closes = pd.Series(np.linspace(100, 110, 30))
-        self.assertAlmostEqual(pb.ema10(closes), float(closes.ewm(span=10, adjust=False).mean().iloc[-1]), places=4)
+        self.assertAlmostEqual(
+            pb.ema(closes, 10),
+            float(closes.ewm(span=10, adjust=False).mean().iloc[-1]),
+            places=4,
+        )
 
-    def test_ema10_short_series_nan(self):
-        self.assertTrue(np.isnan(pb.ema10(pd.Series([1, 2, 3]))))
+    def test_ema_short_series_nan(self):
+        self.assertTrue(np.isnan(pb.ema(pd.Series([1, 2, 3]), 10)))
 
 
 class SignalTests(unittest.TestCase):
-    def _make_30m(self, closes):
-        return pd.DataFrame({"Open": closes, "High": closes, "Low": closes, "Close": closes})
+    # daily ref: H=100 L=90 C=99 → r=10 · H4=104.5 H5=105.424 · GPZ+ (k=0.9)
+    DAILY_BULL = make_daily("2026-08-19", 100, 90, 99)
+    # daily ref: H=100 L=90 C=91 → r=10 · H4=96.5 H5=97.424 · GPZ- (k=0.1)
+    DAILY_BEAR = make_daily("2026-08-19", 100, 90, 91)
 
-    def test_full_confluence_fires(self):
-        # daily ref: H=100 L=90 C=91 → H3=93.75, H4=96.5, H5=97.42, BC=95 (H3<BC ✓)
-        daily = make_daily("2026-08-19", 100, 90, 91)
-        # 30m closes ramping so EMA10 ≈ 94.5 and last close 97.0
-        closes = pd.Series(np.linspace(90, 97, 40))
-        df30 = self._make_30m(closes)
-        ev = pb.evaluate_symbol("TEST", df30, daily, TODAY)
+    def test_full_confluence_fires_actual_open(self):
+        closes = np.linspace(100.0, 101.0, 70)
+        opens = list(closes)
+        opens[0] = 105.0  # today's session open between H4 104.5 and H5 105.424
+        df30 = make_30m(closes, "2026-08-20 09:15", opens)
+        ev = pb.evaluate_symbol("TEST", df30, self.DAILY_BULL, TODAY)
         m = ev["metrics"]
-        self.assertTrue(93.75 < m["ema10"] < 96.5, f"ema10 {m['ema10']} not in H3..H4")
-        self.assertTrue(96.5 < m["price"] < 97.42, f"price {m['price']} not in H4..H5")
+        self.assertTrue(m["ladder"], f"EMA {m['ema10']}>{m['ema20']}>{m['ema50']}")
+        self.assertTrue(m["openActual"])
+        self.assertTrue(104.5 < m["open"] < 105.424)
+        self.assertTrue(m["price"] > m["ema10"])
         self.assertEqual(len(ev["signals"]), 1)
-        self.assertEqual(ev["signals"][0]["type"], "PIVOT_BOSS_30M")
-        self.assertEqual(ev["signals"][0]["stars"], "⭐⭐⭐")
+        sg = ev["signals"][0]
+        self.assertEqual(sg["type"], "PIVOT_BOSS_30M")
+        self.assertEqual(sg["stars"], "⭐⭐⭐")
+        self.assertEqual(sg["gpz"], "PLUS")
 
-    def test_no_signal_when_gpz_not_breached(self):
-        daily = make_daily("2026-08-19", 100, 90, 99)  # H3=101.75 > BC=95 → no breach
-        closes = pd.Series(np.linspace(90, 97, 40))
-        ev = pb.evaluate_symbol("TEST", self._make_30m(closes), daily, TODAY)
+    def test_preopen_uses_prev_close_proxy(self):
+        closes = np.linspace(100.0, 105.0, 70)  # all bars yesterday
+        df30 = make_30m(closes, "2026-08-18 12:00")
+        ev = pb.evaluate_symbol("TEST", df30, self.DAILY_BULL, TODAY, preopen_proxy=True)
+        m = ev["metrics"]
+        self.assertEqual(len(ev["signals"]), 1)
+        self.assertFalse(m["openActual"])          # proxy tagged
+        self.assertEqual(m["open"], 105.0)         # prev close as open
+        self.assertEqual(ev["signals"][0]["openActual"], False)
+
+    def test_preopen_proxy_disabled_skips(self):
+        closes = np.linspace(100.0, 105.0, 70)
+        df30 = make_30m(closes, "2026-08-18 12:00")
+        ev = pb.evaluate_symbol("TEST", df30, self.DAILY_BULL, TODAY, preopen_proxy=False)
+        self.assertEqual(len(ev["signals"]), 0)
+        self.assertNotIn("price", ev["metrics"])
+
+    def test_gpz_minus_mode(self):
+        # bearish levels daily; default 'plus' must NOT fire, 'minus' must
+        closes = np.linspace(96.0, 97.5, 70)
+        opens = list(closes)
+        opens[0] = 97.0  # between H4 96.5 and H5 97.424
+        df30 = make_30m(closes, "2026-08-20 09:15", opens)
+        ev_plus = pb.evaluate_symbol("TEST", df30, self.DAILY_BEAR, TODAY, gpz_mode="plus")
+        self.assertEqual(len(ev_plus["signals"]), 0)
+        ev_minus = pb.evaluate_symbol("TEST", df30, self.DAILY_BEAR, TODAY, gpz_mode="minus")
+        self.assertEqual(len(ev_minus["signals"]), 1)
+        self.assertEqual(ev_minus["signals"][0]["gpz"], "MINUS")
+
+    def test_gpz_either_and_off(self):
+        closes = np.linspace(96.0, 97.5, 70)
+        opens = list(closes)
+        opens[0] = 97.0
+        df30 = make_30m(closes, "2026-08-20 09:15", opens)
+        self.assertEqual(len(pb.evaluate_symbol("TEST", df30, self.DAILY_BEAR, TODAY, gpz_mode="either")["signals"]), 1)
+        # off: even a mid-range (no-GPZ) day fires
+        mid = make_daily("2026-08-19", 100, 90, 95)  # H4=100.5 H5=101.42
+        opens2 = list(closes)
+        opens2[0] = 101.0
+        df30b = make_30m(closes, "2026-08-20 09:15", opens2)
+        self.assertEqual(len(pb.evaluate_symbol("TEST", df30b, mid, TODAY, gpz_mode="off")["signals"]), 1)
+        self.assertEqual(len(pb.evaluate_symbol("TEST", df30b, mid, TODAY, gpz_mode="plus")["signals"]), 0)
+
+    def test_flat_series_fails_ladder(self):
+        closes = np.full(70, 100.0)  # no ladder
+        opens = list(closes)
+        opens[0] = 105.0
+        df30 = make_30m(closes, "2026-08-20 09:15", opens)
+        ev = pb.evaluate_symbol("TEST", df30, self.DAILY_BULL, TODAY)
+        self.assertFalse(ev["metrics"]["ladder"])
         self.assertEqual(len(ev["signals"]), 0)
 
-    def test_no_signal_when_ema10_outside_h3_h4(self):
-        daily = make_daily("2026-08-19", 100, 90, 91)
-        closes = pd.Series(np.linspace(90, 99, 40))  # ema10 too high (> H4)
-        ev = pb.evaluate_symbol("TEST", self._make_30m(closes), daily, TODAY)
+    def test_close_below_ema10_fails(self):
+        closes = list(np.linspace(100.0, 101.0, 69)) + [100.6]  # last close below EMA10
+        opens = list(closes)
+        opens[0] = 105.0
+        df30 = make_30m(closes, "2026-08-20 09:15", opens)
+        ev = pb.evaluate_symbol("TEST", df30, self.DAILY_BULL, TODAY)
+        self.assertTrue(ev["metrics"]["ladder"])
+        self.assertLessEqual(ev["metrics"]["price"], ev["metrics"]["ema10"])
         self.assertEqual(len(ev["signals"]), 0)
 
-    def test_no_signal_when_close_outside_h4_h5(self):
-        daily = make_daily("2026-08-19", 100, 90, 91)
-        closes = pd.Series(np.linspace(90, 95.5, 40))  # close below H4
-        ev = pb.evaluate_symbol("TEST", self._make_30m(closes), daily, TODAY)
+    def test_open_outside_h4_h5_fails(self):
+        closes = np.linspace(100.0, 101.0, 70)
+        opens = list(closes)
+        opens[0] = 104.0  # below H4 104.5
+        df30 = make_30m(closes, "2026-08-20 09:15", opens)
+        ev = pb.evaluate_symbol("TEST", df30, self.DAILY_BULL, TODAY)
         self.assertEqual(len(ev["signals"]), 0)
 
     def test_short_30m_history_returns_empty(self):
-        daily = make_daily("2026-08-19", 100, 90, 91)
-        ev = pb.evaluate_symbol("TEST", self._make_30m(pd.Series([1, 2, 3])), daily, TODAY)
+        df30 = make_30m(pd.Series([1.0, 2.0, 3.0]), "2026-08-20 09:15")
+        ev = pb.evaluate_symbol("TEST", df30, self.DAILY_BULL, TODAY)
         self.assertEqual(len(ev["signals"]), 0)
 
 
@@ -120,18 +197,37 @@ class RowTests(unittest.TestCase):
     def test_build_rows_shape(self):
         ev = {
             "symbol": "TEST",
-            "metrics": {"price": 97.0, "ema10": 94.5},
+            "metrics": {"price": 101.0, "open": 105.0, "openActual": True,
+                        "ema10": 100.9, "ema20": 100.8, "ema50": 100.5,
+                        "ladder": True, "gpzMode": "plus"},
             "signals": [{"type": "PIVOT_BOSS_30M", "stars": "⭐⭐⭐",
-                         "ema10": 94.5, "h3": 93.75, "h4": 96.5, "h5": 97.42, "bc": 95.0}],
+                         "open": 105.0, "openActual": True, "ema10": 100.9,
+                         "h3": 101.75, "h4": 104.5, "h5": 105.42, "bc": 95.0,
+                         "gpz": "PLUS", "refDate": "2026-08-19"}],
         }
         rows = pb.build_rows([ev])
         self.assertEqual(len(rows), 1)
         sig, sym, caption = rows[0]
         self.assertEqual(sig, "PIVOT_BOSS_30M")
         self.assertEqual(sym, "TEST")
-        self.assertIn("⭐⭐⭐", caption)
         self.assertIn("TEST", caption)
-        self.assertIn("EMA10 94.5", caption)
+        self.assertIn("EMA10>20>50", caption)
+        self.assertIn("O 105.0", caption)
+        self.assertIn("GPZPLUS", caption)
+
+    def test_preopen_caption_tags_proxy(self):
+        ev = {
+            "symbol": "X",
+            "metrics": {"price": 101.0, "open": 105.0, "openActual": False,
+                        "ema10": 100.9, "ema20": 100.8, "ema50": 100.5,
+                        "ladder": True, "gpzMode": "plus"},
+            "signals": [{"type": "PIVOT_BOSS_30M", "stars": "⭐⭐⭐",
+                         "open": 105.0, "openActual": False, "ema10": 100.9,
+                         "h3": 101.75, "h4": 104.5, "h5": 105.42, "bc": 95.0,
+                         "gpz": "PLUS", "refDate": "2026-08-19"}],
+        }
+        caption = pb.build_rows([ev])[0][2]
+        self.assertIn("≈prevC", caption)
 
 
 if __name__ == "__main__":
