@@ -218,11 +218,12 @@ def push_watchlist(rows):
             return
         resp = session.post(
             f"{TV_LIST_API}custom/{wid}/replace/?unsafe=true",
-            json={"symbols": payload}, timeout=30,
+            json=payload, timeout=30,
         )
-        print(f"{'✅' if resp.status_code == 200 else '❌'} {account['label']}: updated '{TV_WATCHLIST_NAME}' (HTTP {resp.status_code})")
-        if resp.status_code != 200:
-            print(resp.text[:200])
+        ok = resp.status_code in (200, 201, 204)
+        print(f"{'✅' if ok else '❌'} {account['label']}: updated '{TV_WATCHLIST_NAME}' (HTTP {resp.status_code})")
+        if not ok:
+            print(resp.text[:300])
     except Exception as exc:
         print(f"⚠️ TV push failed: {exc}")
 
