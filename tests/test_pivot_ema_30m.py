@@ -105,10 +105,10 @@ class SignalTests(unittest.TestCase):
         self.assertEqual(sg["gpz"], "PLUS")
 
     def test_short_fires(self):
-        closes = np.linspace(103.0, 100.0, 70)  # falling → ladder down
+        closes = np.linspace(100.0, 87.0, 70)  # falling → ladder down
         df30 = make_30m(closes, "2026-08-18 12:00")
         ev = pb.evaluate_symbol("TEST", df30, self.DAILY_BEAR, TODAY,
-                                iep=83.0, prev_close_nse=100.0)
+                                iep=83.0, prev_close_nse=86.5)
         m = ev["metrics"]
         self.assertTrue(m["ladderDn"])
         self.assertTrue(m["prevClose"] < m["ema10"])
@@ -137,7 +137,7 @@ class SignalTests(unittest.TestCase):
 
     def test_gpz_off_allows_neutral_day(self):
         mid = make_daily("2026-08-19", 100, 90, 95)  # no GPZ either way
-        closes = np.linspace(100.0, 103.0, 70)
+        closes = np.linspace(90.0, 99.0, 70)  # EMA10 lands in (H3 97.75, H4 100.5)
         df30 = make_30m(closes, "2026-08-18 12:00")
         # H4=100.5 H5=105.56; iep 102 works; GPZ on → blocked, off → fires
         self.assertEqual(len(pb.evaluate_symbol("T", df30, mid, TODAY, iep=102.0, prev_close_nse=103.0, gpz_on=True)["signals"]), 0)
@@ -156,6 +156,22 @@ class SignalTests(unittest.TestCase):
         df30 = make_30m(closes, "2026-08-18 12:00")
         # prevClose BELOW EMA10 → no long even though ladder up
         ev = pb.evaluate_symbol("T", df30, self.DAILY_BULL, TODAY, iep=106.0, prev_close_nse=100.0)
+        self.assertEqual(len(ev["signals"]), 0)
+
+
+    def test_ema10_below_h3_rejects(self):
+        # EMA10 must sit between H3 and H4 — here it drifts below H3 (101.75)
+        closes = np.linspace(100.0, 101.0, 70)  # EMA10 ≈ 100.9 < H3
+        df30 = make_30m(closes, "2026-08-18 12:00")
+        ev = pb.evaluate_symbol("TEST", df30, self.DAILY_BULL, TODAY,
+                                iep=106.0, prev_close_nse=101.5)
+        self.assertEqual(len(ev["signals"]), 0)
+
+    def test_iep_above_h5_rejects(self):
+        closes = np.linspace(100.0, 103.0, 70)
+        df30 = make_30m(closes, "2026-08-18 12:00")
+        ev = pb.evaluate_symbol("T", df30, self.DAILY_BULL, TODAY,
+                                iep=111.0, prev_close_nse=103.0)  # > H5 110
         self.assertEqual(len(ev["signals"]), 0)
 
 

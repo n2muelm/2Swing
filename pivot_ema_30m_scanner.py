@@ -16,8 +16,10 @@ formulas EXACTLY as on pivotboss.com "The Camarilla Equation Explained":
     GPZ+ (bullish) = L3 > BC · GPZ- (bearish) = H3 < BC
 
 SIGNALS (30m EMA ladder on pre-market bars only; IEP from NSE pre-open):
-  🟢 LONG : EMA10 > EMA20 > EMA50 · H4 < IEP < H5 · prevClose > EMA10 · GPZ+
-  🔴 SHORT: EMA10 < EMA20 < EMA50 · L5 < IEP < L4 · prevClose < EMA10 · GPZ-
+  🟢 LONG  (all 6): EMA10 > EMA20 > EMA50 · H4 < IEP < H5 · IEP > EMA10
+                     Close > EMA10 (prev session close) · H4 > EMA10 > H3 · GPZ+
+  🔴 SHORT (mirror): EMA10 < EMA20 < EMA50 · L5 < IEP < L4 · IEP < EMA10
+                     Close < EMA10 · L4 < EMA10 < L3 · GPZ-
   SL: long = prev day LOW · short = prev day HIGH · qty = risk/SL floor-10
 
 UNIVERSE CASCADE (liquidity first, per user spec):
@@ -253,16 +255,28 @@ def evaluate_symbol(symbol: str, df_30m: pd.DataFrame, df_daily: pd.DataFrame,
     gpz_plus = ps["gpzBullish"]
     gpz_minus = ps["gpzBearish"]
 
-    # 🟢 LONG: H4 < IEP < H5 · ladder up · prevClose > EMA10 · GPZ+ (unless off)
-    if ladder_up and h4 < iep < h5 and close_above and (gpz_plus or not gpz_on):
+    # 🟢 LONG — all six conditions (user spec v4):
+    #   ladder up · H4<IEP<H5 · IEP>EMA10 · Close>EMA10 · H4>EMA10>H3 · GPZ+
+    if (ladder_up
+            and h4 < iep < h5
+            and iep > e10
+            and close_above
+            and h3 < e10 < h4
+            and (gpz_plus or not gpz_on)):
         out["signals"].append({
             "type": SIGNAL_LONG, "stars": "⭐⭐⭐",
             "iep": round(iep, 2), "sl": ps["refLow"],
             "h4": h4, "h5": h5, "gpz": "PLUS" if gpz_plus else "OFF",
             "refDate": ps["refDate"],
         })
-    # 🔴 SHORT: L5 < IEP < L4 · ladder down · prevClose < EMA10 · GPZ- (unless off)
-    if ladder_dn and l5 < iep < l4 and close_below and (gpz_minus or not gpz_on):
+    # 🔴 SHORT — mirror:
+    #   ladder dn · L5<IEP<L4 · IEP<EMA10 · Close<EMA10 · L4<EMA10<L3 · GPZ-
+    if (ladder_dn
+            and l5 < iep < l4
+            and iep < e10
+            and close_below
+            and l4 < e10 < l3
+            and (gpz_minus or not gpz_on)):
         out["signals"].append({
             "type": SIGNAL_SHORT, "stars": "⭐⭐⭐",
             "iep": round(iep, 2), "sl": ps["refHigh"],
@@ -383,7 +397,8 @@ def push_watchlist(rows_by_account, gpz_state: str, source: str, universe_n: int
             "###⭐⭐⭐ / ⭐⭐ / ⭐",
             f"###GPZ: DAILY ({gpz_state})",
             "###PRE-MARKET ONLY · NSE PRE-OPEN IEP",
-            "###30M CONFIRM: EMA10>20>50 (BUY) · EMA10<20<50 (SELL)",
+            "###30M CONFIRM: LONG ladder up · H4<IEP<H5 · IEP>C>EMA10 · H3<EMA10<H4",
+            "###SHORT mirror: ladder dn · L5<IEP<L4 · IEP<C<EMA10 · L4<EMA10<L3",
             f"###{source} · SL = PREV DAY LOW/HIGH · QTY = MULTIPLE OF 10",
         ]
         cur = None
