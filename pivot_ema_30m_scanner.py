@@ -15,12 +15,14 @@ formulas EXACTLY as on pivotboss.com "The Camarilla Equation Explained":
     BC = (H + L) / 2
     GPZ+ (bullish) = L3 > BC · GPZ- (bearish) = H3 < BC
 
-SIGNALS (30m EMA ladder on pre-market bars only; IEP from NSE pre-open):
-  🟢 LONG  (all 6): EMA10 > EMA20 > EMA50 · H4 < IEP < H5 · IEP > EMA10
-                     Close > EMA10 (prev session close) · H4 > EMA10 > H3 · GPZ+
-  🔴 SHORT (mirror): EMA10 < EMA20 < EMA50 · L5 < IEP < L4 · IEP < EMA10
-                     Close < EMA10 · L4 < EMA10 < L3 · GPZ-
-  SL: long = prev day LOW · short = prev day HIGH · qty = risk/SL floor-10
+SIGNALS — EXACT Chartink mirror (user's scanner, 21 Aug 2026). ALL conditions
+on the F&O universe, pre-market data (30m EMA200 needs ~1 month of 30m bars;
+daily EMA200 needs ~1 year of daily bars):
+  [30m]  Close > EMA10 · EMA10 > EMA20 · EMA20 > EMA50 · EMA50 > EMA200
+  [Day]  Close > EMA10 · EMA10 > EMA20 · EMA20 > EMA50 · EMA50 > EMA200
+  [GPZ]  (Daily H3 < Daily BC) OR (Daily L3 > Daily BC)   — GPZ− or GPZ+
+  [X]    30m EMA10 > Daily H3
+SL: prev day LOW · qty = risk/SL floor-10 (1Pre narration, both accounts).
 
 UNIVERSE CASCADE (liquidity first, per user spec):
   1. NSE F&O pre-open stocks (key=FO) — best liquidity (~200 names)
@@ -78,10 +80,12 @@ def ist_now() -> datetime:
 
 
 # ── NSE pre-open (indicative open / IEP) ─────────────────────────────────────
-def fetch_nse_preopen(key: str, today_iso: str) -> dict:
+def fetch_nse_preopen(key: str, today_iso):
     """NSE pre-open feed -> {SYMBOL: {"iep": float, "prevClose": float,
-    "when": str}}. Only entries whose per-symbol lastUpdateTime is TODAY are
-    kept (the API serves yesterday's snapshot outside pre-open hours).
+    "when": str}}. When today_iso is given, only entries whose per-symbol
+    lastUpdateTime is TODAY are kept (the API serves the previous session's
+    snapshot outside pre-open hours). today_iso=None keeps everything (used
+    for the mirror mode, which only needs the F&O symbol list).
     Non-fatal: returns {} on any failure."""
     out = {}
     try:
@@ -103,7 +107,7 @@ def fetch_nse_preopen(key: str, today_iso: str) -> dict:
             if not m:
                 continue
             when_iso = f"{m.group(3)}-{MONTHS[m.group(2).lower()]:02d}-{int(m.group(1)):02d}"
-            if when_iso != today_iso:
+            if today_iso is not None and when_iso != today_iso:
                 continue  # stale snapshot (previous session) — pre-market only
             try:
                 out[sym] = {
@@ -124,13 +128,20 @@ def _norm(sym: str) -> str:
 
 def resolve_universe(today_iso: str):
     """Tier 1: NSE F&O pre-open list (with IEPs). Tier 2: Stocks liquid
-    universe + IEPs from the ALL pre-open payload. Returns
-    (universe: [(symbol, iep, prevClose)], source_label)."""
+    universe + IEPs from the ALL pre-open payload. Tier 3 (mirror mode): the
+    FO pre-open SYMBOL LIST even when the session is stale/inactive — the
+    Chartink mirror has no IEP condition, only the F&O symbol list matters.
+    Returns (universe: [(symbol, iep, prevClose)], source_label)."""
     # Tier 1 — F&O pre-open (best liquidity, exactly the user's page)
     fo = fetch_nse_preopen("FO", today_iso)
     if len(fo) >= 60:
         uni = [(s, fo[s]["iep"], fo[s].get("prevClose")) for s in sorted(fo)]
         return uni, f"NSE F&O pre-open ({len(uni)} names)"
+    # Tier 3 — mirror mode: FO symbol list is valid even outside the session
+    fo_any = fetch_nse_preopen("FO", None)  # no date filter
+    if len(fo_any) >= 60:
+        uni = [(s, None, None) for s in sorted(fo_any)]
+        return uni, f"NSE F&O list, stale pre-open ({len(uni)} names)"
     # Tier 2 — Stocks liquid universe + ALL pre-open IEPs
     all_ieps = fetch_nse_preopen("ALL", today_iso) if len(fo) < 60 else {}
     symbols = load_universe_auto(350)
@@ -146,9 +157,9 @@ def resolve_universe(today_iso: str):
         if hit:
             uni.append((s, hit["iep"], hit.get("prevClose")))
     if not uni:
-        # still use the FO tier if it had anything at all
-        uni = [(s, fo[s]["iep"], fo[s].get("prevClose")) for s in sorted(fo)]
-        return uni, f"NSE F&O pre-open ({len(uni)} names, wide fallback)"
+        uni = [(s, fo_any[s]["iep"] if s in fo_any else None,
+                (fo_any[s] or {}).get("prevClose")) for s in sorted(fo_any)]
+        return uni, f"NSE F&O list ({len(uni)} names, wide fallback)"
     return uni, f"Stocks liquid universe ({len(uni)} names with IEP)"
 
 
@@ -205,12 +216,15 @@ def ema(series: pd.Series, span: int) -> float:
 
 
 def evaluate_symbol(symbol: str, df_30m: pd.DataFrame, df_daily: pd.DataFrame,
-                    today_iso: str, iep: float, prev_close_nse=None,
-                    gpz_on: bool = True) -> dict:
-    """Pre-market evaluation. PRE-MARKET ONLY: the 30m EMA ladder is computed
-    on bars STRICTLY BEFORE today (no live/current prices), the open is the
-    NSE pre-open IEP, and prevClose comes from NSE (fallback: last pre-market
-    30m close). LONG and SHORT signals are mirrored."""
+                    today_iso: str) -> dict:
+    """EXACT Chartink-mirror evaluation (user's screener, 21 Aug 2026).
+    PRE-MARKET ONLY — 30m EMAs computed on bars strictly before today, daily
+    EMAs on completed daily bars. All 10 conditions must pass:
+      30m : Close>EMA10 · EMA10>EMA20 · EMA20>EMA50 · EMA50>EMA200
+      Day : Close>EMA10 · EMA10>EMA20 · EMA20>EMA50 · EMA50>EMA200
+      GPZ : (H3 < BC) OR (L3 > BC)
+      X   : 30m EMA10 > Daily H3
+    """
     out = {"symbol": symbol, "signals": [], "metrics": {}}
     if df_30m is None or len(df_30m) < 60:
         return out
@@ -223,64 +237,63 @@ def evaluate_symbol(symbol: str, df_30m: pd.DataFrame, df_daily: pd.DataFrame,
     if ps is None:
         return out
 
-    # 1. EMA ladder — pre-market data only
-    e10 = ema(pre["Close"], 10)
-    e20 = ema(pre["Close"], 20)
-    e50 = ema(pre["Close"], 50)
-    if math.isnan(e10) or math.isnan(e20) or math.isnan(e50):
+    # ── 30m ladder (Chartink: 30 minute Close / EMA series) ──
+    c30 = float(pre["Close"].iloc[-1])
+    e10m = ema(pre["Close"], 10)
+    e20m = ema(pre["Close"], 20)
+    e50m = ema(pre["Close"], 50)
+    e200m = ema(pre["Close"], 200)
+    if any(math.isnan(x) for x in (e10m, e20m, e50m, e200m)):
         return out
-    ladder_up = e10 > e20 > e50
-    ladder_dn = e10 < e20 < e50
+    cond_30 = [
+        c30 > e10m,
+        e10m > e20m,
+        e20m > e50m,
+        e50m > e200m,
+    ]
 
-    # 2. Open = IEP (pre-market). 3. prevClose vs EMA10 (NSE prevClose first)
-    if iep is None:
-        return out  # no pre-open data for this name — pre-market only
-    prev_close = prev_close_nse if prev_close_nse else float(pre["Close"].iloc[-1])
-    close_above = prev_close > e10
-    close_below = prev_close < e10
+    # ── Daily ladder (completed daily bars only) ──
+    d = _naive(df_daily).dropna(subset=["Close"])
+    past = d[d.index < pd.Timestamp(today_iso)]
+    if len(past) < 200:
+        return out
+    dc = float(past["Close"].iloc[-1])
+    e10d = ema(past["Close"], 10)
+    e20d = ema(past["Close"], 20)
+    e50d = ema(past["Close"], 50)
+    e200d = ema(past["Close"], 200)
+    if any(math.isnan(x) for x in (e10d, e20d, e50d, e200d)):
+        return out
+    cond_day = [
+        dc > e10d,
+        e10d > e20d,
+        e20d > e50d,
+        e50d > e200d,
+    ]
 
-    out["metrics"] = {
-        "iep": round(iep, 2),
-        "prevClose": round(prev_close, 2),
-        "ema10": round(e10, 2),
-        "ema20": round(e20, 2),
-        "ema50": round(e50, 2),
-        "ladderUp": bool(ladder_up),
-        "ladderDn": bool(ladder_dn),
-        "pivots": ps,
-    }
-
-    h3, h4, h5 = ps["H3"], ps["H4"], ps["H5"]
-    l3, l4, l5 = ps["L3"], ps["L4"], ps["L5"]
+    # ── GPZ either + EMA10 > H3 ──
     gpz_plus = ps["gpzBullish"]
     gpz_minus = ps["gpzBearish"]
+    cond_gpz = gpz_plus or gpz_minus
+    cond_x = e10m > ps["H3"]
 
-    # 🟢 LONG — all six conditions (user spec v4):
-    #   ladder up · H4<IEP<H5 · IEP>EMA10 · Close>EMA10 · H4>EMA10>H3 · GPZ+
-    if (ladder_up
-            and h4 < iep < h5
-            and iep > e10
-            and close_above
-            and h3 < e10 < h4
-            and (gpz_plus or not gpz_on)):
+    out["metrics"] = {
+        "c30": round(c30, 2),
+        "e30": [round(x, 2) for x in (e10m, e20m, e50m, e200m)],
+        "dc": round(dc, 2),
+        "ed": [round(x, 2) for x in (e10d, e20d, e50d, e200d)],
+        "pivots": ps,
+        "cond30": [bool(x) for x in cond_30],
+        "condDay": [bool(x) for x in cond_day],
+        "condGpz": bool(cond_gpz),
+        "condX": bool(cond_x),
+    }
+
+    if all(cond_30) and all(cond_day) and cond_gpz and cond_x:
         out["signals"].append({
             "type": SIGNAL_LONG, "stars": "⭐⭐⭐",
-            "iep": round(iep, 2), "sl": ps["refLow"],
-            "h4": h4, "h5": h5, "gpz": "PLUS" if gpz_plus else "OFF",
-            "refDate": ps["refDate"],
-        })
-    # 🔴 SHORT — mirror:
-    #   ladder dn · L5<IEP<L4 · IEP<EMA10 · Close<EMA10 · L4<EMA10<L3 · GPZ-
-    if (ladder_dn
-            and l5 < iep < l4
-            and iep < e10
-            and close_below
-            and l4 < e10 < l3
-            and (gpz_minus or not gpz_on)):
-        out["signals"].append({
-            "type": SIGNAL_SHORT, "stars": "⭐⭐⭐",
-            "iep": round(iep, 2), "sl": ps["refHigh"],
-            "l4": l4, "l5": l5, "gpz": "MINUS" if gpz_minus else "OFF",
+            "iep": round(c30, 2), "sl": ps["refLow"],
+            "gpz": "PLUS" if gpz_plus else "MINUS",
             "refDate": ps["refDate"],
         })
     return out
@@ -396,10 +409,11 @@ def push_watchlist(rows_by_account, gpz_state: str, source: str, universe_n: int
             "###ORDER: ALL BUY FIRST. THEN SELL",
             "###⭐⭐⭐ / ⭐⭐ / ⭐",
             f"###GPZ: DAILY ({gpz_state})",
-            "###PRE-MARKET ONLY · NSE PRE-OPEN IEP",
-            "###30M CONFIRM: LONG ladder up · H4<IEP<H5 · IEP>C>EMA10 · H3<EMA10<H4",
-            "###SHORT mirror: ladder dn · L5<IEP<L4 · IEP<C<EMA10 · L4<EMA10<L3",
-            f"###{source} · SL = PREV DAY LOW/HIGH · QTY = MULTIPLE OF 10",
+            "###CHARTINK MIRROR · PRE-MARKET DATA",
+            "###30m: C>E10 · E10>E20 · E20>E50 · E50>E200",
+            "###Day: C>E10 · E10>E20 · E20>E50 · E50>E200",
+            "###+ 30m E10 > Daily H3",
+            f"###{source} · SL = PREV DAY LOW · QTY = MULTIPLE OF 10",
         ]
         cur = None
         for sig, sym, caption in rows:
@@ -435,51 +449,45 @@ def push_watchlist(rows_by_account, gpz_state: str, source: str, universe_n: int
             print(f"⚠️ {account['label']}: TV push failed: {exc}")
 
 
-def scan(universe, today_iso, gpz_on, label):
-    """Run evaluate_symbol over a universe. Returns [results]."""
+def scan(universe, today_iso, label):
+    """Run the Chartink-mirror evaluation over a universe. Returns [results]."""
     tickers = [f"{s}.NS" for s, _, _ in universe]
-    print(f"📥 {label}: fetching 30m (10d) + daily (5d) for {len(tickers)} names...")
-    # 10d of 30m bars ≈ 117 bars (~104 pre-market) — the scanner needs ≥60
-    # pre-market bars; 5d only delivers ~52 and silently kills EVERY symbol.
-    frames_30m = _download_batched(tickers, period="10d", interval="30m", batch_size=40)
-    frames_d = _download_batched(tickers, period="5d", interval="1d", batch_size=80)
+    print(f"📥 {label}: fetching 30m (1mo, for EMA200) + daily (1y, for EMA200) "
+          f"for {len(tickers)} names...")
+    frames_30m = _download_batched(tickers, period="1mo", interval="30m", batch_size=40)
+    frames_d = _download_batched(tickers, period="1y", interval="1d", batch_size=80)
     results = []
-    for s, iep, prev_close in universe:
+    for s, _iep, _pc in universe:
         ev = evaluate_symbol(s, frames_30m.get(f"{s}.NS"), frames_d.get(f"{s}.NS"),
-                             today_iso, iep, prev_close, gpz_on=gpz_on)
+                             today_iso)
         if ev["signals"]:
             results.append(ev)
-    n_long = sum(1 for e in results for g in e["signals"] if g["type"] == SIGNAL_LONG)
-    n_short = sum(1 for e in results for g in e["signals"] if g["type"] == SIGNAL_SHORT)
-    print(f"🔍 {label}: {n_long} LONG + {n_short} SHORT (gpz {'on' if gpz_on else 'off'})")
+    n = len(results)
+    print(f"🔍 {label}: {n} matches (Chartink mirror — all 10 conditions)")
     return results
 
 
 def main() -> int:
     today = ist_now()
     today_iso = (SCAN_AS_OF or today.strftime("%Y-%m-%d"))
-    print(f"💠 Pivot Boss + EMA 30m — PRE-MARKET ONLY · as-of {today_iso}")
-    print("📡 Universe: NSE F&O pre-open first, wider Stocks list if few signals, "
-          "GPZ dropped last")
+    print(f"💠 1Pre-Exp · Chartink Mirror (EMA ladders 30m+Daily · GPZ either · "
+          f"EMA10>H3) · as-of {today_iso}")
+    print("📡 Universe: NSE F&O pre-open (best liquidity)")
 
     universe, source = resolve_universe(today_iso)
     if not universe:
-        print("❌ No pre-open session active (no today-stamped IEPs). "
+        print("❌ No pre-open session data (no today-stamped IEPs). "
               "Run between 09:00-09:15 IST. Previous watchlist left untouched.")
         return 0
 
-    # Cascade: tier1 → tier2 → GPZ off (user spec)
-    results = scan(universe, today_iso, gpz_on=GPZ_ON, label=f"tier1 {source}")
-    gpz_state = "on" if GPZ_ON else "off"
-    if len(results) < MIN_SIGNALS and GPZ_ON:
-        results = scan(universe, today_iso, gpz_on=False, label=f"tierC {source} (GPZ skipped)")
-        gpz_state = "off (skipped)"
-    print(f"🎯 signals: {len(results)} (threshold {MIN_SIGNALS})")
+    results = scan(universe, today_iso, label=source)
+    gpz_state = "either (H3<BC or L3>BC)"
+    print(f"🎯 signals: {len(results)}")
 
     payload = {
         "generatedAt": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
         "generatedAtIST": today.strftime("%d.%m.%y %I:%M %p IST"),
-        "scanName": "1Pre-Exp · Pivot Boss + EMA 30m · PRE-MARKET",
+        "scanName": "1Pre-Exp · Chartink Mirror · EMA ladders + GPZ + EMA10>H3",
         "asOf": today_iso,
         "universeSource": source,
         "universeSize": len(universe),
@@ -504,10 +512,9 @@ def main() -> int:
         m = ev["metrics"]
         p = m["pivots"]
         for sg in ev["signals"]:
-            side = "BUY " if sg["type"] == SIGNAL_LONG else "SELL"
-            print(f"  {ev['symbol']:12s} {side} IEP ₹{sg['iep']:9.2f} SL ₹{sg['sl']:9.2f} "
-                  f"EMA {m['ema10']:.2f}/{m['ema20']:.2f}/{m['ema50']:.2f} "
-                  f"prevC {m['prevClose']:.2f} GPZ{sg['gpz']} ref {p['refDate']}")
+            print(f"  {ev['symbol']:12s} BUY 30mC ₹{m['c30']:9.2f} SL ₹{sg['sl']:9.2f} "
+                  f"30mE {m['e30'][0]:.2f}/{m['e30'][1]:.2f}/{m['e30'][2]:.2f}/{m['e30'][3]:.2f} "
+                  f"GPZ{sg['gpz']} ref {p['refDate']}")
     return 0
 
 
