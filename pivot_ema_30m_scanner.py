@@ -356,7 +356,10 @@ def build_rows(results, risk: int):
                 f"GPZ{sg['gpz']}",
             ]
             rows.append((sg["type"], sym, " · ".join(parts)))
-    rows.sort(key=lambda r: r[1])
+    # group by signal type (LONG block, then SHORT block), symbols alphabetical
+    # inside each — a single section header per type, never repeated (TV
+    # rejects duplicate ### notes with HTTP 422)
+    rows.sort(key=lambda r: (r[0], r[1]))
     return rows
 
 
@@ -420,8 +423,10 @@ def push_watchlist(rows_by_account, gpz_state: str, source: str, universe_n: int
 def scan(universe, today_iso, gpz_on, label):
     """Run evaluate_symbol over a universe. Returns [results]."""
     tickers = [f"{s}.NS" for s, _, _ in universe]
-    print(f"📥 {label}: fetching 30m (5d) + daily (5d) for {len(tickers)} names...")
-    frames_30m = _download_batched(tickers, period="5d", interval="30m", batch_size=40)
+    print(f"📥 {label}: fetching 30m (10d) + daily (5d) for {len(tickers)} names...")
+    # 10d of 30m bars ≈ 117 bars (~104 pre-market) — the scanner needs ≥60
+    # pre-market bars; 5d only delivers ~52 and silently kills EVERY symbol.
+    frames_30m = _download_batched(tickers, period="10d", interval="30m", batch_size=40)
     frames_d = _download_batched(tickers, period="5d", interval="1d", batch_size=80)
     results = []
     for s, iep, prev_close in universe:

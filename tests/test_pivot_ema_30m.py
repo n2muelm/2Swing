@@ -198,3 +198,25 @@ class UniverseTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class SectionHeaderTests(unittest.TestCase):
+    def test_no_duplicate_section_headers_when_sides_interleave(self):
+        results = [
+            {"symbol": "HINDZINC", "signals": [{"type": "LONG", "stars": "⭐⭐⭐", "iep": 582.0, "sl": 566.75, "gpz": "PLUS"}]},
+            {"symbol": "ADANIPORTS", "signals": [{"type": "LONG", "stars": "⭐⭐⭐", "iep": 1697.2, "sl": 1667.0, "gpz": "PLUS"}]},
+            {"symbol": "CUMMINSIND", "signals": [{"type": "SHORT", "stars": "⭐⭐⭐", "iep": 5116.0, "sl": 5347.0, "gpz": "MINUS"}]},
+        ]
+        rows = pb.build_rows(results, risk=5000)
+        # alphabetical symbol sort would interleave LONG/SHORT/LONG — the
+        # fixed sort must keep both LONG rows together so '###LONG' appears once
+        types = [r[0] for r in rows]
+        self.assertEqual(types, ["LONG", "LONG", "SHORT"])
+        # simulate the section header emission like push_watchlist does
+        headers = []
+        cur = None
+        for sig, _, _ in rows:
+            if sig != cur:
+                headers.append(sig)
+                cur = sig
+        self.assertEqual(headers, ["LONG", "SHORT"])  # each header exactly once
