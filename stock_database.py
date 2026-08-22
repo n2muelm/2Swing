@@ -361,6 +361,39 @@ def get_nse_scan_symbols() -> List[str]:
     return sorted(set(local))
 
 
+def get_cash_volume_symbols() -> List[str]:
+    """1Pre-Exp universe: n2mu2/Stocks india/cash_volume_symbols.txt — all
+    cash stocks with daily volume > 100k (Chartink export, user-provided
+    22 Aug 2026). Loaded via the GitHub contents API (repo is private; works
+    in Actions where GH_TOKEN is set). Empty list on any failure."""
+    path = os.environ.get("CASH_VOLUME_PATH", "india/cash_volume_symbols.txt")
+    url = f"https://api.github.com/repos/{STOCKS_REPO}/contents/{path}"
+    try:
+        resp = requests.get(url, headers=_gh_headers(), timeout=30)
+        resp.raise_for_status()
+        payload = resp.json()
+        raw = ""
+        if payload.get("encoding") == "base64" and payload.get("content"):
+            raw = base64.b64decode(payload["content"]).decode("utf-8")
+        else:
+            raw_headers = dict(_gh_headers())
+            raw_headers["Accept"] = "application/vnd.github.raw"
+            raw_resp = requests.get(url, headers=raw_headers, timeout=30)
+            raw_resp.raise_for_status()
+            raw = raw_resp.text
+        syms = [
+            line.strip().upper()
+            for line in raw.splitlines()
+            if line.strip() and all(ch.isalnum() or ch in "&-" for ch in line.strip())
+        ]
+        syms = sorted(set(syms))
+        print(f"[universe] {STOCKS_REPO}/{path}: {len(syms)} cash volume symbols")
+        return syms
+    except Exception as exc:
+        print(f"[universe] cash-volume list fetch failed: {exc}")
+        return []
+
+
 if __name__ == "__main__":
     us_syms = get_us_stocks_db()
     fno_lots = get_nse_fno_lot_sizes()

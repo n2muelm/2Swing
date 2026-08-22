@@ -131,14 +131,19 @@ def _norm(sym: str) -> str:
 
 
 def resolve_universe(today_iso: str):
-    """Chartink mirror runs on the CASH segment. Universe: the n2mu2/Stocks
-    liquid list (cash + F&O, ~350 names) first; fallback to the NSE F&O
-    pre-open symbol list (any date — the mirror has no IEP condition, only
-    the symbol list matters). Returns (universe, source_label)."""
-    symbols = load_universe_auto(UNIVERSE_CAP)
-    if symbols:
-        uni = [(s, None, None) for s in symbols]
-        return uni, f"Stocks liquid universe ({len(uni)} names, cash)"
+    """1Pre-Exp universe: ALL cash stocks with volume > 100k — the
+    user-provided Chartink export now committed to n2mu2/Stocks
+    (india/cash_volume_symbols.txt, 1,487 symbols). Fallback: NSE F&O
+    pre-open symbol list if the private repo cannot be read.
+    Returns (universe, source_label)."""
+    try:
+        from stock_database import get_cash_volume_symbols
+        syms = get_cash_volume_symbols()
+        if syms:
+            uni = [(s, None, None) for s in syms]
+            return uni, f"Cash volume>100k list ({len(uni)} names)"
+    except Exception:
+        pass
     fo_any = fetch_nse_preopen("FO", None)  # no date filter
     if len(fo_any) >= 60:
         uni = [(s, None, None) for s in sorted(fo_any)]
