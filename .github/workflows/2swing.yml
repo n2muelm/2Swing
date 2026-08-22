@@ -1,6 +1,11 @@
-name: 1Pre-Exp Scan → TV Watchlist "1Pre-Exp" (Pivot Boss + EMA 30m, auto-chained)
-run-name: "${{ inputs.narration || '1Pre-Exp scan — no narration given' }}"
+name: 2Swing-Exp Scan → merged TV Watchlist "2Swing" (desk 2 of 3, auto-chained)
+run-name: "${{ inputs.narration || '2Swing-Exp scan — no narration given' }}"
 
+# DESK IDENTITY (branch exp): RS-VCP SWING — the user's design with EMA-ladder
+# SL (VCP 11+ · NIFTY>SMA50 · RS>NIFTY 6m · fresh 20d high). This desk is
+# name-stamped "2Swing-Exp" — same as the branch — so all three 2Swing
+# techniques are recognisable inside the single merged TV watchlist "2Swing":
+#   1) 2Swing-exp2 (branch exp2) → 2) 2Swing-Exp (this branch) → 3) 2Swing (main)
 on:
   workflow_dispatch:
     inputs:
@@ -10,7 +15,7 @@ on:
         default: ""
         type: string
       include_chartink:
-        description: "Engine 1 — pull the public Chartink Atlas widget (Swing - JohnXWick, dashboard 447848) and merge it into the 2Swing watchlist"
+        description: "Engine 1 — pull the public Chartink Atlas widget (Swing - JohnXWick, dashboard 447848) into the 1Pre-Exp watchlist"
         required: true
         default: false
         type: boolean
@@ -21,8 +26,8 @@ permissions:
 jobs:
   sync:
     # PAUSED (user, 22 Aug 2026): Chartink-mirror method paused — set the
-    # repo variable PAUSE_EXP_SCANS=0 to resume. The watchlists keep their
-    # last pushes: 1Pre-Exp (Chartink mirror) and 2Swing-Exp (Gann 1D).
+    # repo variable PAUSE_EXP_SCANS=0 to resume. The watchlist keeps its
+    # last push: 1Pre-Exp (Chartink mirror).
     if: ${{ vars.PAUSE_EXP_SCANS != '1' }}
     runs-on: ubuntu-latest
     steps:
@@ -65,7 +70,7 @@ jobs:
           TV_SESSIONID_4: ${{ secrets.TV_SESSIONID_4 }}
           TV_SESSIONID_SIGN_4: ${{ secrets.TV_SESSIONID_SIGN_4 }}
           TV_SESSIONID_5: ${{ secrets.TV_SESSIONID_5 }}
-          TV_SESSIONID_SIGN_5: ${{ secrets.TV_SESSIONID_SIGN_5 }}
+          TV_SESSIONID_SIGN_5: ${{ secrets.TV_SESSIONID_5 }}
           TV_SESSIONID_6: ${{ secrets.TV_SESSIONID_6 }}
           TV_SESSIONID_SIGN_6: ${{ secrets.TV_SESSIONID_SIGN_6 }}
           TV_SESSIONID_7: ${{ secrets.TV_SESSIONID_7 }}
@@ -94,7 +99,7 @@ jobs:
           git add latest_results.json 2Swing_results.json chartink_results.json 2>/dev/null || true
           git add *.json 2>/dev/null || true
           git diff --staged --quiet || git commit -m "chore(1Pre-Exp): sync TV watchlist '1Pre-Exp' mirror [skip ci]"
-          git push origin "${{ github.ref_name }}" || echo "Nothing to push"
+          git push origin exp || echo "Nothing to push"
 
       - name: Upload results artifact
         if: always()
@@ -107,12 +112,13 @@ jobs:
           retention-days: 30
 
   swing-exp-mixed:
-    # 2Swing-Exp = original 2Swing VCP + Raj setups (FRESH/VWAP/PEG).
-    # NOT paused — runs on every dispatch (chain after 1Pre / 2Swing main),
-    # even while the Chartink mirror (1Pre-Exp) stays paused.
+    # DESK 2 — 2Swing-Exp = RS-VCP SWING (user design, EMA-ladder SL).
+    # NOT paused — runs on every dispatch (auto-chain after 2Swing-exp2).
+    # Publishes into the MERGED watchlist '2Swing' as section 2 of 3, then
+    # retires the old standalone exp lists.
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout 2Swing
+      - name: Checkout 2Swing (exp)
         uses: actions/checkout@v5
 
       - name: Setup Python 3.11
@@ -124,8 +130,10 @@ jobs:
       - name: Install dependencies
         run: pip install -r requirements.txt
 
-      - name: Run 2Swing-Exp (RS-VCP SWING → TV 2Swing-Exp)
+      - name: Run scanner — 2Swing-Exp (RS-VCP SWING · EMA-ladder SL)
         env:
+          # staging list only — the merged publisher below is the sole writer
+          # of the real '2Swing' watchlist, and retires '2Swing-Exp' after.
           TV_WATCHLIST_NAME: "2Swing-Exp"
           TV_SESSIONID: ${{ secrets.TV_SESSIONID }}
           TV_SESSIONID_SIGN: ${{ secrets.TV_SESSIONID_SIGN }}
@@ -134,12 +142,42 @@ jobs:
           STOCKS_REPO: n2mu2/Stocks
         run: python swing_exp_mixed.py
 
-      - name: Commit mix results
+      - name: Publish MERGED '2Swing' watchlist (2Swing-exp2 → 2Swing-Exp → 2Swing)
+        env:
+          SELF_SECTION: "exp"
+          TV_WATCHLIST_NAME: "2Swing"
+          RISK_APPETITE: "5000"
+          TV_SESSIONID: ${{ secrets.TV_SESSIONID }}
+          TV_SESSIONID_SIGN: ${{ secrets.TV_SESSIONID_SIGN }}
+          TV_SESSIONID_2: ${{ secrets.TV_SESSIONID_2 }}
+          TV_SESSIONID_SIGN_2: ${{ secrets.TV_SESSIONID_SIGN_2 }}
+          TV_SESSIONID_3: ${{ secrets.TV_SESSIONID_3 }}
+          TV_SESSIONID_SIGN_3: ${{ secrets.TV_SESSIONID_SIGN_3 }}
+          TV_SESSIONID_4: ${{ secrets.TV_SESSIONID_4 }}
+          TV_SESSIONID_SIGN_4: ${{ secrets.TV_SESSIONID_SIGN_4 }}
+          TV_SESSIONID_5: ${{ secrets.TV_SESSIONID_5 }}
+          TV_SESSIONID_SIGN_5: ${{ secrets.TV_SESSIONID_SIGN_5 }}
+          TV_SESSIONID_6: ${{ secrets.TV_SESSIONID_6 }}
+          TV_SESSIONID_SIGN_6: ${{ secrets.TV_SESSIONID_SIGN_6 }}
+          TV_SESSIONID_7: ${{ secrets.TV_SESSIONID_7 }}
+          TV_SESSIONID_SIGN_7: ${{ secrets.TV_SESSIONID_SIGN_7 }}
+          TV_SESSIONID_8: ${{ secrets.TV_SESSIONID_8 }}
+          TV_SESSIONID_SIGN_8: ${{ secrets.TV_SESSIONID_SIGN_8 }}
+          TV_SESSIONID_9: ${{ secrets.TV_SESSIONID_9 }}
+          TV_SESSIONID_SIGN_9: ${{ secrets.TV_SESSIONID_SIGN_9 }}
+          TV_SESSIONID_10: ${{ secrets.TV_SESSIONID_10 }}
+          TV_SESSIONID_SIGN_10: ${{ secrets.TV_SESSIONID_SIGN_10 }}
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          GH_TOKEN: ${{ secrets.GH_TOKEN || secrets.GH_PAT_FOR_SECRETS || secrets.GITHUB_TOKEN }}
+        run: python publish_merged_2swing.py
+
+      - name: Commit desk results + merged mirror (branch exp)
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
-          git add swing_exp_results.json 2>/dev/null || true
-          git diff --staged --quiet || git commit -m "chore(2Swing-Exp): sync mixed results (VCP + Raj setups) [skip ci]"
+          git add swing_exp_results.json merged_2swing_payload.json 2>/dev/null || true
+          git diff --staged --quiet || git commit -m "chore(2Swing-Exp): desk results + merged 2Swing mirror [skip ci]"
           (git pull --rebase origin exp || true) && git push origin exp || echo "Push skipped (race with another run)"
 
   paused:
@@ -147,4 +185,4 @@ jobs:
     runs-on: ubuntu-latest
     if: ${{ vars.PAUSE_EXP_SCANS == '1' }}
     steps:
-      - run: echo 'Chartink-mirror paused via repo variable PAUSE_EXP_SCANS=1 (2Swing → Settings → Actions → Variables → set 0 to resume). 1Pre-Exp and 2Swing-Exp keep their last pushed content.'
+      - run: echo 'Chartink-mirror paused via repo variable PAUSE_EXP_SCANS=1 (2Swing → Settings → Actions → Variables → set 0 to resume). 1Pre-Exp keeps its last pushed content.'
