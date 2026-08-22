@@ -50,81 +50,60 @@ def _pivot_highs(h, lr: int = 1) -> set:
     return out
 
 
-def doji_retest(df, lookback=4, pivot_window=30, band=0.03,
-                dry_vol_ratio=0.60, run_pct=0.03, break_vol_ratio=1.5):
-    """DOJI RETEST OF A BREAKOUT LEVEL — the real structure, nothing else.
+def ema10_retest(df, lookback=5, band_low=0.02, band_hi=0.01,
+                  run_pct=0.03, doji_body=0.20):
+    """The user's setup, calibrated on MUNJALAU (22 Aug 2026):
 
-      1. A swing-high pivot P forms in the last `pivot_window` sessions.
-      2. BREAKOUT: after P, a bar closes ABOVE the level (P's high) on
-         volume >= break_vol_ratio x 50-day average.
-      3. RUN-UP: price climbs >= run_pct above the level after the breakout.
-      4. PULLBACK: from the run-up peak, price comes back so the doji prints
-         ON the level — low within ±band AND close >= level.
-      5. Volume dries up on the doji (<= dry_vol_ratio x 50-day average).
-    Returns {} when absent, else the setup details."""
-    if df is None or len(df) < 60:
+      1. RUN-UP: within the last few sessions price traded >= run_pct above
+         EMA10 (a real extension, not drift along the line).
+      2. RETEST CANDLE: within the last `lookback` sessions, a candle's LOW
+         dips down to touch EMA10 from above — low in [EMA10*(1-band_low),
+         EMA10*(1+band_hi)].
+      3. HOLD: the retest candle CLOSES above EMA10 (buyers defended the
+         line — the candle that falls through and closes below is rejected).
+      4. DOJI flag: body <= doji_body x range → the preferred shape.
+      Returns {} when absent, else the setup details."""
+    if df is None or len(df) < 30:
         return {}
     d = df.dropna(subset=["Open", "High", "Low", "Close"])
-    if len(d) < 60:
+    if len(d) < 30:
         return {}
-    o, h, l, c, v = d["Open"], d["High"], d["Low"], d["Close"], d["Volume"]
+    o, h, l, c = d["Open"], d["High"], d["Low"], d["Close"]
+    e10 = c.ewm(span=10, adjust=False).mean()
     n = len(d)
-    vol50 = float(v.tail(50).mean()) if len(v) >= 50 else float("nan")
-    for i in range(n - 1, n - lookback - 1, -1):  # most recent doji first
+    for i in range(n - 1, n - lookback - 1, -1):  # most recent retest first
+        ema = float(e10.iloc[i])
+        if ema <= 0:
+            continue
+        low = float(l.iloc[i])
+        close = float(c.iloc[i])
+        # 2. touch the line from above
+        if not (ema * (1 - band_low) <= low <= ema * (1 + band_hi)):
+            continue
+        # 3. held: close back above EMA10
+        if close <= ema:
+            continue
+        # 1. run-up: prior extension above EMA10
+        prior = c.iloc[max(0, i - 6):i]
+        if len(prior) == 0 or float(prior.max()) < ema * (1 + run_pct):
+            continue
+        # 4. doji flag
         rng = float(h.iloc[i] - l.iloc[i])
-        if rng <= 0:
-            continue
         body = abs(float(c.iloc[i] - o.iloc[i]))
-        if body > 0.20 * rng:
-            continue  # not a doji
-        # 5. volume dry-up at the doji
-        if vol50 > 0 and float(v.iloc[i]) > dry_vol_ratio * vol50:
-            continue
-        # 1. swing-high pivot in the window BEFORE the doji
-        win_start = max(0, i - pivot_window)
-        pivots = _pivot_highs(h.iloc[win_start:i - 1].reset_index(drop=True))
-        if not pivots:
-            continue
-        pivots = {win_start + p for p in pivots}
-        doji_low = float(l.iloc[i])
-        doji_close = float(c.iloc[i])
-        matched = None
-        for p in sorted(pivots, reverse=True):  # most recent pivot first
-            level = float(h.iloc[p])
-            after_c = c.iloc[p + 1:i]
-            after_v = v.iloc[p + 1:i]
-            if len(after_c) < 3:
-                continue
-            # 2. real breakout: a close above the level with big volume
-            brk = [(k, float(after_c.iloc[k]), float(after_v.iloc[k]))
-                   for k in range(len(after_c))
-                   if float(after_c.iloc[k]) > level]
-            if not brk:
-                continue
-            if vol50 > 0 and not any(bv >= break_vol_ratio * vol50 for _, _, bv in brk):
-                continue  # no volume-confirmed breakout
-            # 3. run-up: peak close at least run_pct above the level
-            if float(after_c.max()) < level * (1 + run_pct):
-                continue
-            # 4. pullback: the doji is back ON the level and holds it
-            if level * (1 - band) <= doji_low <= level * (1 + band) \
-                    and doji_close >= level:
-                matched = level
-                break
-        if matched is None:
-            continue
+        is_doji = rng > 0 and body <= doji_body * rng
         return {
-            "dojiDate": str(d.index[i].date()),
-            "refLevel": round(matched, 2),
-            "dojiLow": round(doji_low, 2),
-            "dojiClose": round(doji_close, 2),
-            "volRatio": round(float(v.iloc[i]) / vol50, 2) if vol50 > 0 else None,
+            "retestDate": str(d.index[i].date()),
+            "ema10": round(ema, 2),
+            "low": round(low, 2),
+            "close": round(close, 2),
+            "lowVsEmaPct": round((low - ema) / ema * 100.0, 2),
+            "doji": bool(is_doji),
         }
     return {}
 
 
 def main() -> int:
-    print("🔥 2Swing-Exp · DOJI-RETEST × VCP 11+ (the user's setup, nothing else)")
+    print("🔥 2Swing-Exp · EMA10 RETEST × VCP 11+ (user's setup — calibrated on MUNJALAU)")
     symbols = eng.load_scan_universe()
     if not symbols:
         print("❌ No universe — aborting.")
@@ -178,28 +157,30 @@ def main() -> int:
     for s, score in vcp_scores.items():
         if score < MIN_VCP_SCORE:
             continue
-        ret = doji_retest(frames.get(f"{s}.NS"))
+        ret = ema10_retest(frames.get(f"{s}.NS"))
         if ret:
             hits.append({"symbol": s, "score": score, "retest": ret})
     hits.sort(key=lambda h: (-h["score"], h["symbol"]))
-    print(f"🔥 DOJI-RETEST × VCP ≥{MIN_VCP_SCORE}: {len(hits)}")
+    print(f"🔥 EMA10-RETEST × VCP ≥{MIN_VCP_SCORE}: {len(hits)}")
 
     # ── rows: 5K narration, SL = doji low (the defended level) ──
     now = ist_now()
     payload = [
         f"###Last updated: {now.strftime('%d.%m.%y %I:%M %p IST')}",
         f"###₹{RISK} risk per stock",
-        "###2Swing-Exp · 🔥 DOJI-RETEST × VCP 11+",
-        "###Breakout → pullback → doji on level → dry volume",
+        "###2Swing-Exp · EMA10 RETEST × VCP 11+",
+        "###Run-up → retest candle on EMA10 (preferably doji) → holds",
     ]
     for h in hits:
         s = h["symbol"]
         ret = h["retest"]
-        entry, stop, sl_pts, qty = eng.round_qty_5k_rule(ret["dojiClose"], ret["dojiLow"])
+        entry, stop, sl_pts, qty = eng.round_qty_5k_rule(ret["close"], ret["low"])
         t1, t2 = eng.compute_targets(entry, sl_pts)
-        caption = (f"⭐⭐⭐ 🔥 DOJI-RETEST x{h['score']} 🟢 BUY Q {qty} • "
+        kind = "DOJI" if ret["doji"] else "RETEST"
+        icon = "🔥" if ret["doji"] else "⭐"
+        caption = (f"⭐⭐⭐ {icon} EMA10-{kind} x{h['score']} 🟢 BUY Q {qty} • "
                    f"SL {sl_pts} • SL ₹ {stop} • T1 ₹ {t1} • T2 ₹ {t2} • "
-                   f"₹ {entry} • level ₹{ret['refLevel']:g} • {s}")
+                   f"₹ {entry} • EMA10 ₹{ret['ema10']:g} • {s}")
         payload.append(f"###{caption}")
         payload.append(eng.nse_to_tv_ticker(s))
 
@@ -219,7 +200,7 @@ def main() -> int:
     result_payload = {
         "generatedAt": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
         "generatedAtIST": ist_now().strftime("%d.%m.%y %I:%M %p IST"),
-        "scanName": "2Swing-Exp · DOJI-RETEST × VCP 11+",
+        "scanName": "2Swing-Exp · EMA10 RETEST × VCP 11+",
         "universeSize": len(symbols),
         "vcpScored": len(vcp_scores),
         "minScore": MIN_VCP_SCORE,
@@ -234,8 +215,9 @@ def main() -> int:
     print("\n═══ 2Swing-Exp rows ═══")
     for h in hits:
         r = h["retest"]
-        print(f"  {h['symbol']:12s} x{h['score']} level ₹{r['refLevel']:g} "
-              f"doji ₹{r['dojiClose']:g} ({r['dojiDate']})")
+        k = "DOJI " if r["doji"] else "RETEST"
+        print(f"  {h['symbol']:12s} x{h['score']} {k} EMA10 ₹{r['ema10']:g} "
+              f"low ₹{r['low']:g} close ₹{r['close']:g} ({r['retestDate']})")
     return 0
 
 
