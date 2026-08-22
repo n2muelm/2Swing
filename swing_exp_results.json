@@ -1,0 +1,252 @@
+{
+  "generatedAt": "2026-08-22T08:32:04Z",
+  "generatedAtIST": "22.08.26 02:02 PM IST",
+  "scanName": "2Swing-Exp · RS-VCP SWING",
+  "universeSize": 1168,
+  "regime": "on",
+  "minScore": 11,
+  "atrMult": 2.5,
+  "signalCount": 30,
+  "signals": [
+    {
+      "symbol": "WELCORP",
+      "score": 11,
+      "rs": 200.5,
+      "price": 2311.9,
+      "sl": 2138.24,
+      "atr": 69.46
+    },
+    {
+      "symbol": "MODISONLTD",
+      "score": 11,
+      "rs": 186.3,
+      "price": 405.95,
+      "sl": 362.66,
+      "atr": 17.32
+    },
+    {
+      "symbol": "UNIVASTU",
+      "score": 11,
+      "rs": 168.6,
+      "price": 172.45,
+      "sl": 149.21,
+      "atr": 9.3
+    },
+    {
+      "symbol": "BLISSGVS",
+      "score": 11,
+      "rs": 157.8,
+      "price": 580.15,
+      "sl": 509.28,
+      "atr": 28.35
+    },
+    {
+      "symbol": "SHILPAMED",
+      "score": 11,
+      "rs": 155.3,
+      "price": 820.95,
+      "sl": 728.1,
+      "atr": 37.14
+    },
+    {
+      "symbol": "INDSWFTLAB",
+      "score": 11,
+      "rs": 145.2,
+      "price": 329.59,
+      "sl": 279.27,
+      "atr": 20.13
+    },
+    {
+      "symbol": "PARAS",
+      "score": 11,
+      "rs": 143.5,
+      "price": 1499.6,
+      "sl": 1327.8,
+      "atr": 68.72
+    },
+    {
+      "symbol": "MENONBE",
+      "score": 11,
+      "rs": 139.4,
+      "price": 279.15,
+      "sl": 243.4,
+      "atr": 14.3
+    },
+    {
+      "symbol": "INDOBORAX",
+      "score": 11,
+      "rs": 108.6,
+      "price": 498.15,
+      "sl": 426.07,
+      "atr": 28.83
+    },
+    {
+      "symbol": "BLSE",
+      "score": 11,
+      "rs": 98.0,
+      "price": 321.1,
+      "sl": 293.66,
+      "atr": 10.98
+    },
+    {
+      "symbol": "MARINE",
+      "score": 11,
+      "rs": 96.7,
+      "price": 373.25,
+      "sl": 322.15,
+      "atr": 20.44
+    },
+    {
+      "symbol": "DEEPINDS",
+      "score": 11,
+      "rs": 88.2,
+      "price": 688.05,
+      "sl": 599.84,
+      "atr": 35.29
+    },
+    {
+      "symbol": "MARKSANS",
+      "score": 11,
+      "rs": 82.7,
+      "price": 320.85,
+      "sl": 284.37,
+      "atr": 14.59
+    },
+    {
+      "symbol": "AEROENTER",
+      "score": 11,
+      "rs": 82.2,
+      "price": 140.07,
+      "sl": 121.47,
+      "atr": 7.44
+    },
+    {
+      "symbol": "NRBBEARING",
+      "score": 11,
+      "rs": 74.2,
+      "price": 483.2,
+      "sl": 424.44,
+      "atr": 23.5
+    },
+    {
+      "symbol": "RATNAVEER",
+      "score": 11,
+      "rs": 73.4,
+      "price": 267.04,
+      "sl": 231.67,
+      "atr": 14.15
+    },
+    {
+      "symbol": "MANINDS",
+      "score": 11,
+      "rs": 73.2,
+      "price": 715.4,
+      "sl": 632.74,
+      "atr": 33.06
+    },
+    {
+      "symbol": "SALSTEEL",
+      "score": 11,
+      "rs": 71.7,
+      "price": 79.13,
+      "sl": 66.0,
+      "atr": 5.25
+    },
+    {
+      "symbol": "PREMIERPOL",
+      "score": 11,
+      "rs": 71.6,
+      "price": 88.99,
+      "sl": 76.99,
+      "atr": 4.8
+    },
+    {
+      "symbol": "JINDALSAW",
+      "score": 11,
+      "rs": 69.5,
+      "price": 291.65,
+      "sl": 268.87,
+      "atr": 9.11
+    },
+    {
+      "symbol": "MMP",
+      "score": 11,
+      "rs": 69.0,
+      "price": 406.35,
+      "sl": 350.17,
+      "atr": 22.47
+    },
+    {
+      "symbol": "JGCHEM",
+      "score": 11,
+      "rs": 67.9,
+      "price": 621.85,
+      "sl": 529.66,
+      "atr": 36.88
+    },
+    {
+      "symbol": "GHCLTEXTIL",
+      "score": 11,
+      "rs": 65.3,
+      "price": 123.77,
+      "sl": 110.53,
+      "atr": 5.3
+    },
+    {
+      "symbol": "RAMRAT",
+      "score": 11,
+      "rs": 58.4,
+      "price": 486.5,
+      "sl": 437.79,
+      "atr": 19.49
+    },
+    {
+      "symbol": "RISHABH",
+      "score": 11,
+      "rs": 58.4,
+      "price": 684.2,
+      "sl": 591.1,
+      "atr": 37.24
+    },
+    {
+      "symbol": "COMSYN",
+      "score": 11,
+      "rs": 58.2,
+      "price": 289.77,
+      "sl": 247.22,
+      "atr": 17.02
+    },
+    {
+      "symbol": "ASIANENE",
+      "score": 11,
+      "rs": 57.7,
+      "price": 470.3,
+      "sl": 405.51,
+      "atr": 25.91
+    },
+    {
+      "symbol": "STEELCAS",
+      "score": 11,
+      "rs": 56.8,
+      "price": 358.7,
+      "sl": 324.96,
+      "atr": 13.5
+    },
+    {
+      "symbol": "PNBHOUSING",
+      "score": 11,
+      "rs": 44.2,
+      "price": 1170.3,
+      "sl": 1085.42,
+      "atr": 33.95
+    },
+    {
+      "symbol": "MUNJALAU",
+      "score": 11,
+      "rs": 42.6,
+      "price": 115.13,
+      "sl": 100.43,
+      "atr": 5.88
+    }
+  ]
+}
