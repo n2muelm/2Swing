@@ -198,6 +198,28 @@ class MirrorSignalTests(unittest.TestCase):
         self.assertEqual(len(ev["signals"]), 1)  # same result as pre-market
 
 
+    def test_weekly_vwma_gate_dropped(self):
+        # Last completed week's volume below its VWMA — the old gate would
+        # reject, but it is dropped now (user, 22 Aug 2026) → still fires.
+        df30 = self._rising_30m()
+        dfd = gpz_bull_daily()
+        W = make_weekly(np.linspace(90, 100, 52), "2025-08-20")
+        W.iloc[-1, W.columns.get_loc("Volume")] = 500_000_000.0  # vol >> VWMA price
+        ev = pb.evaluate_symbol("TEST", df30, dfd, W, TODAY)
+        self.assertEqual(len(ev["signals"]), 1)
+        self.assertFalse(ev["metrics"]["condLiq"][1])  # metric still computed
+        self.assertTrue(ev["metrics"]["condLiq"][0])   # daily vol gate intact
+
+    def test_daily_volume_below_100k_rejects(self):
+        df30 = self._rising_30m()
+        dfd = gpz_bull_daily()
+        dfd.iloc[-1, dfd.columns.get_loc("Volume")] = 50_000.0
+        W = make_weekly(np.linspace(90, 100, 52), "2025-08-20")
+        ev = pb.evaluate_symbol("TEST", df30, dfd, W, TODAY)
+        self.assertFalse(ev["metrics"]["condLiq"][0])
+        self.assertEqual(len(ev["signals"]), 0)
+
+
 class RowTests(unittest.TestCase):
     def test_buy_narration_5k(self):
         ev = {"symbol": "ARTEMISMED",

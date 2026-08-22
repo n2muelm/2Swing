@@ -23,8 +23,8 @@ what Chartink computes outside market hours):
   [Day ALL] Close>EMA10 · EMA10>EMA20 · EMA20>EMA50 · EMA50>EMA200
   [GPZ ANY] Daily H3 < Daily BC  OR  Daily L3 > Daily BC
   [Band ALL] Daily H3 < 30m EMA10 < Daily H4
-  [Liq ALL] weekly volume > weekly VWMA(close,20)
-            daily volume > 100,000
+  [Liq ALL] daily volume > 100,000
+            (weekly-VWMA gate REMOVED per user, 22 Aug 2026)
 SL: prev day LOW · qty = risk/SL floor-10 (1Pre narration, both accounts).
 
 UNIVERSE CASCADE (liquidity first, per user spec):
@@ -206,7 +206,7 @@ def evaluate_symbol(symbol: str, df_30m: pd.DataFrame, df_daily: pd.DataFrame,
       Day ALL: C>E10 · E10>E20 · E20>E50 · E50>E200
       GPZ ANY: (Daily H3 < Daily BC) OR (Daily L3 > Daily BC)
       Band ALL: Daily H3 < 30m EMA10 < Daily H4
-      Liq  ALL: weekly volume > weekly VWMA(close,20) · daily volume > 100k
+      Liq  ALL: daily volume > 100k   (weekly VWMA gate removed per user)
     """
     out = {"symbol": symbol, "signals": [], "metrics": {}}
     if df_30m is None or len(df_30m) < 60:
@@ -262,8 +262,10 @@ def evaluate_symbol(symbol: str, df_30m: pd.DataFrame, df_daily: pd.DataFrame,
             w20 = w.tail(20)
             vol_w = float(w20["Volume"].iloc[-1])
             vwma_w = float((w20["Close"] * w20["Volume"]).sum() / max(1e-9, w20["Volume"].sum()))
-            cond_vol_w = vol_w > vwma_w
-    cond_liq = cond_vol_d and cond_vol_w
+            # Chartink's actual condition: weekly VWMA(close,20) > weekly volume
+            # (metric only — the gate itself is dropped per user, 22 Aug 2026)
+            cond_vol_w = vwma_w > vol_w
+    cond_liq = cond_vol_d  # weekly-VWMA gate dropped per user (22 Aug 2026)
 
     out["metrics"] = {
         "c30": round(c30, 2),
@@ -404,7 +406,7 @@ def push_watchlist(rows_by_account, gpz_state: str, source: str, universe_n: int
             "###30m: C>E10 · E10>E20 · E20>E50 · E50>E200",
             "###Day: C>E10 · E10>E20 · E20>E50 · E50>E200",
             "###+ Day H3 < 30m E10 < Day H4",
-            "###+ weekly vol > VWMA20 · daily vol > 100K",
+            "###+ daily vol > 100K (weekly-VWMA gate dropped)",
             f"###{source} · SL = PREV DAY LOW · QTY = MULTIPLE OF 10",
         ]
         cur = None
