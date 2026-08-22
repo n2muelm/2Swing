@@ -204,6 +204,109 @@ class MixedSelectionTests(unittest.TestCase):
         self.assertEqual(set(mixed["EEE"]["tags"]), {"FRESH", "VCP", "VWAP"})
 
 
+class DojiRetestTests(unittest.TestCase):
+    def _frame(self, closes, opens=None, highs=None, lows=None, vols=None):
+        n = len(closes)
+        idx = pd.bdate_range("2026-06-01", periods=n)
+        opens = opens if opens is not None else [c * 1.01 for c in closes]
+        highs = highs if highs is not None else [c * 1.01 for c in closes]
+        lows = lows if lows is not None else [c * 0.99 for c in closes]
+        vols = vols if vols is not None else [2_000_000.0] * n
+        return pd.DataFrame({"Open": opens, "High": highs, "Low": lows,
+                             "Close": closes, "Volume": vols}, index=idx)
+
+    def test_full_breakout_retest_doji_fires(self):
+        n = 80
+        closes = list(np.linspace(80.0, 100.0, n - 6))
+        highs = [c * 1.02 for c in closes]
+        lows = [c * 0.98 for c in closes]
+        # coil, pivot (swing high 110), coil, breakout, pullback, doji
+        closes += [102.0, 109.5, 103.0, 114.5, 110.5, 110.3]
+        highs  += [103.0, 110.0, 104.0, 115.0, 111.0, 111.0]
+        lows   += [100.0, 105.0, 101.0, 109.0, 109.5, 109.95]
+        opens = [c * 1.01 for c in closes]
+        opens[-1] = 110.35                    # doji body
+        vols = [2_000_000.0] * n
+        vols[-3] = 3_500_000.0                # breakout volume >= 1.5x
+        vols[-1] = 500_000.0                  # volume dry-up on the doji
+        df = self._frame(closes, opens=opens, highs=highs, lows=lows, vols=vols)
+        out = mix.doji_retest(df)
+        self.assertTrue(out)
+        self.assertAlmostEqual(out["refLevel"], 110.0, places=1)
+        self.assertLessEqual(out["volRatio"], 0.6)
+
+    def test_no_doji_returns_empty(self):
+        n = 80
+        closes = list(np.linspace(80.0, 100.0, n))
+        df = self._frame(closes)
+        self.assertEqual(mix.doji_retest(df), {})
+
+    def test_doji_without_breakout_rejected(self):
+        # doji near a rolling high but NO volume-confirmed breakout above
+        # the level -> the BLISSGVS-style false flag the user rejected
+        n = 80
+        closes = list(np.linspace(80.0, 100.0, n - 1))
+        highs = [c * 1.02 for c in closes]
+        lows = [c * 0.98 for c in closes]
+        closes += [102.0]; highs += [103.0]; lows += [101.0]
+        opens = [c * 1.01 for c in closes]
+        opens[-1] = 102.05                    # doji at the local top, no breakout
+        df = self._frame(closes, opens=opens, highs=highs, lows=lows)
+        self.assertEqual(mix.doji_retest(df), {})
+
+    def test_heavy_volume_doji_rejected(self):
+        n = 80
+        closes = list(np.linspace(80.0, 100.0, n - 6))
+        highs = [c * 1.02 for c in closes]
+        lows = [c * 0.98 for c in closes]
+        closes += [102.0, 109.5, 103.0, 114.5, 110.5, 110.3]
+        highs  += [103.0, 110.0, 104.0, 115.0, 111.0, 111.0]
+        lows   += [100.0, 105.0, 101.0, 109.0, 109.5, 109.95]
+        opens = [c * 1.01 for c in closes]
+        opens[-1] = 110.35
+        vols = [2_000_000.0] * n
+        vols[-3] = 3_500_000.0                # breakout volume passes
+        vols[-1] = 5_000_000.0                # NO dry-up -> rejected
+        df = self._frame(closes, opens=opens, highs=highs, lows=lows, vols=vols)
+        self.assertEqual(mix.doji_retest(df), {})
+
+    def test_doji_below_level_rejected(self):
+        n = 80
+        closes = list(np.linspace(80.0, 100.0, n - 6))
+        highs = [c * 1.02 for c in closes]
+        lows = [c * 0.98 for c in closes]
+        closes += [102.0, 109.5, 103.0, 114.5, 110.5, 109.0]
+        highs  += [103.0, 110.0, 104.0, 115.0, 111.0, 110.5]
+        lows   += [100.0, 105.0, 101.0, 109.0, 109.5, 108.0]  # broke below level
+        opens = [c * 1.01 for c in closes]
+        opens[-1] = 109.05
+        vols = [2_000_000.0] * n
+        vols[-3] = 3_500_000.0
+        vols[-1] = 500_000.0
+        df = self._frame(closes, opens=opens, highs=highs, lows=lows, vols=vols)
+        self.assertEqual(mix.doji_retest(df), {})
+
+
+class PremiumTierTests(unittest.TestCase):
+    def _vcp(self, sym, score=11):
+        return {"clean_symbol": sym, "tv_symbol": f"NSE:{sym}",
+                "stars": 5, "qty": 10, "sl_pts": 5, "sl_price": 100,
+                "t1": 110, "t2": 115, "price": 105, "score": score,
+                "context_tag": "[VCP COIL]", "buildup": None, "candle": "HAMMER"}
+
+    def test_score11_retest_goes_doji_family(self):
+        raj = {"FRESH": [], "VWAP": [{"clean_symbol": "AAA", "sessionClose": 104.0, "sessionLow": 99.0}], "PEG": []}
+        mixed, _, _ = mix.build_mixed([self._vcp("AAA", 11)], raj, retest_syms={"AAA"})
+        self.assertEqual(mixed["AAA"]["family"], "DOJI")
+        self.assertIn("DOJI-RETEST x11", mixed["AAA"]["caption"])
+
+    def test_score10_not_premium(self):
+        raj = {"FRESH": [], "VWAP": [{"clean_symbol": "BBB", "sessionClose": 104.0, "sessionLow": 99.0}], "PEG": []}
+        mixed, _, _ = mix.build_mixed([self._vcp("BBB", 10)], raj, retest_syms={"BBB"})
+        self.assertEqual(mixed["BBB"]["family"], "VCP")
+        self.assertNotIn("DOJI-RETEST", mixed["BBB"]["caption"])
+
+
 class MixedPayloadTests(unittest.TestCase):
     def test_section_headers_appear_once(self):
         import swing_exp_mixed as mix
@@ -219,12 +322,12 @@ class MixedPayloadTests(unittest.TestCase):
                     "caption": "⭐⭐ BUY Q 40 • ₹ 400"},
         }
         payload, count = mix.build_payload(mixed)
-        self.assertEqual(count, 4)
+        self.assertEqual(count, 3)  # VWAP-family rows are not emitted
         c = Counter(payload)
         for line, n in c.items():
             self.assertEqual(n, 1, f"duplicate line: {line!r}")
         # family grouping: VCP block is contiguous
-        fam_positions = [payload.index(f"###{f}") for f in ("FRESH", "VCP", "VWAP")]
+        fam_positions = [payload.index(f"###{f}") for f in ("FRESH", "VCP")]
         self.assertEqual(fam_positions, sorted(fam_positions))
         self.assertEqual(payload.count("###VCP"), 1)
 

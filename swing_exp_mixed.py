@@ -176,6 +176,93 @@ def run_raj(symbols, frames, frames_30m, rs_ranks):
     return out
 
 
+# ── DOJI RETEST × high VCP score (user's preferred setup, 22 Aug 2026) ────────
+def _pivot_highs(h: pd.Series, lr: int = 1) -> set:
+    """Swing-high indices: high[i] >= all highs in the ±lr window. Pure."""
+    out = set()
+    vals = h.values
+    n = len(vals)
+    for i in range(lr, n - lr):
+        if vals[i] == vals[i - lr:i + lr + 1].max():
+            out.add(i)
+    return out
+
+
+def doji_retest(df, lookback=4, pivot_window=30, band=0.03,
+                dry_vol_ratio=0.60, run_pct=0.03, break_vol_ratio=1.5):
+    """The user's favourite setup — DOJI RETEST OF A BREAKOUT LEVEL.
+
+    The REAL structure (not a doji near any high — BLISSGVS-style flags
+    are excluded by construction):
+      1. A swing-high pivot P forms in the last `pivot_window` sessions.
+      2. BREAKOUT: after P, a bar closes ABOVE the level (P's high) on
+         volume >= break_vol_ratio x 50-day average (real breakout).
+      3. RUN-UP: price climbs >= run_pct above the level after the breakout.
+      4. PULLBACK: from the run-up peak, price comes back down so the doji
+         prints ON the level — low within ±band AND close >= level.
+      5. Volume dries up on the doji (<= dry_vol_ratio x 50-day average).
+    Returns {} when absent, else the setup details."""
+    if df is None or len(df) < 60:
+        return {}
+    d = df.dropna(subset=["Open", "High", "Low", "Close"])
+    if len(d) < 60:
+        return {}
+    o, h, l, c, v = d["Open"], d["High"], d["Low"], d["Close"], d["Volume"]
+    n = len(d)
+    vol50 = float(v.tail(50).mean()) if len(v) >= 50 else float("nan")
+    for i in range(n - 1, n - lookback - 1, -1):  # most recent doji first
+        rng = float(h.iloc[i] - l.iloc[i])
+        if rng <= 0:
+            continue
+        body = abs(float(c.iloc[i] - o.iloc[i]))
+        if body > 0.20 * rng:
+            continue  # not a doji
+        # 5. volume dry-up at the doji
+        if vol50 > 0 and float(v.iloc[i]) > dry_vol_ratio * vol50:
+            continue
+        # 1. swing-high pivot in the window BEFORE the doji
+        win_start = max(0, i - pivot_window)
+        pivots = _pivot_highs(h.iloc[win_start:i - 1].reset_index(drop=True))
+        if not pivots:
+            continue
+        pivots = {win_start + p for p in pivots}
+        doji_low = float(l.iloc[i])
+        doji_close = float(c.iloc[i])
+        matched = None
+        for p in sorted(pivots, reverse=True):  # most recent pivot first
+            level = float(h.iloc[p])
+            after_c = c.iloc[p + 1:i]
+            after_v = v.iloc[p + 1:i]
+            if len(after_c) < 3:
+                continue
+            # 2. real breakout: a close above the level with big volume
+            brk = [(k, float(after_c.iloc[k]), float(after_v.iloc[k]))
+                   for k in range(len(after_c))
+                   if float(after_c.iloc[k]) > level]
+            if not brk:
+                continue
+            if vol50 > 0 and not any(bv >= break_vol_ratio * vol50 for _, _, bv in brk):
+                continue  # no volume-confirmed breakout
+            # 3. run-up: peak close at least run_pct above the level
+            if float(after_c.max()) < level * (1 + run_pct):
+                continue
+            # 4. pullback: the doji is back ON the level and holds it
+            if level * (1 - band) <= doji_low <= level * (1 + band) \
+                    and doji_close >= level:
+                matched = level
+                break
+        if matched is None:
+            continue
+        return {
+            "dojiDate": str(d.index[i].date()),
+            "refLevel": round(matched, 2),
+            "dojiLow": round(doji_low, 2),
+            "dojiClose": round(doji_close, 2),
+            "volRatio": round(float(v.iloc[i]) / vol50, 2) if vol50 > 0 else None,
+        }
+    return {}
+
+
 # ── caption builders ─────────────────────────────────────────────────────────
 def fresh_row(s, it):
     entry, stop, sl_pts, qty = eng.round_qty_5k_rule(it["close"], it["sma50"])
@@ -197,13 +284,15 @@ def vcp_row(it):
 
 
 # ── selection (Option A, user 22 Aug 2026) ──────────────────────────────────
-def build_mixed(vcp_items, raj_items):
+def build_mixed(vcp_items, raj_items, retest_syms=None):
     """PURE INTERSECTION (user, 22 Aug 2026): a row exists only when BOTH
     engines agree — the original 2Swing VCP engine AND at least one Raj
     setup (FRESH/VWAP/PEG). Standalone FRESH, standalone VWAP/PEG and
-    unconfirmed VCP are all dropped. Family = FRESH when the name is a
-    fresh pass, else VCP. Pure helper — testable.
+    unconfirmed VCP are all dropped.
+    PREMIUM TIER: rows whose VCP score >= 11 AND a doji-retest fired are
+    re-familied as DOJI — the user's preferred setup ("nothing like that").
     Returns (mixed, dropped_vcp, dropped_fresh)."""
+    retest_syms = retest_syms or set()
     vcp_by_sym = {it["clean_symbol"]: it for it in vcp_items}
     fresh_by_sym = {it["clean_symbol"]: it for it in raj_items["FRESH"]}
     vwap_syms = {it["clean_symbol"] for it in raj_items["VWAP"]}
@@ -226,7 +315,13 @@ def build_mixed(vcp_items, raj_items):
             tags.append("VWAP")
         if s in peg_syms:
             tags.append("PEG")
+        # premium: user's doji-retest with max VCP score
+        if int(it.get("score") or 0) >= 11 and s in retest_syms:
+            row["family"] = "DOJI"
+            row["caption"] = (f"⭐⭐⭐ 🔥 DOJI-RETEST x{int(it.get('score'))} • "
+                              + row["caption"])
         row["tags"] = tags
+        row["vcp_score"] = int(it.get("score") or 0)
         mixed[s] = row
     dropped_fresh = sum(1 for s in fresh_by_sym if s not in vcp_by_sym)
     return mixed, dropped_vcp, dropped_fresh
@@ -243,7 +338,7 @@ def build_payload(mixed_rows):
         "###VCP rows: confirmed by +VWAP/+PEG",
     ]
     count = 0
-    for fam in ("FRESH", "VCP", "VWAP", "PEG"):
+    for fam in ("DOJI", "FRESH", "VCP"):
         fam_syms = [s for s in mixed_rows if mixed_rows[s]["family"] == fam]
         if not fam_syms:
             continue
@@ -300,8 +395,11 @@ def main() -> int:
     print(f"🔍 FRESH: {len(raj_items['FRESH'])} · VWAP: {len(raj_items['VWAP'])} · "
           f"PEG: {len(raj_items['PEG'])}")
 
+    retest_syms = {s for s in symbols if doji_retest(frames.get(f"{s}.NS"))}
+    print(f"🔍 DOJI-RETEST fired: {len(retest_syms)}")
+
     # ── selection: INTERSECTION — both engines must agree ──
-    mixed, dropped_vcp, dropped_fresh = build_mixed(vcp_items, raj_items)
+    mixed, dropped_vcp, dropped_fresh = build_mixed(vcp_items, raj_items, retest_syms)
     print(f"🎯 selected: {len(mixed)} rows (2Swing VCP ∩ Raj) · "
           f"dropped {dropped_vcp} unconfirmed VCP + {dropped_fresh} standalone FRESH")
 
