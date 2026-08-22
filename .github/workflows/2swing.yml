@@ -124,7 +124,7 @@ jobs:
       - name: Install dependencies
         run: pip install -r requirements.txt
 
-      - name: Run 2Swing-Exp mix (original VCP + Raj setups → TV 2Swing-Exp)
+      - name: Run 2Swing-Exp (🔥 DOJI-RETEST × VCP 11+ → TV 2Swing-Exp)
         env:
           TV_WATCHLIST_NAME: "2Swing-Exp"
           TV_SESSIONID: ${{ secrets.TV_SESSIONID }}

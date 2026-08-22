@@ -37,7 +37,7 @@ def run_gann_1d():
 
 def run_swing_exp_mixed():
     print("\n" + "=" * 60)
-    print("🎛️ 2Swing-Exp MIX: original 2Swing VCP + Raj setups → TV 2Swing-Exp")
+    print("🔥 2Swing-Exp: DOJI-RETEST × VCP 11+ → TV 2Swing-Exp (Raj parked)")
     print("=" * 60)
     try:
         result = subprocess.run([sys.executable, "swing_exp_mixed.py"], capture_output=False)
@@ -157,7 +157,7 @@ if __name__ == "__main__":
     # Pivot Boss + EMA 30m (1Pre-Exp, Chartink mirror — paused via repo var)
     run_pivot_ema_30m()
 
-    # 2Swing-Exp = original VCP + Raj setups (Gann retired, 22 Aug 2026)
+    # 2Swing-Exp = the user's doji-retest × VCP 11+ (Raj/Gann parked, 22 Aug 2026)
     run_swing_exp_mixed()
 
     print("\n✅ 1Pre-Exp run done — TV '1Pre-Exp' = Pivot Boss + EMA 30m")
