@@ -738,6 +738,18 @@ def main():
         f"<b>2SWING · rest ({len(rest_items)})</b>\n" + ("\n".join(rest_tg) if rest_tg else "None."),
     ]
 
+    # Merged-watchlist mirror: embed the exact TV payload(s) this run built so
+    # the exp/exp2 merged publisher can re-publish the main desk "as it is"
+    # (section 3 of 2Swing) from latest_results.json without re-scanning.
+    _accounts_for_mirror = get_tradingview_accounts()
+    _per_account_mirror = (
+        {
+            acc["label"]: build_watchlist_payload(ai_items, rest_items, acc["risk"])
+            for acc in _accounts_for_mirror
+        }
+        if _accounts_for_mirror
+        else {}
+    )
     output_data = {
         "lastUpdated": datetime.now().strftime("%d.%m.%y %I:%M %p IST"),
         "scanName": "2Swing (PineScript Mega VCP + AI overlay)",
@@ -746,6 +758,8 @@ def main():
         "watchlistMinStars": min_stars,
         "aiCount": len(ai_items),
         "aiSymbols": [it["clean_symbol"] for it in ai_items],
+        "tvPayload": watchlist_payload,
+        "tvPayloadsByAccount": _per_account_mirror,
         "symbols": [
             {
                 "symbol": item["clean_symbol"],
@@ -774,12 +788,9 @@ def main():
     print("📁 Saved latest_results.json successfully.")
 
     # 1. Update TradingView Custom Watchlist ('2Swing') — A1 ₹5K / A2 ₹1K
-    accounts = get_tradingview_accounts()
+    accounts = _accounts_for_mirror
     if accounts:
-        per_account = {
-            acc["label"]: build_watchlist_payload(ai_items, rest_items, acc["risk"])
-            for acc in accounts
-        }
+        per_account = _per_account_mirror
         update_tradingview_final(watchlist_payload, accounts, per_account_payloads=per_account)
     else:
         print("⚠️ TradingView update skipped: TV_SESSIONID secret not set in environment.")

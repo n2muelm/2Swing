@@ -15,7 +15,7 @@ import sys
 import requests
 
 TV_LIST_API = "https://www.tradingview.com/api/v1/symbols_list/"
-DEFAULT_TARGETS = ["2Swing-Exp", "2Swing-Exp2"]
+DEFAULT_TARGETS = ["2Swing-Exp", "2Swing-Exp2"]  # retired standalone exp lists → pointer into merged '2Swing'
 
 
 def session_account1():
@@ -55,7 +55,7 @@ def main() -> int:
         return 1
     lists = lresp.json()
 
-    note = "###Cleared — awaiting fresh scan"
+    note = "###↪ Moved — 2Swing-exp2 & 2Swing-Exp are now desks INSIDE watchlist '2Swing' (merged 22 Aug 2026)"
     failed = 0
     for target in targets:
         wl = next((x for x in lists if x.get("name") == target), None)

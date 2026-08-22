@@ -9,6 +9,25 @@
 
 **Single workflow `2Swing — Unified Swing Engine` pushes merged picks to TV watchlist `2Swing` (mirror). Nothing else interferes.**
 
+## Merged watchlist `2Swing` — 3 desks (22 Aug 2026)
+
+User rule: every working 2Swing technique lives in the ONE TradingView
+watchlist **`2Swing`**, as a labelled desk, in this exact order:
+
+| # | Desk | Technique | Lives on branch | Publishes minutes after |
+|---|---|---|---|---|
+| 1️⃣ | **`2Swing-exp2`** | 🔥 DOJI-RETEST × VCP 11/12 (locked; SL = retest-candle low) | `exp2` | main 2Swing scan |
+| 2️⃣ | **`2Swing-Exp`** | RS-VCP SWING — user's design (VCP 11+ · NIFTY>SMA50 · RS · fresh 20d high; **EMA-ladder SL**) | `exp` | exp2 |
+| 3️⃣ | **`2Swing`** | this engine's tape — **as it is** (🧪 AI overlay → 5★→4★→3★) | `main` | — (its own run) |
+
+Chain: `main` scan ✅ → auto-dispatches `exp2` ✅ → auto-dispatches `exp`.
+Each branch recomputes only its own desk and re-publishes the whole merged
+list via `publish_merged_2swing.py` (identical vendored copy on exp/exp2;
+desk captions rebuilt 1:1 from each branch's committed results JSON).
+The old standalone lists `2Swing-Exp` / `2Swing-Exp2` are retired to a
+pointer note after each merged push (Account 1), and can be cleared manually
+any time via *Clear Experimental Watchlists*.
+
 ## How it works
 
 ```

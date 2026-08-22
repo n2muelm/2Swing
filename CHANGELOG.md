@@ -1,5 +1,33 @@
 # Changelog
 
+## 2026-08-22 — 🧬 One watchlist `2Swing`, 3 desks (merged-chain layout)
+
+User request (22 Aug 2026): *"Total how many techniques are working under/for
+2Swing? rename them as per their setup in their repo to recognise them
+easily. then push them all under tv wl in this sequence: 1) 2Swing-exp2 —
+your doji-retest × VCP 11/12, 2) 2Swing-Exp — RS-VCP SWING (my design,
+EMA-ladder SL), 3) 2Swing as it is."*
+
+Answer: **3 active techniques** — 🔥 DOJI-RETEST × VCP 11/12 (`exp2`,
+locked), RS-VCP SWING (`exp`, user design), and the main 2Swing engine
+(`main`). Plus parked: Gann 1D (retired), Raj FRESH/VWAP/PEG (parked),
+1Pre-Exp Chartink mirror (paused by repo variable).
+
+- Desks are name-stamped after their branches: `2Swing-exp2`, `2Swing-Exp`,
+  `2Swing` — visible as section bars inside the single TV watchlist `2Swing`.
+- `swing_engine.py` now embeds `tvPayload` + `tvPayloadsByAccount` inside
+  `latest_results.json` (mirror of exactly what this engine pushes) so the
+  exp/exp2 merged publisher can re-publish desk 3 *as it is*. Push behaviour
+  itself is unchanged.
+- Chain rebuilt: `main` ✅ → dispatch `exp2` ✅ → dispatch `exp`
+  (`chain-exp2.yml` + reworked `chain-exp.yml`); each branch republishes the
+  merged list. No cron anywhere.
+- Legacy standalone lists `2Swing-Exp` / `2Swing-Exp2` retire to a pointer
+  note automatically after each merged push (Account 1); the manual
+  *Clear Experimental Watchlists* workflow now writes the same pointer.
+
+All notable changes to **2Swing** are recorded here.
+
 ## 2026-08-18 — EMA angle removed (moved to APTools)
 - ema_angle_rating.py deleted: the import was dead code — angle and
   VCP coil are contradictory (tight range = flat EMA), so 2Swing's

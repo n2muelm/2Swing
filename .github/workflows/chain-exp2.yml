@@ -1,0 +1,39 @@
+name: Auto-Chain — 2Swing-exp2 After 2Swing Main
+run-name: "Chain: 2Swing main done → run 2Swing-exp2 (doji-retest)"
+
+# Merged-watchlist chain (22 Aug 2026), user-ordered:
+#   main (2Swing) → exp2 (2Swing-exp2) → exp (2Swing-Exp)
+# Each branch re-publishes the merged TV watchlist '2Swing' with the 3 desks
+# in order: 2Swing-exp2 → 2Swing-Exp → 2Swing. No cron anywhere — every run
+# is manual or auto-chained.
+on:
+  workflow_run:
+    workflows: ['2Swing Main Scan → TV Watchlist "2Swing"']
+    types: [completed]
+    branches: [main]
+
+permissions:
+  actions: write
+
+jobs:
+  chain-exp2:
+    name: Dispatch 2Swing-exp2 on exp2
+    runs-on: ubuntu-latest
+    if: github.event.workflow_run.conclusion == 'success'
+    steps:
+      - name: Dispatch 2Swing-exp2 workflow (exp2 branch)
+        env:
+          GH_TOKEN: ${{ secrets.GH_TOKEN || secrets.GITHUB_TOKEN }}
+          NARRATION: ${{ github.event.workflow_run.display_title }}
+        run: |
+          gh api -X POST "repos/n2mu2/2Swing/actions/workflows/2swing.yml/dispatches" \
+            -f ref=exp2 \
+            -f "inputs[narration]=Auto-chain after 2Swing main: ${NARRATION}"
+          echo "✅ 2Swing-exp2 dispatched on exp2 (desk 1 of merged '2Swing')"
+
+  skipped:
+    name: Skipped (main run did not succeed)
+    runs-on: ubuntu-latest
+    if: github.event.workflow_run.conclusion != 'success'
+    steps:
+      - run: echo "2Swing main finished '${{ github.event.workflow_run.conclusion }}' — merged chain not started."
