@@ -138,6 +138,24 @@ class Ema10RetestTests(unittest.TestCase):
         df.loc[df.index[-2], "Open"] = df.loc[df.index[-2], "Close"] + 0.05
         self.assertEqual(mix.ema10_retest(df), {})     # last candle too extended
 
+    def test_above_ema20_but_ok_vs_ema10_accepted(self):
+        # user rule: only EMA10 matters — a name 5%+ over EMA20 but within
+        # 5% of EMA10 still qualifies
+        closes = list(np.linspace(80.0, 110.0, 40)) + [115.0, 119.0, 120.0, 118.0, 114.9, 116.0]
+        df = self._frame(closes)
+        e10 = df["Close"].ewm(span=10, adjust=False).mean()
+        e20 = df["Close"].ewm(span=20, adjust=False).mean()
+        last_close = df["Close"].iloc[-1]
+        assert last_close > e20.iloc[-1] * 1.05, "fixture: must be >5% above EMA20"
+        assert last_close <= e10.iloc[-1] * 1.05, "fixture: must be within 5% of EMA10"
+        ema = float(e10.iloc[-2])
+        df.loc[df.index[-2], "Low"] = ema * 0.995      # retest touches EMA10
+        df.loc[df.index[-2], "Open"] = df.loc[df.index[-2], "Close"] + 0.05  # doji
+        df.loc[df.index[-1], "Low"] = ema * 1.02       # hold bar above touch band
+        df.loc[df.index[-1], "High"] = ema * 1.04
+        out = mix.ema10_retest(df)
+        self.assertTrue(out)
+
     def test_non_doji_retest_flagged(self):
         closes = list(np.linspace(80.0, 110.0, 40)) + [115.0, 119.0, 120.0, 118.0, 114.9, 115.2]
         df = self._frame(closes)

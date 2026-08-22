@@ -179,8 +179,7 @@ def retest_matrix(C, H, L, e10):
     touch = (L >= e10 * 0.98) & (L <= e10 * 1.01)
     hold = C > e10
     ok = runup >= e10 * 1.03
-    e20 = pd.DataFrame(C).ewm(span=20, adjust=False).mean().values
-    not_extended = (C <= e10 * 1.05) & (C <= e20 * 1.05)
+    not_extended = C <= e10 * 1.05   # EMA10-only guard (user spec)
     return ok, touch & hold & ok & not_extended
 
 

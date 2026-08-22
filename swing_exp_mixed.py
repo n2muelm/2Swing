@@ -66,7 +66,7 @@ def ema10_retest(df, lookback=5, band_low=0.02, band_hi=0.01,
         the wicks make up >= 70% of the candle — the long-wick indecision
         shape. Non-doji retests are still listed as ⭐ RETEST.
      5. EXTENSION GUARD: the last candle's close must not be >5% above
-        EMA10 or EMA20 (entry must sit near the averages).
+        EMA10 only (EMA20 guard removed per user, 22 Aug 2026).
       Returns {} when absent, else the setup details."""
     if df is None or len(df) < 30:
         return {}
@@ -75,16 +75,13 @@ def ema10_retest(df, lookback=5, band_low=0.02, band_hi=0.01,
         return {}
     o, h, l, c = d["Open"], d["High"], d["Low"], d["Close"]
     e10 = c.ewm(span=10, adjust=False).mean()
-    e20 = c.ewm(span=20, adjust=False).mean()
     n = len(d)
     # 6. extension guard (user, 22 Aug 2026): the LAST completed candle's
-    #    close must not be >5% above EMA10 or EMA20 — no chasing after the
-    #    retest; the entry must still sit near the averages.
+    #    close must not be >5% above EMA10 — no chasing after the retest.
+    #    (EMA20 guard removed per user: 'rule out only the ones 5% above ema10')
     last_close = float(c.iloc[-1])
     e10_last = float(e10.iloc[-1])
-    e20_last = float(e20.iloc[-1])
-    if last_close > e10_last * (1 + max_ext_pct) or \
-            last_close > e20_last * (1 + max_ext_pct):
+    if last_close > e10_last * (1 + max_ext_pct):
         return {}
     for i in range(n - 1, n - lookback - 1, -1):  # most recent retest first
         ema = float(e10.iloc[i])
@@ -115,9 +112,7 @@ def ema10_retest(df, lookback=5, band_low=0.02, band_hi=0.01,
             "lowVsEmaPct": round((low - ema) / ema * 100.0, 2),
             "doji": bool(is_doji),
             "lastClose": round(last_close, 2),
-            "lastExtPct": round(max(
-                (last_close / e10_last - 1) * 100.0,
-                (last_close / e20_last - 1) * 100.0), 2),
+            "lastExtPct": round((last_close / e10_last - 1) * 100.0, 2),
         }
     return {}
 
