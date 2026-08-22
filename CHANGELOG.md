@@ -1,6 +1,23 @@
 # Changelog
 
-## 2026-08-22 — 🧬 Desk identity: 2Swing-exp2 + merged watchlist "2Swing"
+## 2026-08-22 (rev.) — 🧬 4 desks: the AI overlay is its own desk now
+
+User correction (22 Aug 2026): *"first will be dodgy (doji), second RS,
+third AI, fourth 2Swing, which will be having most of the stocks."*
+
+Desk order inside the merged watchlist `2Swing` is now:
+
+1️⃣ **`2Swing-exp2`** — 🔥 DOJI-RETEST × VCP 11/12 (branch exp2)
+2️⃣ **`2Swing-Exp`** — RS-VCP SWING, EMA-ladder SL (branch exp)
+3️⃣ **`2Swing-AI`** — 🧪 main engine's AI overlay (stage2+coil+dry+≥12+RS)
+4️⃣ **`2Swing`** — main tape, full 5★→4★→3★ (the most stocks)
+
+`publish_merged_2swing.py` now splits branch main's own payload at the
+`###2Swing` section marker into the AI region (desk 3) and the full tape
+(desk 4). Fallback when the mirror is pending: honest "waiting on today's
+2Swing main run" notes.
+
+All notable changes to **2Swing** are recorded here.
 
 User request (22 Aug 2026): *"rename them as per their setup in their repo to
 recognise them easily … push them all under tv wl in this sequence:
