@@ -20,6 +20,10 @@ permissions:
 
 jobs:
   sync:
+    # PAUSED (user, 22 Aug 2026): Chartink-mirror method paused — set the
+    # repo variable PAUSE_EXP_SCANS=0 to resume. The watchlists keep their
+    # last pushes: 1Pre-Exp (Chartink mirror) and 2Swing-Exp (Gann 1D).
+    if: ${{ vars.PAUSE_EXP_SCANS != '1' }}
     runs-on: ubuntu-latest
     steps:
       - name: Checkout 2Swing
@@ -103,3 +107,10 @@ jobs:
             latest_results.json
             *_results.json
           retention-days: 30
+
+  paused:
+    name: PAUSED — Chartink-mirror method paused (user)
+    runs-on: ubuntu-latest
+    if: ${{ vars.PAUSE_EXP_SCANS == '1' }}
+    steps:
+      - run: echo 'Chartink-mirror paused via repo variable PAUSE_EXP_SCANS=1 (2Swing → Settings → Actions → Variables → set 0 to resume). 1Pre-Exp and 2Swing-Exp keep their last pushed content.'

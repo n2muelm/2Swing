@@ -124,6 +124,8 @@ def evaluate_symbol(symbol: str, df: pd.DataFrame) -> dict:
     if df is None or len(df) < 2 * LB + 30:
         return out
     df = df.dropna(subset=["Close"])
+    if df is None or len(df) == 0:
+        return out
     close = df["Close"]
     n = len(df)
     now = n - 1
@@ -222,6 +224,13 @@ def build_rows(results):
             if sg.get("fib618"):
                 parts.append(f"fib61.8 ₹ {sg['fib618']}")
             rows.append((sg["type"], sym, " • ".join(parts)))
+    # one row per symbol — TV rejects duplicate symbols in a list (HTTP 422).
+    # Keep the highest-priority signal per SIGNAL_ORDER (BREAK > SPRING > DIAG).
+    best = {}
+    for sig, sym, caption in rows:
+        if sym not in best or SIGNAL_ORDER.get(sig, 9) < SIGNAL_ORDER.get(best[sym][0], 9):
+            best[sym] = (sig, sym, caption)
+    rows = [best[s] for s in sorted(best)]
     rows.sort(key=lambda r: SIGNAL_ORDER.get(r[0], 9))
     return rows
 
@@ -333,7 +342,7 @@ def main() -> int:
     results = []
     for s in symbols:
         df = frames.get(f"{s}.NS")
-        if df is None:
+        if df is None or len(df.dropna(subset=["Close"])) == 0:
             continue
         # SL = 3-day low
         low3d = float(df["Low"].iloc[-3:].min())

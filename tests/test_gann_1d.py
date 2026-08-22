@@ -106,7 +106,9 @@ class SignalTests(unittest.TestCase):
             ],
         }
         rows = g.build_rows([ev])
-        self.assertEqual([r[0] for r in rows], ["GANN_BREAK", "GANN_SPRING", "GANN_DIAG"])
+        # per-symbol dedupe: one row, highest priority (BREAK) kept
+        self.assertEqual([r[0] for r in rows], ["GANN_BREAK"])
+        self.assertEqual(len(rows), 1)
 
 
 class UniverseTests(unittest.TestCase):
@@ -119,6 +121,36 @@ class UniverseTests(unittest.TestCase):
         self.assertIn("ACC", syms)
         self.assertNotIn("NSE:NIFTY", syms)
         self.assertNotIn("BAD SYM", syms)
+
+
+if __name__ == "__main__":
+    unittest.main()
+
+class DedupeTests(unittest.TestCase):
+    def _result(self, sym, signals):
+        return {"symbol": sym,
+                "metrics": {"price": 1203.0, "low3d": 1180.0},
+                "signals": signals}
+
+    def test_one_row_per_symbol_best_signal_wins(self):
+        ev = self._result("360ONE", [
+            {"type": "GANN_SPRING", "stars": "⭐⭐", "tau": 0.85, "pi": 0.89, "fib618": 1121.0},
+            {"type": "GANN_DIAG", "stars": "⭐", "tau": 0.85, "pi": 0.89},
+        ])
+        rows = g.build_rows([ev])
+        syms = [r[1] for r in rows]
+        self.assertEqual(len(syms), len(set(syms)))   # no duplicate symbol
+        self.assertEqual(rows[0][0], "GANN_SPRING")   # higher priority kept
+        self.assertIn("SPRING", rows[0][2])
+
+    def test_break_beats_spring(self):
+        ev = self._result("X", [
+            {"type": "GANN_SPRING", "stars": "⭐⭐", "tau": 0.8, "pi": 0.8, "fib618": 100.0},
+            {"type": "GANN_BREAK", "stars": "⭐⭐⭐", "tau": 0.8, "pi": 0.8, "fib618": 100.0},
+        ])
+        rows = g.build_rows([ev])
+        self.assertEqual(len(rows), 1)
+        self.assertEqual(rows[0][0], "GANN_BREAK")
 
 
 if __name__ == "__main__":
