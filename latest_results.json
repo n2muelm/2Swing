@@ -1,11 +1,144 @@
 {
-  "generatedAt": "2026-08-21T09:36:16Z",
-  "generatedAtIST": "21.08.26 03:05 PM IST",
-  "scanName": "1Pre-Exp · Pivot Boss + EMA 30m · PRE-MARKET",
-  "asOf": "2026-08-21",
-  "universeSource": "NSE F&O pre-open (208 names)",
-  "universeSize": 208,
-  "gpzState": "off (skipped)",
-  "signalCount": 0,
-  "signals": []
+  "generatedAt": "2026-08-22T02:54:55Z",
+  "generatedAtIST": "22.08.26 08:22 AM IST",
+  "scanName": "1Pre-Exp · Chartink mirror · MIS EMA GPZ H3 H4",
+  "asOf": "2026-08-22",
+  "universeSource": "Stocks liquid universe (1113 names, cash)",
+  "universeSize": 1113,
+  "gpzState": "either (H3<BC or L3>BC)",
+  "signalCount": 2,
+  "signals": [
+    {
+      "symbol": "PVP",
+      "signals": [
+        {
+          "type": "LONG",
+          "stars": "⭐⭐⭐",
+          "iep": 45.2,
+          "sl": 39.46,
+          "gpz": "PLUS",
+          "refDate": "2026-08-20"
+        }
+      ],
+      "metrics": {
+        "c30": 45.2,
+        "e30": [
+          44.94,
+          44.12,
+          41.9,
+          36.24
+        ],
+        "dc": 43.15,
+        "ed": [
+          37.12,
+          34.29,
+          31.53,
+          29.53
+        ],
+        "pivots": {
+          "refDate": "2026-08-20",
+          "refLow": 39.46,
+          "refHigh": 43.7,
+          "range": 4.24,
+          "PP": 42.1,
+          "BC": 41.58,
+          "TC": 42.63,
+          "H3": 44.32,
+          "H4": 45.48,
+          "H5": 47.79,
+          "L3": 41.98,
+          "L4": 40.82,
+          "L5": 38.51,
+          "gpzBullish": true,
+          "gpzBearish": false
+        },
+        "volD": 3957968,
+        "vwmaW": 33.17,
+        "cond30": [
+          true,
+          true,
+          true,
+          true
+        ],
+        "condDay": [
+          true,
+          true,
+          true,
+          true
+        ],
+        "condGpz": true,
+        "condBand": true,
+        "condLiq": [
+          true,
+          true
+        ]
+      }
+    },
+    {
+      "symbol": "TARSONS",
+      "signals": [
+        {
+          "type": "LONG",
+          "stars": "⭐⭐⭐",
+          "iep": 346.0,
+          "sl": 336.0,
+          "gpz": "MINUS",
+          "refDate": "2026-08-20"
+        }
+      ],
+      "metrics": {
+        "c30": 346.0,
+        "e30": [
+          341.27,
+          340.21,
+          339.61,
+          329.24
+        ],
+        "dc": 337.3,
+        "ed": [
+          333.27,
+          323.53,
+          296.81,
+          259.71
+        ],
+        "pivots": {
+          "refDate": "2026-08-20",
+          "refLow": 336.0,
+          "refHigh": 346.6,
+          "range": 10.6,
+          "PP": 339.97,
+          "BC": 341.3,
+          "TC": 338.63,
+          "H3": 340.21,
+          "H4": 343.13,
+          "H5": 347.94,
+          "L3": 334.38,
+          "L4": 331.47,
+          "L5": 326.66,
+          "gpzBullish": false,
+          "gpzBearish": true
+        },
+        "volD": 142634,
+        "vwmaW": 291.58,
+        "cond30": [
+          true,
+          true,
+          true,
+          true
+        ],
+        "condDay": [
+          true,
+          true,
+          true,
+          true
+        ],
+        "condGpz": true,
+        "condBand": true,
+        "condLiq": [
+          true,
+          true
+        ]
+      }
+    }
+  ]
 }
