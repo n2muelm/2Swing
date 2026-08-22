@@ -175,29 +175,30 @@ class MixedSelectionTests(unittest.TestCase):
                 "VWAP": [self._vwap(s) for s in vwap],
                 "PEG": [self._peg(s) for s in peg]}
 
-    def test_fresh_standalone_kept(self):
-        mixed, dropped = mix.build_mixed([], self._raj(fresh=("AAA",)))
-        self.assertIn("AAA", mixed)
-        self.assertEqual(mixed["AAA"]["family"], "FRESH")
+    def test_fresh_standalone_dropped(self):
+        # intersection: Raj-only names (no VCP) are NOT rows
+        mixed, dropped_vcp, dropped_fresh = mix.build_mixed([], self._raj(fresh=("AAA",)))
+        self.assertNotIn("AAA", mixed)
+        self.assertEqual(dropped_fresh, 1)
 
     def test_vcp_with_confirmation_kept(self):
-        mixed, dropped = mix.build_mixed(
+        mixed, dropped_vcp, dropped_fresh = mix.build_mixed(
             [self._vcp("BBB")], self._raj(vwap=("BBB",)))
         self.assertIn("BBB", mixed)
         self.assertEqual(mixed["BBB"]["family"], "VCP")
         self.assertIn("VWAP", mixed["BBB"]["tags"])
 
     def test_unconfirmed_vcp_dropped(self):
-        mixed, dropped = mix.build_mixed([self._vcp("CCC")], self._raj())
+        mixed, dropped_vcp, dropped_fresh = mix.build_mixed([self._vcp("CCC")], self._raj())
         self.assertNotIn("CCC", mixed)
-        self.assertEqual(dropped, 1)
+        self.assertEqual(dropped_vcp, 1)
 
     def test_vwap_only_dropped(self):
-        mixed, dropped = mix.build_mixed([], self._raj(vwap=("DDD",)))
+        mixed, dropped_vcp, dropped_fresh = mix.build_mixed([], self._raj(vwap=("DDD",)))
         self.assertNotIn("DDD", mixed)
 
     def test_fresh_wins_over_vcp_with_tags(self):
-        mixed, dropped = mix.build_mixed(
+        mixed, dropped_vcp, dropped_fresh = mix.build_mixed(
             [self._vcp("EEE")], self._raj(fresh=("EEE",), vwap=("EEE",)))
         self.assertEqual(mixed["EEE"]["family"], "FRESH")
         self.assertEqual(set(mixed["EEE"]["tags"]), {"FRESH", "VCP", "VWAP"})

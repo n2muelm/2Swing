@@ -198,42 +198,38 @@ def vcp_row(it):
 
 # ── selection (Option A, user 22 Aug 2026) ──────────────────────────────────
 def build_mixed(vcp_items, raj_items):
-    """Rows = standalone FRESH + VCP confirmed by ≥1 Raj setup.
-    VWAP/PEG never create rows — they act as confirmation tags.
-    Pure helper — testable. Returns (mixed, dropped_vcp_count)."""
+    """PURE INTERSECTION (user, 22 Aug 2026): a row exists only when BOTH
+    engines agree — the original 2Swing VCP engine AND at least one Raj
+    setup (FRESH/VWAP/PEG). Standalone FRESH, standalone VWAP/PEG and
+    unconfirmed VCP are all dropped. Family = FRESH when the name is a
+    fresh pass, else VCP. Pure helper — testable.
+    Returns (mixed, dropped_vcp, dropped_fresh)."""
     vcp_by_sym = {it["clean_symbol"]: it for it in vcp_items}
     fresh_by_sym = {it["clean_symbol"]: it for it in raj_items["FRESH"]}
     vwap_syms = {it["clean_symbol"] for it in raj_items["VWAP"]}
     peg_syms = {it["clean_symbol"] for it in raj_items["PEG"]}
 
+    raj_syms = set(fresh_by_sym) | vwap_syms | peg_syms
     mixed = {}
-    for s, it in fresh_by_sym.items():
-        tags = ["FRESH"]
-        if s in vcp_by_sym:
-            tags.append("VCP")
-        if s in vwap_syms:
-            tags.append("VWAP")
-        if s in peg_syms:
-            tags.append("PEG")
-        row = fresh_row(s, it)
-        row["tags"] = tags
-        mixed[s] = row
     dropped_vcp = 0
     for s, it in vcp_by_sym.items():
-        if s in mixed:
-            continue
-        if s not in vwap_syms and s not in peg_syms:
+        if s not in raj_syms:
             dropped_vcp += 1  # VCP without any Raj confirmation
             continue
-        tags = ["VCP"]
+        if s in fresh_by_sym:
+            row = fresh_row(s, fresh_by_sym[s])
+            tags = ["FRESH", "VCP"]
+        else:
+            row = vcp_row(it)
+            tags = ["VCP"]
         if s in vwap_syms:
             tags.append("VWAP")
         if s in peg_syms:
             tags.append("PEG")
-        row = vcp_row(it)
         row["tags"] = tags
         mixed[s] = row
-    return mixed, dropped_vcp
+    dropped_fresh = sum(1 for s in fresh_by_sym if s not in vcp_by_sym)
+    return mixed, dropped_vcp, dropped_fresh
 
 
 # ── merge + payload ──────────────────────────────────────────────────────────
@@ -242,9 +238,9 @@ def build_payload(mixed_rows):
     payload = [
         f"###Last updated: {now.strftime('%d.%m.%y %I:%M %p IST')}",
         f"###₹{RISK} risk per stock",
-        "###2Swing-Exp · Original VCP + Raj confirmations",
-        "###FRESH: Minervini fresh pass (standalone)",
-        "###VCP rows: kept only when +VWAP/+PEG confirmed",
+        "###2Swing-Exp · INTERSECTION: 2Swing VCP ∩ Raj setups",
+        "###FRESH rows: VCP + fresh-pass both confirmed",
+        "###VCP rows: confirmed by +VWAP/+PEG",
     ]
     count = 0
     for fam in ("FRESH", "VCP", "VWAP", "PEG"):
@@ -304,10 +300,10 @@ def main() -> int:
     print(f"🔍 FRESH: {len(raj_items['FRESH'])} · VWAP: {len(raj_items['VWAP'])} · "
           f"PEG: {len(raj_items['PEG'])}")
 
-    # ── selection (Option A): standalone FRESH + VCP confirmed by ≥1 Raj ──
-    mixed, dropped_vcp = build_mixed(vcp_items, raj_items)
-    print(f"🎯 selected: {len(mixed)} rows · dropped {dropped_vcp} unconfirmed VCP "
-          f"(no FRESH/VWAP/PEG tag) · VWAP/PEG act as tags only")
+    # ── selection: INTERSECTION — both engines must agree ──
+    mixed, dropped_vcp, dropped_fresh = build_mixed(vcp_items, raj_items)
+    print(f"🎯 selected: {len(mixed)} rows (2Swing VCP ∩ Raj) · "
+          f"dropped {dropped_vcp} unconfirmed VCP + {dropped_fresh} standalone FRESH")
 
     # append extra qualification tags
     for s, row in mixed.items():
