@@ -56,7 +56,7 @@ class Ema10RetestTests(unittest.TestCase):
     def test_25pct_body_now_counts_as_doji(self):
         # new user spec: body <= 30% + wicks >= 70% -> a 25%-body candle
         # with long wicks IS a doji now (the old 20% rule rejected it)
-        closes = list(np.linspace(80.0, 110.0, 40)) + [115.0, 119.0, 120.0, 118.0, 114.9]
+        closes = list(np.linspace(80.0, 110.0, 40)) + [115.0, 119.0, 120.0, 118.0, 114.9, 115.2]
         n = len(closes)
         idx = pd.bdate_range("2026-06-01", periods=n)
         df = pd.DataFrame(
@@ -65,14 +65,17 @@ class Ema10RetestTests(unittest.TestCase):
              "Low": [c * 0.99 for c in closes],
              "Close": closes},
             index=idx)
-        ema = float(df["Close"].ewm(span=10, adjust=False).mean().iloc[-1])
-        last = df.index[-1]
-        rng = df.loc[last, "High"] - df.loc[last, "Low"]
+        ema = float(df["Close"].ewm(span=10, adjust=False).mean().iloc[-2])
+        last = df.index[-2]
         df.loc[last, "Low"] = ema * 0.995            # touch the line
         rng = df.loc[last, "High"] - df.loc[last, "Low"]
         mid = (df.loc[last, "High"] + df.loc[last, "Low"]) / 2
         df.loc[last, "Open"] = mid + rng * 0.125     # body = 25% of range
         df.loc[last, "Close"] = mid - rng * 0.125
+        df.loc[df.index[-1], "Close"] = ema * 1.01   # hold near the line
+        df.loc[df.index[-1], "Open"] = ema * 1.005
+        df.loc[df.index[-1], "Low"] = ema * 1.02     # above the touch band
+        df.loc[df.index[-1], "High"] = ema * 1.04
         out = mix.ema10_retest(df)
         self.assertTrue(out)
         self.assertTrue(out["doji"])                 # 25% body + 75% wicks
@@ -90,15 +93,21 @@ class Ema10RetestTests(unittest.TestCase):
         )
 
     def test_munjalau_style_fires(self):
-        closes = list(np.linspace(80.0, 110.0, 40)) + [115.0, 119.0, 120.0, 118.0, 114.9]
+        # run-up, retest-doji on EMA10, then a final bar holding near the line
+        closes = list(np.linspace(80.0, 110.0, 40)) + [115.0, 119.0, 120.0, 118.0, 114.9, 115.2]
         df = self._frame(closes)
-        ema = float(df["Close"].ewm(span=10, adjust=False).mean().iloc[-1])
-        df.loc[df.index[-1], "Low"] = ema * 0.995          # dips 0.5% below the line
-        df.loc[df.index[-1], "Open"] = df.loc[df.index[-1], "Close"] + 0.05  # doji
+        ema = float(df["Close"].ewm(span=10, adjust=False).mean().iloc[-2])
+        df.loc[df.index[-2], "Low"] = ema * 0.995          # retest bar dips 0.5% under
+        df.loc[df.index[-2], "Open"] = df.loc[df.index[-2], "Close"] + 0.05  # doji body
+        df.loc[df.index[-1], "Close"] = ema * 1.01         # hold near the line
+        df.loc[df.index[-1], "Open"] = ema * 1.005
+        df.loc[df.index[-1], "Low"] = ema * 1.02           # above the touch band
+        df.loc[df.index[-1], "High"] = ema * 1.04
         out = mix.ema10_retest(df)
         self.assertTrue(out)
         self.assertTrue(out["doji"])
         self.assertGreater(out["close"], out["ema10"])
+        self.assertLessEqual(out["lastExtPct"], 5.0)
 
     def test_retest_closing_below_rejected(self):
         closes = list(np.linspace(80.0, 110.0, 40)) + [115.0, 119.0, 120.0, 118.0, 112.0]
@@ -119,12 +128,26 @@ class Ema10RetestTests(unittest.TestCase):
         closes = list(np.linspace(80.0, 110.0, 40)) + [115.0, 119.0, 120.0, 118.0, 117.0]
         self.assertEqual(mix.ema10_retest(self._frame(closes)), {})
 
-    def test_non_doji_retest_flagged(self):
-        closes = list(np.linspace(80.0, 110.0, 40)) + [115.0, 119.0, 120.0, 118.0, 114.9]
+    def test_extended_last_candle_rejected(self):
+        # retest fires but the LAST candle has run >5% above EMA10/EMA20
+        # -> extension guard rejects (user spec: no chasing)
+        closes = list(np.linspace(80.0, 110.0, 40)) + [115.0, 119.0, 120.0, 118.0, 114.9, 127.0]
         df = self._frame(closes)
-        ema = float(df["Close"].ewm(span=10, adjust=False).mean().iloc[-1])
-        df.loc[df.index[-1], "Low"] = ema * 0.995
-        df.loc[df.index[-1], "Open"] = df.loc[df.index[-1], "Close"] * 0.96  # big body
+        ema = float(df["Close"].ewm(span=10, adjust=False).mean().iloc[-2])
+        df.loc[df.index[-2], "Low"] = ema * 0.995      # retest touches the line
+        df.loc[df.index[-2], "Open"] = df.loc[df.index[-2], "Close"] + 0.05
+        self.assertEqual(mix.ema10_retest(df), {})     # last candle too extended
+
+    def test_non_doji_retest_flagged(self):
+        closes = list(np.linspace(80.0, 110.0, 40)) + [115.0, 119.0, 120.0, 118.0, 114.9, 115.2]
+        df = self._frame(closes)
+        ema = float(df["Close"].ewm(span=10, adjust=False).mean().iloc[-2])
+        df.loc[df.index[-2], "Low"] = ema * 0.995
+        df.loc[df.index[-2], "Open"] = df.loc[df.index[-2], "Close"] * 0.96  # big body
+        df.loc[df.index[-1], "Close"] = ema * 1.01
+        df.loc[df.index[-1], "Open"] = ema * 1.005
+        df.loc[df.index[-1], "Low"] = ema * 1.02    # hold bar above the touch band
+        df.loc[df.index[-1], "High"] = ema * 1.04
         out = mix.ema10_retest(df)
         self.assertTrue(out)
         self.assertFalse(out["doji"])
