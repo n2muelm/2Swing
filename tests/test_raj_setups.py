@@ -53,6 +53,31 @@ class FreshPassTests(unittest.TestCase):
 
 
 class Ema10RetestTests(unittest.TestCase):
+    def test_25pct_body_now_counts_as_doji(self):
+        # new user spec: body <= 30% + wicks >= 70% -> a 25%-body candle
+        # with long wicks IS a doji now (the old 20% rule rejected it)
+        closes = list(np.linspace(80.0, 110.0, 40)) + [115.0, 119.0, 120.0, 118.0, 114.9]
+        n = len(closes)
+        idx = pd.bdate_range("2026-06-01", periods=n)
+        df = pd.DataFrame(
+            {"Open": [c * 1.01 for c in closes],
+             "High": [c * 1.02 for c in closes],
+             "Low": [c * 0.99 for c in closes],
+             "Close": closes},
+            index=idx)
+        ema = float(df["Close"].ewm(span=10, adjust=False).mean().iloc[-1])
+        last = df.index[-1]
+        rng = df.loc[last, "High"] - df.loc[last, "Low"]
+        df.loc[last, "Low"] = ema * 0.995            # touch the line
+        rng = df.loc[last, "High"] - df.loc[last, "Low"]
+        mid = (df.loc[last, "High"] + df.loc[last, "Low"]) / 2
+        df.loc[last, "Open"] = mid + rng * 0.125     # body = 25% of range
+        df.loc[last, "Close"] = mid - rng * 0.125
+        out = mix.ema10_retest(df)
+        self.assertTrue(out)
+        self.assertTrue(out["doji"])                 # 25% body + 75% wicks
+
+
     def _frame(self, closes):
         n = len(closes)
         idx = pd.bdate_range("2026-06-01", periods=n)

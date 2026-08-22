@@ -314,7 +314,7 @@ def main():
     # doji flag matrix (body <= 20% of range)
     rng = H - L
     with np.errstate(divide="ignore", invalid="ignore"):
-        doji = (np.abs(C - O) <= 0.20 * rng) & (rng > 0)
+        doji = (np.abs(C - O) <= 0.30 * rng) & (rng > 0)  # user spec: body≤30%, wicks≥70%
 
     a_sig = retest & (score >= 0)
     c_sig = retest & (score >= 11)

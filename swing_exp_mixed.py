@@ -51,7 +51,7 @@ def _pivot_highs(h, lr: int = 1) -> set:
 
 
 def ema10_retest(df, lookback=5, band_low=0.02, band_hi=0.01,
-                  run_pct=0.03, doji_body=0.20):
+                  run_pct=0.03, doji_body=0.30, doji_wick=0.70):
     """The user's setup, calibrated on MUNJALAU (22 Aug 2026):
 
       1. RUN-UP: within the last few sessions price traded >= run_pct above
@@ -61,7 +61,9 @@ def ema10_retest(df, lookback=5, band_low=0.02, band_hi=0.01,
          EMA10*(1+band_hi)].
       3. HOLD: the retest candle CLOSES above EMA10 (buyers defended the
          line — the candle that falls through and closes below is rejected).
-      4. DOJI flag: body <= doji_body x range → the preferred shape.
+      4. DOJI flag (user spec 22 Aug 2026): body <= 30% of the candle AND
+        the wicks make up >= 70% of the candle — the long-wick indecision
+        shape. Non-doji retests are still listed as ⭐ RETEST.
       Returns {} when absent, else the setup details."""
     if df is None or len(df) < 30:
         return {}
@@ -87,10 +89,11 @@ def ema10_retest(df, lookback=5, band_low=0.02, band_hi=0.01,
         prior = c.iloc[max(0, i - 6):i]
         if len(prior) == 0 or float(prior.max()) < ema * (1 + run_pct):
             continue
-        # 4. doji flag
+        # 4. doji flag — body ≤ 30% AND wicks ≥ 70% of the candle
         rng = float(h.iloc[i] - l.iloc[i])
         body = abs(float(c.iloc[i] - o.iloc[i]))
-        is_doji = rng > 0 and body <= doji_body * rng
+        wicks = rng - body
+        is_doji = rng > 0 and body <= doji_body * rng and wicks >= doji_wick * rng
         return {
             "retestDate": str(d.index[i].date()),
             "ema10": round(ema, 2),
