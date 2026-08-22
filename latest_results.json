@@ -1,13 +1,79 @@
 {
-  "generatedAt": "2026-08-22T03:09:33Z",
-  "generatedAtIST": "22.08.26 08:37 AM IST",
+  "generatedAt": "2026-08-22T03:34:30Z",
+  "generatedAtIST": "22.08.26 09:01 AM IST",
   "scanName": "1Pre-Exp · Chartink mirror · MIS EMA GPZ H3 H4",
   "asOf": "2026-08-22",
-  "universeSource": "Stocks liquid universe (1113 names, cash)",
-  "universeSize": 1113,
+  "universeSource": "Cash volume>100k list (1487 names)",
+  "universeSize": 1487,
   "gpzState": "either (H3<BC or L3>BC)",
-  "signalCount": 2,
+  "signalCount": 3,
   "signals": [
+    {
+      "symbol": "ANANDRATHI",
+      "signals": [
+        {
+          "type": "LONG",
+          "stars": "⭐⭐⭐",
+          "iep": 2190.4,
+          "sl": 2165.0,
+          "gpz": "MINUS",
+          "refDate": "2026-08-20"
+        }
+      ],
+      "metrics": {
+        "c30": 2190.4,
+        "e30": [
+          2186.65,
+          2186.09,
+          2184.11,
+          2148.76
+        ],
+        "dc": 2171.1,
+        "ed": [
+          2160.37,
+          2126.24,
+          2037.11,
+          1775.6
+        ],
+        "pivots": {
+          "refDate": "2026-08-20",
+          "refLow": 2165.0,
+          "refHigh": 2209.2,
+          "range": 44.2,
+          "PP": 2181.77,
+          "BC": 2187.1,
+          "TC": 2176.43,
+          "H3": 2183.26,
+          "H4": 2195.41,
+          "H5": 2215.42,
+          "L3": 2158.95,
+          "L4": 2146.79,
+          "L5": 2126.78,
+          "gpzBullish": false,
+          "gpzBearish": true
+        },
+        "volD": 130108,
+        "vwmaW": 1875.11,
+        "cond30": [
+          true,
+          true,
+          true,
+          true
+        ],
+        "condDay": [
+          true,
+          true,
+          true,
+          true
+        ],
+        "condGpz": true,
+        "condBand": true,
+        "condLiq": [
+          true,
+          false
+        ]
+      }
+    },
     {
       "symbol": "PVP",
       "signals": [
