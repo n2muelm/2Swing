@@ -220,6 +220,39 @@ class MirrorSignalTests(unittest.TestCase):
         self.assertEqual(len(ev["signals"]), 0)
 
 
+    def test_short_mirror_fires(self):
+        # Falling 30m (100->87): ladder down, close<EMA10, EMA10 in (L4, L3)
+        df30 = make_30m(np.linspace(100.0, 87.0, 430), "2026-07-25 09:15")
+        # Falling daily ending at 91, last bar patched H=100 L=90 C=91 → GPZ-
+        closes = list(np.linspace(150.0, 91.0, 260))
+        dfd = make_daily_series(closes, "2025-08-20")
+        dfd.iloc[-1, dfd.columns.get_loc("High")] = 100.0
+        dfd.iloc[-1, dfd.columns.get_loc("Low")] = 90.0
+        ps = pb.daily_pivot_set(dfd, TODAY)
+        self.assertTrue(ps["gpzBearish"], "fixture must be GPZ-")
+        # L4 = 85.5, L3 = 88.25 → 30m EMA10 (~87.4) must land inside
+        W = make_weekly(np.linspace(90, 100, 52), "2025-08-20")
+        ev = pb.evaluate_symbol("TEST", df30, dfd, W, TODAY)
+        m = ev["metrics"]
+        self.assertFalse(all(m["cond30"]))       # long ladder must NOT pass
+        self.assertTrue(m["condBandDn"], f"e10m={m['e30'][0]} vs L4/L3={ps['L4']}/{ps['L3']}")
+        self.assertEqual(len(ev["signals"]), 1)
+        sg = ev["signals"][0]
+        self.assertEqual(sg["type"], "SHORT")
+        self.assertEqual(sg["sl"], 100.0)        # prev day HIGH
+        self.assertEqual(sg["gpz"], "MINUS")
+
+    def test_short_narration_sell(self):
+        ev = {"symbol": "MCX",
+              "signals": [{"type": "SHORT", "stars": "⭐⭐⭐", "iep": 3126.0,
+                           "sl": 3180.0, "gpz": "MINUS"}]}
+        caption = pb.build_rows([ev], risk=5000)[0][2]
+        self.assertIn("SELL Q 90", caption)      # 5000/54=92 -> floor 90
+        self.assertIn("SL 54", caption)
+        self.assertIn("SL ₹3180", caption)
+        self.assertIn("GPZMINUS", caption)
+
+
 class RowTests(unittest.TestCase):
     def test_buy_narration_5k(self):
         ev = {"symbol": "ARTEMISMED",

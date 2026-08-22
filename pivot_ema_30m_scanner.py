@@ -25,6 +25,11 @@ what Chartink computes outside market hours):
   [Band ALL] Daily H3 < 30m EMA10 < Daily H4
   [Liq ALL] daily volume > 100,000
             (weekly-VWMA gate REMOVED per user, 22 Aug 2026)
+SHORT mirror (opposite of every directional condition):
+  [30m ALL] C<E10 · E10<E20 · E20<E50 · E50<E200
+  [Day ALL] C<E10 · E10<E20 · E20<E50 · E50<E200
+  [GPZ ANY] same · [Band ALL] Daily L4 < 30m EMA10 < Daily L3
+  SL = prev day HIGH
 SL: prev day LOW · qty = risk/SL floor-10 (1Pre narration, both accounts).
 
 UNIVERSE CASCADE (liquidity first, per user spec):
@@ -212,6 +217,8 @@ def evaluate_symbol(symbol: str, df_30m: pd.DataFrame, df_daily: pd.DataFrame,
       GPZ ANY: (Daily H3 < Daily BC) OR (Daily L3 > Daily BC)
       Band ALL: Daily H3 < 30m EMA10 < Daily H4
       Liq  ALL: daily volume > 100k   (weekly VWMA gate removed per user)
+    SHORT = exact opposite: ladders inverted, band L4 < 30m EMA10 < L3,
+      same GPZ-any and liquidity; SL = prev day HIGH.
     """
     out = {"symbol": symbol, "signals": [], "metrics": {}}
     if df_30m is None or len(df_30m) < 60:
@@ -249,11 +256,12 @@ def evaluate_symbol(symbol: str, df_30m: pd.DataFrame, df_daily: pd.DataFrame,
         return out
     cond_day = [dc > e10d, e10d > e20d, e20d > e50d, e50d > e200d]
 
-    # ── GPZ any + EMA10 band (Chartink: H3 < 30m EMA10 < H4) ──
+    # ── GPZ any + EMA10 band ──
     gpz_plus = ps["gpzBullish"]
     gpz_minus = ps["gpzBearish"]
     cond_gpz = gpz_plus or gpz_minus
-    cond_band = ps["H3"] < e10m < ps["H4"]
+    cond_band = ps["H3"] < e10m < ps["H4"]     # LONG band
+    cond_band_dn = ps["L4"] < e10m < ps["L3"]  # SHORT band (mirror)
 
     # ── Liquidity: daily volume > 100k · weekly volume > weekly VWMA20 ──
     vol_d = float(past["Volume"].iloc[-1]) if "Volume" in past.columns else 0.0
@@ -284,13 +292,28 @@ def evaluate_symbol(symbol: str, df_30m: pd.DataFrame, df_daily: pd.DataFrame,
         "condDay": [bool(x) for x in cond_day],
         "condGpz": bool(cond_gpz),
         "condBand": bool(cond_band),
+        "condBandDn": bool(cond_band_dn),
         "condLiq": [bool(cond_vol_d), bool(cond_vol_w)],
     }
 
+    # 🟢 LONG — 13 conditions (Chartink mirror)
     if all(cond_30) and all(cond_day) and cond_gpz and cond_band and cond_liq:
         out["signals"].append({
             "type": SIGNAL_LONG, "stars": "⭐⭐⭐",
             "iep": round(c30, 2), "sl": ps["refLow"],
+            "gpz": "PLUS" if gpz_plus else "MINUS",
+            "refDate": ps["refDate"],
+        })
+
+    # 🔴 SHORT — exact opposite of every directional condition:
+    #   30m C<E10 · E10<E20 · E20<E50 · E50<E200 · daily same ·
+    #   GPZ either (same) · L4 < 30m EMA10 < L3 (mirror band) · vol>100k
+    cond_30_dn = [c30 < e10m, e10m < e20m, e20m < e50m, e50m < e200m]
+    cond_day_dn = [dc < e10d, e10d < e20d, e20d < e50d, e50d < e200d]
+    if all(cond_30_dn) and all(cond_day_dn) and cond_gpz and cond_band_dn and cond_liq:
+        out["signals"].append({
+            "type": SIGNAL_SHORT, "stars": "⭐⭐⭐",
+            "iep": round(c30, 2), "sl": ps["refHigh"],   # short SL = prev day HIGH
             "gpz": "PLUS" if gpz_plus else "MINUS",
             "refDate": ps["refDate"],
         })
@@ -408,9 +431,10 @@ def push_watchlist(rows_by_account, gpz_state: str, source: str, universe_n: int
             "###⭐⭐⭐ / ⭐⭐ / ⭐",
             f"###GPZ: DAILY ({gpz_state})",
             "###CHARTINK MIRROR · YESTERDAY'S DATA",
-            "###30m: C>E10 · E10>E20 · E20>E50 · E50>E200",
-            "###Day: C>E10 · E10>E20 · E20>E50 · E50>E200",
-            "###+ Day H3 < 30m E10 < Day H4",
+            "###LONG: C>E10 · E10>E20 · E20>E50 · E50>E200 (30m + Day)",
+            "###LONG: Day H3 < 30m E10 < Day H4",
+            "###SHORT: C<E10 · E10<E20 · E20<E50 · E50<E200 (30m + Day)",
+            "###SHORT: Day L4 < 30m E10 < Day L3",
             "###+ daily vol > 100K (weekly-VWMA gate dropped)",
             f"###{source} · SL = PREV DAY LOW · QTY = MULTIPLE OF 10",
         ]
