@@ -85,9 +85,7 @@ jobs:
           STOCKS_REPO: n2mu2/Stocks
           TV_MIN_STARS: "3"
           INCLUDE_CHARTINK: ${{ inputs.include_chartink && '1' || '0' }}
-        run: |
-          echo "TV_WATCHLIST_NAME=$TV_WATCHLIST_NAME (must be exact '1Pre-Exp' — mirror)"
-          python main.py
+        run: python pivot_ema_30m_scanner.py
 
       - name: Commit results (mirror TV)
         run: |
@@ -107,6 +105,42 @@ jobs:
             latest_results.json
             *_results.json
           retention-days: 30
+
+  swing-exp-mixed:
+    # 2Swing-Exp = original 2Swing VCP + Raj setups (FRESH/VWAP/PEG).
+    # NOT paused — runs on every dispatch (chain after 1Pre / 2Swing main),
+    # even while the Chartink mirror (1Pre-Exp) stays paused.
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout 2Swing
+        uses: actions/checkout@v5
+
+      - name: Setup Python 3.11
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+
+      - name: Run 2Swing-Exp mix (original VCP + Raj setups → TV 2Swing-Exp)
+        env:
+          TV_WATCHLIST_NAME: "2Swing-Exp"
+          TV_SESSIONID: ${{ secrets.TV_SESSIONID }}
+          TV_SESSIONID_SIGN: ${{ secrets.TV_SESSIONID_SIGN }}
+          RISK_APPETITE: "5000"
+          GH_TOKEN: ${{ secrets.GH_TOKEN || secrets.GH_PAT_FOR_SECRETS || secrets.GITHUB_TOKEN }}
+          STOCKS_REPO: n2mu2/Stocks
+        run: python swing_exp_mixed.py
+
+      - name: Commit mix results
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add swing_exp_results.json 2>/dev/null || true
+          git diff --staged --quiet || git commit -m "chore(2Swing-Exp): sync mixed results (VCP + Raj setups) [skip ci]"
+          (git pull --rebase origin exp || true) && git push origin exp || echo "Push skipped (race with another run)"
 
   paused:
     name: PAUSED — Chartink-mirror method paused (user)

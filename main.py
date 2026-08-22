@@ -28,15 +28,23 @@ def run_chartink():
         return False
 
 def run_gann_1d():
+    """RETIRED (user, 22 Aug 2026): 'Gann experiment wasn't good'. The file
+    stays parked but is never called — 2Swing-Exp now runs the mix
+    (original VCP + Raj setups) via swing_exp_mixed.py."""
+    print("💠 Gann 1D — RETIRED (not the active strategy)")
+    return False
+
+
+def run_swing_exp_mixed():
     print("\n" + "=" * 60)
-    print("💠 Gann Square Box — 1D only → TV 2Swing-Exp (PARKED — not the active strategy)")
+    print("🎛️ 2Swing-Exp MIX: original 2Swing VCP + Raj setups → TV 2Swing-Exp")
     print("=" * 60)
     try:
-        result = subprocess.run([sys.executable, "gann_1d_scanner.py"], capture_output=False)
-        print(f"Gann exit: {result.returncode}")
+        result = subprocess.run([sys.executable, "swing_exp_mixed.py"], capture_output=False)
+        print(f"Mix exit: {result.returncode}")
         return result.returncode == 0
     except Exception as e:
-        print(f"Gann failed: {e}")
+        print(f"Mix failed: {e}")
         return False
 
 
@@ -146,7 +154,10 @@ if __name__ == "__main__":
     else:
         print("Skipping Chartink (no ACCOUNTS_JSON and INCLUDE_CHARTINK != 1) — running 5SwingGH only")
 
-    # Pivot Boss + EMA 30m strategy (20 Aug 2026) — replaces the Gann 1D run
+    # Pivot Boss + EMA 30m (1Pre-Exp, Chartink mirror — paused via repo var)
     run_pivot_ema_30m()
+
+    # 2Swing-Exp = original VCP + Raj setups (Gann retired, 22 Aug 2026)
+    run_swing_exp_mixed()
 
     print("\n✅ 1Pre-Exp run done — TV '1Pre-Exp' = Pivot Boss + EMA 30m")
