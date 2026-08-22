@@ -10,6 +10,7 @@ import pandas as pd
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 import raj_setups as raj
+import swing_exp_mixed as mix
 
 
 def make_daily(closes, start="2025-08-01", high_off=0.01, low_off=0.01,
@@ -150,6 +151,57 @@ class PegHoldTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+class MixedSelectionTests(unittest.TestCase):
+    def _vcp(self, sym, stars=4):
+        return {"clean_symbol": sym, "tv_symbol": f"NSE:{sym}",
+                "stars": stars, "qty": 10, "sl_pts": 5, "sl_price": 100,
+                "t1": 110, "t2": 115, "price": 105,
+                "context_tag": "[VCP COIL]", "buildup": None,
+                "candle": "HAMMER"}
+
+    def _fresh(self, sym):
+        return {"clean_symbol": sym, "close": 105.0, "sma50": 100.0}
+
+    def _vwap(self, sym):
+        return {"clean_symbol": sym, "sessionClose": 104.0, "sessionLow": 99.0}
+
+    def _peg(self, sym):
+        return {"clean_symbol": sym, "close": 105.0, "preGapClose": 95.0,
+                "gapDate": "2026-08-18"}
+
+    def _raj(self, fresh=(), vwap=(), peg=()):
+        return {"FRESH": [self._fresh(s) for s in fresh],
+                "VWAP": [self._vwap(s) for s in vwap],
+                "PEG": [self._peg(s) for s in peg]}
+
+    def test_fresh_standalone_kept(self):
+        mixed, dropped = mix.build_mixed([], self._raj(fresh=("AAA",)))
+        self.assertIn("AAA", mixed)
+        self.assertEqual(mixed["AAA"]["family"], "FRESH")
+
+    def test_vcp_with_confirmation_kept(self):
+        mixed, dropped = mix.build_mixed(
+            [self._vcp("BBB")], self._raj(vwap=("BBB",)))
+        self.assertIn("BBB", mixed)
+        self.assertEqual(mixed["BBB"]["family"], "VCP")
+        self.assertIn("VWAP", mixed["BBB"]["tags"])
+
+    def test_unconfirmed_vcp_dropped(self):
+        mixed, dropped = mix.build_mixed([self._vcp("CCC")], self._raj())
+        self.assertNotIn("CCC", mixed)
+        self.assertEqual(dropped, 1)
+
+    def test_vwap_only_dropped(self):
+        mixed, dropped = mix.build_mixed([], self._raj(vwap=("DDD",)))
+        self.assertNotIn("DDD", mixed)
+
+    def test_fresh_wins_over_vcp_with_tags(self):
+        mixed, dropped = mix.build_mixed(
+            [self._vcp("EEE")], self._raj(fresh=("EEE",), vwap=("EEE",)))
+        self.assertEqual(mixed["EEE"]["family"], "FRESH")
+        self.assertEqual(set(mixed["EEE"]["tags"]), {"FRESH", "VCP", "VWAP"})
+
 
 class MixedPayloadTests(unittest.TestCase):
     def test_section_headers_appear_once(self):

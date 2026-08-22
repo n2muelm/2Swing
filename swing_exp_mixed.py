@@ -176,15 +176,75 @@ def run_raj(symbols, frames, frames_30m, rs_ranks):
     return out
 
 
+# ── caption builders ─────────────────────────────────────────────────────────
+def fresh_row(s, it):
+    entry, stop, sl_pts, qty = eng.round_qty_5k_rule(it["close"], it["sma50"])
+    t1, t2 = eng.compute_targets(entry, sl_pts)
+    return {
+        "family": "FRESH",
+        "tv_symbol": eng.nse_to_tv_ticker(s),
+        "caption": (f"⭐⭐⭐ 🟢 BUY Q {qty} • SL {sl_pts} • SL ₹ {stop} • "
+                    f"T1 ₹ {t1} • T2 ₹ {t2} • ₹ {entry} • FRESH-PASS"),
+    }
+
+
+def vcp_row(it):
+    return {
+        "family": "VCP",
+        "tv_symbol": it["tv_symbol"],
+        "caption": eng.format_watchlist_header(it),  # stars already inside
+    }
+
+
+# ── selection (Option A, user 22 Aug 2026) ──────────────────────────────────
+def build_mixed(vcp_items, raj_items):
+    """Rows = standalone FRESH + VCP confirmed by ≥1 Raj setup.
+    VWAP/PEG never create rows — they act as confirmation tags.
+    Pure helper — testable. Returns (mixed, dropped_vcp_count)."""
+    vcp_by_sym = {it["clean_symbol"]: it for it in vcp_items}
+    fresh_by_sym = {it["clean_symbol"]: it for it in raj_items["FRESH"]}
+    vwap_syms = {it["clean_symbol"] for it in raj_items["VWAP"]}
+    peg_syms = {it["clean_symbol"] for it in raj_items["PEG"]}
+
+    mixed = {}
+    for s, it in fresh_by_sym.items():
+        tags = ["FRESH"]
+        if s in vcp_by_sym:
+            tags.append("VCP")
+        if s in vwap_syms:
+            tags.append("VWAP")
+        if s in peg_syms:
+            tags.append("PEG")
+        row = fresh_row(s, it)
+        row["tags"] = tags
+        mixed[s] = row
+    dropped_vcp = 0
+    for s, it in vcp_by_sym.items():
+        if s in mixed:
+            continue
+        if s not in vwap_syms and s not in peg_syms:
+            dropped_vcp += 1  # VCP without any Raj confirmation
+            continue
+        tags = ["VCP"]
+        if s in vwap_syms:
+            tags.append("VWAP")
+        if s in peg_syms:
+            tags.append("PEG")
+        row = vcp_row(it)
+        row["tags"] = tags
+        mixed[s] = row
+    return mixed, dropped_vcp
+
+
 # ── merge + payload ──────────────────────────────────────────────────────────
 def build_payload(mixed_rows):
     now = ist_now()
     payload = [
         f"###Last updated: {now.strftime('%d.%m.%y %I:%M %p IST')}",
         f"###₹{RISK} risk per stock",
-        "###2Swing-Exp · Original 2Swing VCP + Raj setups",
-        "###VCP: Mega-VCP 19-filter · FRESH: Minervini fresh pass",
-        "###VWAP: reclaim · PEG: gap hold · one row per symbol",
+        "###2Swing-Exp · Original VCP + Raj confirmations",
+        "###FRESH: Minervini fresh pass (standalone)",
+        "###VCP rows: kept only when +VWAP/+PEG confirmed",
     ]
     count = 0
     for fam in ("FRESH", "VCP", "VWAP", "PEG"):
@@ -244,62 +304,16 @@ def main() -> int:
     print(f"🔍 FRESH: {len(raj_items['FRESH'])} · VWAP: {len(raj_items['VWAP'])} · "
           f"PEG: {len(raj_items['PEG'])}")
 
-    # ── merge: one row per symbol, priority FRESH > VCP > VWAP > PEG ──
-    mixed = {}
-    for it in raj_items["FRESH"]:
-        s = it["clean_symbol"]
-        entry, stop, sl_pts, qty = eng.round_qty_5k_rule(it["close"], it["sma50"])
-        t1, t2 = eng.compute_targets(entry, sl_pts)
-        mixed[s] = {
-            "family": "FRESH",
-            "tags": ["FRESH"],
-            "tv_symbol": eng.nse_to_tv_ticker(s),
-            "caption": (f"⭐⭐⭐ 🟢 BUY Q {qty} • SL {sl_pts} • SL ₹ {stop} • "
-                        f"T1 ₹ {t1} • T2 ₹ {t2} • ₹ {entry} • FRESH-PASS"),
-        }
-    for it in vcp_items:
-        s = it["clean_symbol"]
-        if s in mixed:
-            mixed[s]["tags"].append("VCP")
-            continue
-        mixed[s] = {
-            "family": "VCP",
-            "tags": ["VCP"],
-            "tv_symbol": it["tv_symbol"],
-            "caption": eng.format_watchlist_header(it),  # stars already inside
-        }
-    for it in raj_items["VWAP"]:
-        s = it["clean_symbol"]
-        if s in mixed:
-            mixed[s]["tags"].append("VWAP")
-            continue
-        entry, stop, sl_pts, qty = eng.round_qty_5k_rule(it["sessionClose"], it["sessionLow"])
-        mixed[s] = {
-            "family": "VWAP",
-            "tags": ["VWAP"],
-            "tv_symbol": eng.nse_to_tv_ticker(s),
-            "caption": (f"⭐⭐ 🟢 BUY Q {qty} • SL {sl_pts} • SL ₹ {stop} • "
-                        f"₹ {entry} • VWAP-RECLAIM"),
-        }
-    for it in raj_items["PEG"]:
-        s = it["clean_symbol"]
-        if s in mixed:
-            mixed[s]["tags"].append("PEG")
-            continue
-        entry, stop, sl_pts, qty = eng.round_qty_5k_rule(it["close"], it["preGapClose"])
-        mixed[s] = {
-            "family": "PEG",
-            "tags": ["PEG"],
-            "tv_symbol": eng.nse_to_tv_ticker(s),
-            "caption": (f"⭐⭐ 🟢 HOLD Q {qty} • SL {sl_pts} • SL ₹ {stop} • "
-                        f"₹ {entry} • PEG-HOLD ({it.get('gapDate', '?')})"),
-        }
+    # ── selection (Option A): standalone FRESH + VCP confirmed by ≥1 Raj ──
+    mixed, dropped_vcp = build_mixed(vcp_items, raj_items)
+    print(f"🎯 selected: {len(mixed)} rows · dropped {dropped_vcp} unconfirmed VCP "
+          f"(no FRESH/VWAP/PEG tag) · VWAP/PEG act as tags only")
+
     # append extra qualification tags
     for s, row in mixed.items():
         extra = [t for t in row["tags"] if t != row["family"]]
         if extra:
             row["caption"] = row["caption"] + " • +" + "+".join(extra)
-    print(f"🎯 merged rows: {len(mixed)}")
 
     payload, count = build_payload(mixed)
 
