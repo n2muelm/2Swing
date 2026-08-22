@@ -458,7 +458,7 @@ def scan(universe, today_iso, label):
         if ev["signals"]:
             results.append(ev)
     n = len(results)
-    print(f"🔍 {label}: {n} matches (Chartink mirror — all 14 conditions)")
+    print(f"🔍 {label}: {n} matches (Chartink mirror — 13 conditions, weekly-VWMA gate dropped)")
     return results
 
 
