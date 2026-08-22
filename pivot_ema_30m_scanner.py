@@ -436,7 +436,7 @@ def push_watchlist(rows_by_account, gpz_state: str, source: str, universe_n: int
             "###SHORT: C<E10 · E10<E20 · E20<E50 · E50<E200 (30m + Day)",
             "###SHORT: Day L4 < 30m E10 < Day L3",
             "###+ daily vol > 100K (weekly-VWMA gate dropped)",
-            f"###{source} · SL = PREV DAY LOW · QTY = MULTIPLE OF 10",
+            f"###{source} · SL = PREV DAY LOW (BUY) / HIGH (SELL) · QTY = MULTIPLE OF 10",
         ]
         cur = None
         for sig, sym, caption in rows:
@@ -534,7 +534,8 @@ def main() -> int:
         m = ev["metrics"]
         p = m["pivots"]
         for sg in ev["signals"]:
-            print(f"  {ev['symbol']:12s} BUY 30mC ₹{m['c30']:9.2f} SL ₹{sg['sl']:9.2f} "
+            side = "BUY " if sg["type"] == SIGNAL_LONG else "SELL"
+            print(f"  {ev['symbol']:12s} {side} 30mC ₹{m['c30']:9.2f} SL ₹{sg['sl']:9.2f} "
                   f"30mE {m['e30'][0]:.2f}/{m['e30'][1]:.2f}/{m['e30'][2]:.2f}/{m['e30'][3]:.2f} "
                   f"GPZ{sg['gpz']} ref {p['refDate']}")
     return 0
