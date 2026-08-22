@@ -1,10 +1,11 @@
 """Tests for pivot_ema_30m_scanner.py — offline pivot/EMA math only.
 
-Spec v5 (21 Aug 2026) — EXACT Chartink mirror (user's screener):
-  [30m] Close>EMA10 · EMA10>EMA20 · EMA20>EMA50 · EMA50>EMA200
-  [Day] Close>EMA10 · EMA10>EMA20 · EMA20>EMA50 · EMA50>EMA200
-  [GPZ] (Daily H3 < Daily BC) OR (Daily L3 > Daily BC)
-  [X]   30m EMA10 > Daily H3
+Spec v6 (22 Aug 2026) — EXACT Chartink mirror of 'mis-ema-gpz-h3-h4':
+  [30m ALL] Close>EMA10 · EMA10>EMA20 · EMA20>EMA50 · EMA50>EMA200
+  [Day ALL] Close>EMA10 · EMA10>EMA20 · EMA20>EMA50 · EMA50>EMA200
+  [GPZ ANY] (Daily H3 < Daily BC) OR (Daily L3 > Daily BC)
+  [Band ALL] Daily H3 < 30m EMA10 < Daily H4
+  [Liq ALL] weekly volume > weekly VWMA(close,20) · daily volume > 100k
 """
 
 import os
@@ -43,7 +44,21 @@ def make_daily_series(closes, start):
     idx = pd.bdate_range(start=start, periods=len(closes))
     return pd.DataFrame(
         {"Open": closes, "High": [c * 1.01 for c in closes],
-         "Low": [c * 0.99 for c in closes], "Close": closes},
+         "Low": [c * 0.99 for c in closes], "Close": closes,
+         "Volume": [2_000_000.0] * len(closes)},
+        index=idx,
+    )
+
+
+def make_weekly(closes, start):
+    """52 weekly bars with big volume (passes the weekly VWMA gate)."""
+    idx = pd.date_range(start=start, periods=len(closes), freq="7D")
+    vols = [10_000_000.0] * len(closes)
+    vols[-1] = 20_000_000.0   # last completed week's volume >> vwma
+    return pd.DataFrame(
+        {"Open": closes, "High": [c * 1.01 for c in closes],
+         "Low": [c * 0.99 for c in closes], "Close": closes,
+         "Volume": vols},
         index=idx,
     )
 
@@ -111,12 +126,12 @@ class MirrorSignalTests(unittest.TestCase):
     def test_full_mirror_fires(self):
         df30 = self._rising_30m()
         dfd = gpz_bull_daily()
-        ev = pb.evaluate_symbol("TEST", df30, dfd, TODAY)
+        ev = pb.evaluate_symbol("TEST", df30, dfd, make_weekly(np.linspace(90, 100, 52), "2025-08-20"), TODAY)
         m = ev["metrics"]
         self.assertTrue(all(m["cond30"]), m["cond30"])
         self.assertTrue(all(m["condDay"]), m["condDay"])
         self.assertTrue(m["condGpz"])          # ref H100/L90/C99 → L3 > BC
-        self.assertTrue(m["condX"], f"e10m={m['e30'][0]} vs H3={m['pivots']['H3']}")
+        self.assertTrue(m["condBand"], f"e10m={m['e30'][0]} vs H3/H4={m['pivots']['H3']}/{m['pivots']['H4']}")
         self.assertEqual(len(ev["signals"]), 1)
         sg = ev["signals"][0]
         self.assertEqual(sg["type"], "LONG")
@@ -129,7 +144,7 @@ class MirrorSignalTests(unittest.TestCase):
         ps = pb.daily_pivot_set(dfd, TODAY)
         self.assertTrue(ps["gpzBearish"], "fixture must be GPZ-")
         df30 = self._rising_30m()
-        ev = pb.evaluate_symbol("TEST", df30, dfd, TODAY)
+        ev = pb.evaluate_symbol("TEST", df30, dfd, make_weekly(np.linspace(90, 100, 52), "2025-08-20"), TODAY)
         m = ev["metrics"]
         if all(m["condDay"]):
             self.assertEqual(len(ev["signals"]), 1)
@@ -144,7 +159,7 @@ class MirrorSignalTests(unittest.TestCase):
         self.assertFalse(ps["gpzBullish"])
         self.assertFalse(ps["gpzBearish"])
         df30 = self._rising_30m()
-        ev = pb.evaluate_symbol("TEST", df30, dfd, TODAY)
+        ev = pb.evaluate_symbol("TEST", df30, dfd, make_weekly(np.linspace(90, 100, 52), "2025-08-20"), TODAY)
         self.assertFalse(ev["metrics"]["condGpz"])
         self.assertEqual(len(ev["signals"]), 0)
 
@@ -154,7 +169,7 @@ class MirrorSignalTests(unittest.TestCase):
         df30.iloc[-1, df30.columns.get_loc("Open")] = 50.0
         df30.iloc[-1, df30.columns.get_loc("High")] = 50.0
         df30.iloc[-1, df30.columns.get_loc("Low")] = 50.0
-        ev = pb.evaluate_symbol("TEST", df30, gpz_bull_daily(), TODAY)
+        ev = pb.evaluate_symbol("TEST", df30, gpz_bull_daily(), make_weekly(np.linspace(90, 100, 52), "2025-08-20"), TODAY)
         self.assertFalse(ev["metrics"]["cond30"][0])
         self.assertEqual(len(ev["signals"]), 0)
 
@@ -162,21 +177,14 @@ class MirrorSignalTests(unittest.TestCase):
         df30 = self._rising_30m()
         closes = list(np.linspace(60, 99, 250)) + [80.0] * 10  # dump at end
         dfd = make_daily_series(closes, "2025-08-20")
-        ev = pb.evaluate_symbol("TEST", df30, dfd, TODAY)
+        ev = pb.evaluate_symbol("TEST", df30, dfd, make_weekly(np.linspace(90, 100, 52), "2025-08-20"), TODAY)
         self.assertFalse(ev["metrics"]["condDay"][0])
-        self.assertEqual(len(ev["signals"]), 0)
-
-    def test_ema10_not_above_h3_rejects(self):
-        df30 = make_30m(np.linspace(50.0, 60.0, 430), "2026-07-25 09:15")
-        dfd = gpz_bull_daily()  # H3 = 101.75 > 30m EMA10
-        ev = pb.evaluate_symbol("TEST", df30, dfd, TODAY)
-        self.assertFalse(ev["metrics"]["condX"])
         self.assertEqual(len(ev["signals"]), 0)
 
     def test_short_daily_history_rejects(self):
         df30 = self._rising_30m()
         dfd = make_daily_series(np.linspace(90, 99, 150), "2026-02-01")  # <200 bars
-        ev = pb.evaluate_symbol("TEST", df30, dfd, TODAY)
+        ev = pb.evaluate_symbol("TEST", df30, dfd, make_weekly(np.linspace(90, 100, 52), "2025-08-20"), TODAY)
         self.assertEqual(len(ev["signals"]), 0)
 
     def test_live_todays_bars_ignored(self):
@@ -186,7 +194,7 @@ class MirrorSignalTests(unittest.TestCase):
         closes = np.linspace(95.0, 103.0, 460)
         df30 = make_30m(closes, start.strftime("%Y-%m-%d %H:%M"))
         dfd = gpz_bull_daily()
-        ev = pb.evaluate_symbol("TEST", df30, dfd, TODAY)
+        ev = pb.evaluate_symbol("TEST", df30, dfd, make_weekly(np.linspace(90, 100, 52), "2025-08-20"), TODAY)
         self.assertEqual(len(ev["signals"]), 1)  # same result as pre-market
 
 

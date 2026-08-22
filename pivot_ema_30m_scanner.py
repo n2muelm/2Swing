@@ -15,13 +15,16 @@ formulas EXACTLY as on pivotboss.com "The Camarilla Equation Explained":
     BC = (H + L) / 2
     GPZ+ (bullish) = L3 > BC · GPZ- (bearish) = H3 < BC
 
-SIGNALS — EXACT Chartink mirror (user's scanner, 21 Aug 2026). ALL conditions
-on the F&O universe, pre-market data (30m EMA200 needs ~1 month of 30m bars;
-daily EMA200 needs ~1 year of daily bars):
-  [30m]  Close > EMA10 · EMA10 > EMA20 · EMA20 > EMA50 · EMA50 > EMA200
-  [Day]  Close > EMA10 · EMA10 > EMA20 · EMA20 > EMA50 · EMA50 > EMA200
-  [GPZ]  (Daily H3 < Daily BC) OR (Daily L3 > Daily BC)   — GPZ− or GPZ+
-  [X]    30m EMA10 > Daily H3
+SIGNALS — EXACT Chartink mirror of 'mis-ema-gpz-h3-h4' (user's finalised
+screener, 21 Aug 2026). ALL computed on YESTERDAY's completed data (bars
+strictly before today — Chartink has no pre-market data, so this matches
+what Chartink computes outside market hours):
+  [30m ALL] Close>EMA10 · EMA10>EMA20 · EMA20>EMA50 · EMA50>EMA200
+  [Day ALL] Close>EMA10 · EMA10>EMA20 · EMA20>EMA50 · EMA50>EMA200
+  [GPZ ANY] Daily H3 < Daily BC  OR  Daily L3 > Daily BC
+  [Band ALL] Daily H3 < 30m EMA10 < Daily H4
+  [Liq ALL] weekly volume > weekly VWMA(close,20)
+            daily volume > 100,000
 SL: prev day LOW · qty = risk/SL floor-10 (1Pre narration, both accounts).
 
 UNIVERSE CASCADE (liquidity first, per user spec):
@@ -55,6 +58,7 @@ TV_LIST_API = "https://www.tradingview.com/api/v1/symbols_list/"
 RISK_ACCOUNT1 = int(os.environ.get("RISK_ACCOUNT1", "5000"))
 RISK_ACCOUNT2 = int(os.environ.get("RISK_ACCOUNT2", "1000"))
 MIN_SIGNALS = int(os.environ.get("MIN_SIGNALS", "3"))
+UNIVERSE_CAP = int(os.environ.get("UNIVERSE_CAP", "1200"))  # full liquid cash universe (Chartink cash-segment parity)
 SCAN_AS_OF = os.environ.get("SCAN_AS_OF", "").strip()  # YYYY-MM-DD override (testing)
 
 GPZ_ON = os.environ.get("GPZ_MODE", "on").strip().lower() != "off"
@@ -127,40 +131,19 @@ def _norm(sym: str) -> str:
 
 
 def resolve_universe(today_iso: str):
-    """Tier 1: NSE F&O pre-open list (with IEPs). Tier 2: Stocks liquid
-    universe + IEPs from the ALL pre-open payload. Tier 3 (mirror mode): the
-    FO pre-open SYMBOL LIST even when the session is stale/inactive — the
-    Chartink mirror has no IEP condition, only the F&O symbol list matters.
-    Returns (universe: [(symbol, iep, prevClose)], source_label)."""
-    # Tier 1 — F&O pre-open (best liquidity, exactly the user's page)
-    fo = fetch_nse_preopen("FO", today_iso)
-    if len(fo) >= 60:
-        uni = [(s, fo[s]["iep"], fo[s].get("prevClose")) for s in sorted(fo)]
-        return uni, f"NSE F&O pre-open ({len(uni)} names)"
-    # Tier 3 — mirror mode: FO symbol list is valid even outside the session
+    """Chartink mirror runs on the CASH segment. Universe: the n2mu2/Stocks
+    liquid list (cash + F&O, ~350 names) first; fallback to the NSE F&O
+    pre-open symbol list (any date — the mirror has no IEP condition, only
+    the symbol list matters). Returns (universe, source_label)."""
+    symbols = load_universe_auto(UNIVERSE_CAP)
+    if symbols:
+        uni = [(s, None, None) for s in symbols]
+        return uni, f"Stocks liquid universe ({len(uni)} names, cash)"
     fo_any = fetch_nse_preopen("FO", None)  # no date filter
     if len(fo_any) >= 60:
         uni = [(s, None, None) for s in sorted(fo_any)]
-        return uni, f"NSE F&O list, stale pre-open ({len(uni)} names)"
-    # Tier 2 — Stocks liquid universe + ALL pre-open IEPs
-    all_ieps = fetch_nse_preopen("ALL", today_iso) if len(fo) < 60 else {}
-    symbols = load_universe_auto(350)
-    uni = []
-    for s in symbols:
-        hit = all_ieps.get(s)
-        if hit is None:  # M&M / BAJAJ-AUTO style secondary match
-            key = _norm(s)
-            for k, v in all_ieps.items():
-                if _norm(k) == key:
-                    hit = v
-                    break
-        if hit:
-            uni.append((s, hit["iep"], hit.get("prevClose")))
-    if not uni:
-        uni = [(s, fo_any[s]["iep"] if s in fo_any else None,
-                (fo_any[s] or {}).get("prevClose")) for s in sorted(fo_any)]
-        return uni, f"NSE F&O list ({len(uni)} names, wide fallback)"
-    return uni, f"Stocks liquid universe ({len(uni)} names with IEP)"
+        return uni, f"NSE F&O list ({len(uni)} names, fallback)"
+    return [], ""
 
 
 # ── pivot math ───────────────────────────────────────────────────────────────
@@ -216,28 +199,28 @@ def ema(series: pd.Series, span: int) -> float:
 
 
 def evaluate_symbol(symbol: str, df_30m: pd.DataFrame, df_daily: pd.DataFrame,
-                    today_iso: str) -> dict:
-    """EXACT Chartink-mirror evaluation (user's screener, 21 Aug 2026).
-    PRE-MARKET ONLY — 30m EMAs computed on bars strictly before today, daily
-    EMAs on completed daily bars. All 10 conditions must pass:
-      30m : Close>EMA10 · EMA10>EMA20 · EMA20>EMA50 · EMA50>EMA200
-      Day : Close>EMA10 · EMA10>EMA20 · EMA20>EMA50 · EMA50>EMA200
-      GPZ : (H3 < BC) OR (L3 > BC)
-      X   : 30m EMA10 > Daily H3
+                    df_weekly: pd.DataFrame, today_iso: str) -> dict:
+    """EXACT Chartink mirror of 'mis-ema-gpz-h3-h4' — 14 conditions, all on
+    YESTERDAY's completed data (bars strictly before today):
+      30m ALL: C>E10 · E10>E20 · E20>E50 · E50>E200
+      Day ALL: C>E10 · E10>E20 · E20>E50 · E50>E200
+      GPZ ANY: (Daily H3 < Daily BC) OR (Daily L3 > Daily BC)
+      Band ALL: Daily H3 < 30m EMA10 < Daily H4
+      Liq  ALL: weekly volume > weekly VWMA(close,20) · daily volume > 100k
     """
     out = {"symbol": symbol, "signals": [], "metrics": {}}
     if df_30m is None or len(df_30m) < 60:
         return out
     df30 = _naive(df_30m).dropna(subset=["Close"])
     today = pd.Timestamp(today_iso)
-    pre = df30[df30.index < today]          # PRE-MARKET bars only
+    pre = df30[df30.index < today]          # yesterday's 30m bars only
     if len(pre) < 60:
         return out
     ps = daily_pivot_set(df_daily, today_iso)
     if ps is None:
         return out
 
-    # ── 30m ladder (Chartink: 30 minute Close / EMA series) ──
+    # ── 30m ladder ──
     c30 = float(pre["Close"].iloc[-1])
     e10m = ema(pre["Close"], 10)
     e20m = ema(pre["Close"], 20)
@@ -245,14 +228,9 @@ def evaluate_symbol(symbol: str, df_30m: pd.DataFrame, df_daily: pd.DataFrame,
     e200m = ema(pre["Close"], 200)
     if any(math.isnan(x) for x in (e10m, e20m, e50m, e200m)):
         return out
-    cond_30 = [
-        c30 > e10m,
-        e10m > e20m,
-        e20m > e50m,
-        e50m > e200m,
-    ]
+    cond_30 = [c30 > e10m, e10m > e20m, e20m > e50m, e50m > e200m]
 
-    # ── Daily ladder (completed daily bars only) ──
+    # ── Daily ladder ──
     d = _naive(df_daily).dropna(subset=["Close"])
     past = d[d.index < pd.Timestamp(today_iso)]
     if len(past) < 200:
@@ -264,18 +242,28 @@ def evaluate_symbol(symbol: str, df_30m: pd.DataFrame, df_daily: pd.DataFrame,
     e200d = ema(past["Close"], 200)
     if any(math.isnan(x) for x in (e10d, e20d, e50d, e200d)):
         return out
-    cond_day = [
-        dc > e10d,
-        e10d > e20d,
-        e20d > e50d,
-        e50d > e200d,
-    ]
+    cond_day = [dc > e10d, e10d > e20d, e20d > e50d, e50d > e200d]
 
-    # ── GPZ either + EMA10 > H3 ──
+    # ── GPZ any + EMA10 band (Chartink: H3 < 30m EMA10 < H4) ──
     gpz_plus = ps["gpzBullish"]
     gpz_minus = ps["gpzBearish"]
     cond_gpz = gpz_plus or gpz_minus
-    cond_x = e10m > ps["H3"]
+    cond_band = ps["H3"] < e10m < ps["H4"]
+
+    # ── Liquidity: daily volume > 100k · weekly volume > weekly VWMA20 ──
+    vol_d = float(past["Volume"].iloc[-1]) if "Volume" in past.columns else 0.0
+    cond_vol_d = vol_d > 100_000.0
+    cond_vol_w = True
+    vwma_w = None
+    if df_weekly is not None and "Volume" in df_weekly.columns:
+        w = _naive(df_weekly).dropna(subset=["Close"])
+        w = w[w.index < pd.Timestamp(today_iso)]
+        if len(w) >= 20:
+            w20 = w.tail(20)
+            vol_w = float(w20["Volume"].iloc[-1])
+            vwma_w = float((w20["Close"] * w20["Volume"]).sum() / max(1e-9, w20["Volume"].sum()))
+            cond_vol_w = vol_w > vwma_w
+    cond_liq = cond_vol_d and cond_vol_w
 
     out["metrics"] = {
         "c30": round(c30, 2),
@@ -283,13 +271,16 @@ def evaluate_symbol(symbol: str, df_30m: pd.DataFrame, df_daily: pd.DataFrame,
         "dc": round(dc, 2),
         "ed": [round(x, 2) for x in (e10d, e20d, e50d, e200d)],
         "pivots": ps,
+        "volD": int(vol_d),
+        "vwmaW": round(vwma_w, 2) if vwma_w is not None else None,
         "cond30": [bool(x) for x in cond_30],
         "condDay": [bool(x) for x in cond_day],
         "condGpz": bool(cond_gpz),
-        "condX": bool(cond_x),
+        "condBand": bool(cond_band),
+        "condLiq": [bool(cond_vol_d), bool(cond_vol_w)],
     }
 
-    if all(cond_30) and all(cond_day) and cond_gpz and cond_x:
+    if all(cond_30) and all(cond_day) and cond_gpz and cond_band and cond_liq:
         out["signals"].append({
             "type": SIGNAL_LONG, "stars": "⭐⭐⭐",
             "iep": round(c30, 2), "sl": ps["refLow"],
@@ -409,10 +400,11 @@ def push_watchlist(rows_by_account, gpz_state: str, source: str, universe_n: int
             "###ORDER: ALL BUY FIRST. THEN SELL",
             "###⭐⭐⭐ / ⭐⭐ / ⭐",
             f"###GPZ: DAILY ({gpz_state})",
-            "###CHARTINK MIRROR · PRE-MARKET DATA",
+            "###CHARTINK MIRROR · YESTERDAY'S DATA",
             "###30m: C>E10 · E10>E20 · E20>E50 · E50>E200",
             "###Day: C>E10 · E10>E20 · E20>E50 · E50>E200",
-            "###+ 30m E10 > Daily H3",
+            "###+ Day H3 < 30m E10 < Day H4",
+            "###+ weekly vol > VWMA20 · daily vol > 100K",
             f"###{source} · SL = PREV DAY LOW · QTY = MULTIPLE OF 10",
         ]
         cur = None
@@ -452,32 +444,31 @@ def push_watchlist(rows_by_account, gpz_state: str, source: str, universe_n: int
 def scan(universe, today_iso, label):
     """Run the Chartink-mirror evaluation over a universe. Returns [results]."""
     tickers = [f"{s}.NS" for s, _, _ in universe]
-    print(f"📥 {label}: fetching 30m (1mo, for EMA200) + daily (1y, for EMA200) "
+    print(f"📥 {label}: fetching 30m (1mo) + daily (1y) + weekly (1y) "
           f"for {len(tickers)} names...")
     frames_30m = _download_batched(tickers, period="1mo", interval="30m", batch_size=40)
     frames_d = _download_batched(tickers, period="1y", interval="1d", batch_size=80)
+    frames_w = _download_batched(tickers, period="1y", interval="1wk", batch_size=80)
     results = []
     for s, _iep, _pc in universe:
         ev = evaluate_symbol(s, frames_30m.get(f"{s}.NS"), frames_d.get(f"{s}.NS"),
-                             today_iso)
+                             frames_w.get(f"{s}.NS"), today_iso)
         if ev["signals"]:
             results.append(ev)
     n = len(results)
-    print(f"🔍 {label}: {n} matches (Chartink mirror — all 10 conditions)")
+    print(f"🔍 {label}: {n} matches (Chartink mirror — all 14 conditions)")
     return results
 
 
 def main() -> int:
     today = ist_now()
     today_iso = (SCAN_AS_OF or today.strftime("%Y-%m-%d"))
-    print(f"💠 1Pre-Exp · Chartink Mirror (EMA ladders 30m+Daily · GPZ either · "
-          f"EMA10>H3) · as-of {today_iso}")
-    print("📡 Universe: NSE F&O pre-open (best liquidity)")
+    print(f"💠 1Pre-Exp · Chartink mirror 'MIS EMA GPZ H3 H4' · "
+          f"on YESTERDAY's data · as-of {today_iso}")
 
     universe, source = resolve_universe(today_iso)
     if not universe:
-        print("❌ No pre-open session data (no today-stamped IEPs). "
-              "Run between 09:00-09:15 IST. Previous watchlist left untouched.")
+        print("❌ No universe available. Previous watchlist left untouched.")
         return 0
 
     results = scan(universe, today_iso, label=source)
@@ -487,7 +478,7 @@ def main() -> int:
     payload = {
         "generatedAt": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
         "generatedAtIST": today.strftime("%d.%m.%y %I:%M %p IST"),
-        "scanName": "1Pre-Exp · Chartink Mirror · EMA ladders + GPZ + EMA10>H3",
+        "scanName": "1Pre-Exp · Chartink mirror · MIS EMA GPZ H3 H4",
         "asOf": today_iso,
         "universeSource": source,
         "universeSize": len(universe),
