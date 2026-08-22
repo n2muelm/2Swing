@@ -9,16 +9,21 @@
 
 **Single workflow `2Swing — Unified Swing Engine` pushes merged picks to TV watchlist `2Swing` (mirror). Nothing else interferes.**
 
-## Merged watchlist `2Swing` — 3 desks (22 Aug 2026)
+## Merged watchlist `2Swing` — 4 desks (22 Aug 2026 rev.)
 
 User rule: every working 2Swing technique lives in the ONE TradingView
-watchlist **`2Swing`**, as a labelled desk, in this exact order:
+watchlist **`2Swing`**, as a labelled desk, in this exact priority:
 
 | # | Desk | Technique | Lives on branch | Publishes minutes after |
 |---|---|---|---|---|
-| 1️⃣ | **`2Swing-exp2`** | 🔥 DOJI-RETEST × VCP 11/12 (locked; SL = retest-candle low) | `exp2` | main 2Swing scan |
+| 1️⃣ | **`2Swing-exp2`** | 🔥 DOJI-RETEST × VCP 11/12 ("dodgy" — locked; SL = retest-candle low) | `exp2` | main 2Swing scan |
 | 2️⃣ | **`2Swing-Exp`** | RS-VCP SWING — user's design (VCP 11+ · NIFTY>SMA50 · RS · fresh 20d high; **EMA-ladder SL**) | `exp` | exp2 |
-| 3️⃣ | **`2Swing`** | this engine's tape — **as it is** (🧪 AI overlay → 5★→4★→3★) | `main` | — (its own run) |
+| 3️⃣ | **`2Swing-AI`** | this engine's 🧪 AI overlay (stage2 · coil · dry · ≥12 · RS strong) | `main` | — (its own run) |
+| 4️⃣ | **`2Swing`** | this engine's **full tape** — 5★→4★→3★ ("having most of the stocks") | `main` | — (its own run) |
+
+The AI overlay was pulled **out of the main desk** into its own desk 3
+(correction of 22 Aug 2026: "first will be dodgy, second RS, third AI,
+fourth 2Swing — having most of the stocks").
 
 Chain: `main` scan ✅ → auto-dispatches `exp2` ✅ → auto-dispatches `exp`.
 Each branch recomputes only its own desk and re-publishes the whole merged

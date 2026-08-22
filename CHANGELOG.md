@@ -1,6 +1,20 @@
 # Changelog
 
-## 2026-08-22 — 🧬 One watchlist `2Swing`, 3 desks (merged-chain layout)
+## 2026-08-22 (rev.) — 🧬 4 desks: the AI overlay is its own desk now
+
+User correction (22 Aug 2026): *"first will be dodgy (doji), second RS,
+third AI, fourth 2Swing, which will be having most of the stocks."*
+
+Desk order inside the merged watchlist `2Swing`:
+
+1️⃣ **`2Swing-exp2`** → 2️⃣ **`2Swing-Exp`** → 3️⃣ **`2Swing-AI`** →
+4️⃣ **`2Swing`** (full tape, most stocks).
+
+`publish_merged_2swing.py` now splits branch main's own payload at the
+`###2Swing` section marker into the AI region (desk 3) and the full tape
+(desk 4) via `split_main_desk()`. Synced to all branches (main/exp/exp2).
+
+All notable changes to **2Swing** are recorded here.
 
 User request (22 Aug 2026): *"Total how many techniques are working under/for
 2Swing? rename them as per their setup in their repo to recognise them
