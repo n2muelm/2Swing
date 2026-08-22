@@ -1,5 +1,28 @@
 # Changelog
 
+## 2026-08-22 — 🧬 Desk identity: 2Swing-exp2 + merged watchlist "2Swing"
+
+User request (22 Aug 2026): *"rename them as per their setup in their repo to
+recognise them easily … push them all under tv wl in this sequence:
+1) 2Swing-exp2 — doji-retest × VCP 11/12, 2) 2Swing-Exp — RS-VCP SWING
+(my design, EMA-ladder SL), 3) 2Swing as it is."*
+
+- This branch's desk is name-stamped **`2Swing-exp2`** everywhere (workflow
+  title, TV section bar, README) — same as the branch.
+- NEW `publish_merged_2swing.py` (also vendored on `exp`): composes ONE
+  TradingView watchlist `2Swing` with 3 labelled desks in the contractual
+  order **2Swing-exp2 → 2Swing-Exp → 2Swing**, pushing to all configured
+  TV accounts. Captions for this desk are rebuilt 1:1 from this branch's
+  committed `swing_exp_results.json` (identical caption format).
+- The standalone watchlists `2Swing-Exp` / `2Swing-Exp2` are retired to a
+  pointer note after every successful merged push (Account 1).
+- **Bugfix:** results were being committed to branch `exp` from the exp2
+  workflow (`git push origin exp`) — now pushes to `exp2`.
+- LOCKED scanner (`swing_exp_mixed.py`) untouched — conditions intact; the
+  scanner's own `2Swing-Exp` staging write is superseded by the merged push.
+
+All notable changes to **2Swing** are recorded here.
+
 ## 2026-08-18 — EMA angle removed (moved to APTools)
 - ema_angle_rating.py deleted: the import was dead code — angle and
   VCP coil are contradictory (tight range = flat EMA), so 2Swing's
