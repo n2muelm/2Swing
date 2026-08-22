@@ -1,0 +1,179 @@
+{
+  "generatedAt": "2026-08-22T12:21:17Z",
+  "generatedAtIST": "22.08.26 05:51 PM IST",
+  "scanName": "2Swing-Exp · EMA10 RETEST × VCP 11+",
+  "universeSize": 1168,
+  "vcpScored": 136,
+  "minScore": 11,
+  "hitCount": 12,
+  "hits": [
+    {
+      "symbol": "DEEPINDS",
+      "score": 11,
+      "retest": {
+        "retestDate": "2026-08-19",
+        "ema10": 663.54,
+        "low": 656.7,
+        "close": 667.35,
+        "lowVsEmaPct": -1.03,
+        "doji": false,
+        "lastClose": 688.05,
+        "lastExtPct": 3.12
+      }
+    },
+    {
+      "symbol": "GANDHAR",
+      "score": 11,
+      "retest": {
+        "retestDate": "2026-08-21",
+        "ema10": 247.2,
+        "low": 249.5,
+        "close": 250.43,
+        "lowVsEmaPct": 0.93,
+        "doji": false,
+        "lastClose": 250.43,
+        "lastExtPct": 1.31
+      }
+    },
+    {
+      "symbol": "GHCLTEXTIL",
+      "score": 11,
+      "retest": {
+        "retestDate": "2026-08-20",
+        "ema10": 121.77,
+        "low": 122.5,
+        "close": 123.77,
+        "lowVsEmaPct": 0.6,
+        "doji": false,
+        "lastClose": 123.77,
+        "lastExtPct": 1.64
+      }
+    },
+    {
+      "symbol": "GRASIM",
+      "score": 11,
+      "retest": {
+        "retestDate": "2026-08-18",
+        "ema10": 3259.25,
+        "low": 3250.5,
+        "close": 3278.7,
+        "lowVsEmaPct": -0.27,
+        "doji": false,
+        "lastClose": 3308.0,
+        "lastExtPct": 0.99
+      }
+    },
+    {
+      "symbol": "IOLCP",
+      "score": 11,
+      "retest": {
+        "retestDate": "2026-08-20",
+        "ema10": 160.9,
+        "low": 158.35,
+        "close": 163.75,
+        "lowVsEmaPct": -1.58,
+        "doji": false,
+        "lastClose": 169.52,
+        "lastExtPct": 4.34
+      }
+    },
+    {
+      "symbol": "JGCHEM",
+      "score": 11,
+      "retest": {
+        "retestDate": "2026-08-21",
+        "ema10": 606.97,
+        "low": 606.05,
+        "close": 621.85,
+        "lowVsEmaPct": -0.15,
+        "doji": true,
+        "lastClose": 621.85,
+        "lastExtPct": 2.45
+      }
+    },
+    {
+      "symbol": "MUNJALAU",
+      "score": 11,
+      "retest": {
+        "retestDate": "2026-08-20",
+        "ema10": 112.78,
+        "low": 112.21,
+        "close": 115.13,
+        "lowVsEmaPct": -0.5,
+        "doji": true,
+        "lastClose": 115.13,
+        "lastExtPct": 2.09
+      }
+    },
+    {
+      "symbol": "NRBBEARING",
+      "score": 11,
+      "retest": {
+        "retestDate": "2026-08-17",
+        "ema10": 458.8,
+        "low": 458.95,
+        "close": 484.05,
+        "lowVsEmaPct": 0.03,
+        "doji": false,
+        "lastClose": 483.2,
+        "lastExtPct": 2.78
+      }
+    },
+    {
+      "symbol": "RAMRAT",
+      "score": 11,
+      "retest": {
+        "retestDate": "2026-08-17",
+        "ema10": 460.64,
+        "low": 460.15,
+        "close": 467.5,
+        "lowVsEmaPct": -0.11,
+        "doji": false,
+        "lastClose": 486.5,
+        "lastExtPct": 3.43
+      }
+    },
+    {
+      "symbol": "RISHABH",
+      "score": 11,
+      "retest": {
+        "retestDate": "2026-08-20",
+        "ema10": 670.87,
+        "low": 672.75,
+        "close": 684.2,
+        "lowVsEmaPct": 0.28,
+        "doji": false,
+        "lastClose": 684.2,
+        "lastExtPct": 1.99
+      }
+    },
+    {
+      "symbol": "SPORTKING",
+      "score": 11,
+      "retest": {
+        "retestDate": "2026-08-19",
+        "ema10": 207.89,
+        "low": 208.1,
+        "close": 209.62,
+        "lowVsEmaPct": 0.1,
+        "doji": false,
+        "lastClose": 212.34,
+        "lastExtPct": 1.75
+      }
+    },
+    {
+      "symbol": "TVSMOTOR",
+      "score": 11,
+      "retest": {
+        "retestDate": "2026-08-17",
+        "ema10": 4335.81,
+        "low": 4305.5,
+        "close": 4385.9,
+        "lowVsEmaPct": -0.7,
+        "doji": false,
+        "lastClose": 4390.0,
+        "lastExtPct": 0.87
+      }
+    }
+  ]
+}
