@@ -10,6 +10,7 @@ import pandas as pd
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 import swing_exp_mixed as mx
+import swing_engine_original as eng
 
 
 def make_daily(closes, start="2025-08-01"):
@@ -75,6 +76,36 @@ class AtrTests(unittest.TestCase):
         self.assertGreater(a, 0)
 
 
+class LadderSlTests(unittest.TestCase):
+    def test_above_ema10_uses_ema20(self):
+        # steady climb → close > EMA10 → SL must be EMA20 exactly
+        closes = list(np.linspace(100.0, 200.0, 90))
+        df = make_daily(closes)
+        lad = mx.ema_ladder_sl(df)
+        self.assertGreater(closes[-1], lad["ema10"])
+        self.assertAlmostEqual(lad["sl"], lad["ema20"], places=2)
+        self.assertLess(lad["sl"], closes[-1])
+
+    def test_deep_pullback_uses_ema50(self):
+        # sharp pullback well below EMA10 (and EMA20) → SL = EMA50
+        closes = list(np.linspace(100.0, 200.0, 60)) + list(np.linspace(199.0, 165.0, 10))
+        df = make_daily(closes)
+        lad = mx.ema_ladder_sl(df)
+        self.assertLess(closes[-1], lad["ema10"])
+        self.assertAlmostEqual(lad["sl"], lad["ema50"], places=2)
+
+    def test_matches_scalar_engine(self):
+        # vectorized-free helper must equal the vendored scalar rule always
+        for seed in range(20):
+            rng = np.random.default_rng(seed)
+            closes = np.abs(100 + np.cumsum(rng.normal(0.3, 1.5, 200))) + 10
+            df = make_daily(closes)
+            lad = mx.ema_ladder_sl(df)
+            want = eng.get_ema_support_sl(
+                float(df["Close"].iloc[-1]), lad["ema10"], lad["ema20"], lad["ema50"])
+            self.assertAlmostEqual(lad["sl"], round(want, 2), places=2)
+
+
 class RowTests(unittest.TestCase):
     def test_row_narration_5k(self):
         hits = [{"symbol": "EICHERMOT", "score": 12, "rs": 18.5,
@@ -96,12 +127,18 @@ class RowTests(unittest.TestCase):
         self.assertIn("⭐⭐", caption)
         self.assertNotIn("⭐⭐⭐", caption)
 
-    def test_sl_is_2_5_atr_below_price(self):
-        # helper sanity via build: sl given explicitly, but check formula is used upstream
-        hits = [{"symbol": "X", "score": 11, "rs": 5.0, "price": 100.0,
-                 "sl": 100.0 - 2.5 * 2.0, "atr": 2.0}]
+    def test_sl_narration_ladder(self):
+        # ladder SL flows into the caption via round_qty_5k_rule
+        closes = list(np.linspace(100.0, 200.0, 90))
+        df = make_daily(closes)
+        lad = mx.ema_ladder_sl(df)
+        hits = [{"symbol": "X", "score": 11, "rs": 5.0,
+                 "price": float(df["Close"].iloc[-1]), "sl": lad["sl"], "atr": None}]
         caption = mx.build_rows(hits)[0][1]
-        self.assertIn("SL ₹ 95", caption)
+        entry, stop, _, _ = eng.round_qty_5k_rule(
+            float(df["Close"].iloc[-1]), lad["sl"])
+        self.assertIn(f"SL ₹ {stop}", caption)
+        self.assertIn(f"₹ {entry}", caption)
 
 
 class PayloadTests(unittest.TestCase):
@@ -121,6 +158,10 @@ class PayloadTests(unittest.TestCase):
     def test_empty_payload_note(self):
         payload = mx.build_payload([], "regime off")
         self.assertTrue(any("0 signals" in p for p in payload))
+
+    def test_payload_ladder_header(self):
+        payload = mx.build_payload([], "regime on")
+        self.assertTrue(any("SL EMA ladder" in p for p in payload))
 
 
 if __name__ == "__main__":

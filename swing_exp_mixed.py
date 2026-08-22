@@ -20,8 +20,13 @@ THE SETUP (5 conditions):
   5. Not a same-day gap risk: entry = next open (live) / close (display)
 
 RISK (per trade, ₹5,000):
-  SL = 2.5 x ATR(14)   (tighter than the 3-ATR used in the backtest — the
-  VCP coil is low-volatility by construction)
+  SL = EMA LADDER (the main 2Swing rule — user's choice, 22 Aug 2026):
+    close > EMA10          → SL = EMA20
+    EMA20 < close <= EMA10 → SL = EMA50
+    otherwise              → SL = EMA50 (or 5% below close)
+  (SL_MODE=atr restores the earlier 2.5×ATR14 stop, which the 10y A/B
+  backtest preferred — PF 1.49 vs 1.31 — but the user wants the ladder
+  for consistency with 2Swing main.)
   T1 = 2R → sell HALF · T2 = 3R → sell rest · time stop 20 sessions.
 
 PUSH: TradingView '2Swing-Exp', Account 1 only, top 30 by (score, RS).
@@ -42,6 +47,7 @@ TV_WATCHLIST_NAME = "2Swing-Exp"
 RISK = int(os.environ.get("RISK_APPETITE", "5000"))
 MIN_SCORE = int(os.environ.get("MIN_VCP_SCORE", "11"))
 TOP_N = int(os.environ.get("EXP_TOP_N", "30"))
+SL_MODE = os.environ.get("SL_MODE", "ema_ladder").strip().lower()  # ema_ladder | atr
 ATR_MULT = float(os.environ.get("ATR_MULT", "2.5"))
 
 
@@ -88,6 +94,20 @@ def atr14(df: pd.DataFrame) -> float:
     return float(tr.tail(14).mean())
 
 
+def ema_ladder_sl(df: pd.DataFrame) -> dict:
+    """Main 2Swing stop, vendor rule: close>EMA10 → EMA20, else EMA50.
+    Returns {sl, ema10, ema20, ema50}. Pure — testable."""
+    d = df.dropna(subset=["Close"])
+    c = d["Close"]
+    price = float(c.iloc[-1])
+    e10 = float(c.ewm(span=10, adjust=False).mean().iloc[-1])
+    e20 = float(c.ewm(span=20, adjust=False).mean().iloc[-1])
+    e50 = float(c.ewm(span=50, adjust=False).mean().iloc[-1])
+    sl = eng.get_ema_support_sl(price, e10, e20, e50)
+    return {"sl": round(sl, 2), "ema10": round(e10, 2),
+            "ema20": round(e20, 2), "ema50": round(e50, 2)}
+
+
 # ── rows ─────────────────────────────────────────────────────────────────────
 def build_rows(hits, risk=RISK):
     """5K narration with 2R/3R targets. Pure — testable."""
@@ -103,14 +123,14 @@ def build_rows(hits, risk=RISK):
     return rows
 
 
-def build_payload(rows, as_of_label):
+def build_payload(rows, as_of_label, sl_label="SL EMA ladder (EMA20/EMA50)"):
     now = ist_now()
     payload = [
         f"###Last updated: {now.strftime('%d.%m.%y %I:%M %p IST')}",
         f"###₹{RISK} risk per stock",
         "###2Swing-Exp · RS-VCP SWING (my design)",
         "###VCP 11+ · NIFTY>50D · RS>NIFTY 6m · fresh 20d high",
-        f"###SL 2.5×ATR14 · T1 2R (½) · T2 3R · time stop 20d · {as_of_label}",
+        f"###{sl_label} · T1 2R (½) · T2 3R · time stop 20d · {as_of_label}",
     ]
     for sym, caption in rows:
         payload.append(f"###{caption}")
@@ -174,17 +194,27 @@ def main() -> int:
             if rs is None or rs <= 0:
                 continue
             a = atr14(df)
-            if a <= 0:
-                continue
             price = float(df["Close"].iloc[-1])
-            hits.append({
+            lad = {}
+            if SL_MODE == "atr":
+                if a <= 0:
+                    continue
+                sl = round(price - ATR_MULT * a, 2)
+            else:  # ema_ladder (default, user's choice)
+                lad = ema_ladder_sl(df)
+                if lad["sl"] <= 0 or lad["sl"] >= price:
+                    continue  # stop must sit below entry for a long
+                sl = lad["sl"]
+            hit = {
                 "symbol": s,
                 "score": int(res.get("score") or 0),
                 "rs": rs,
                 "price": round(price, 2),
-                "sl": round(price - ATR_MULT * a, 2),
+                "sl": sl,
                 "atr": round(a, 2),
-            })
+            }
+            hit.update(lad)
+            hits.append(hit)
         except Exception:
             continue
 
@@ -195,7 +225,9 @@ def main() -> int:
     print(f"🎯 signals: {len(hits)} (VCP≥{MIN_SCORE} ∩ regime ∩ RS ∩ fresh)")
 
     rows = build_rows(hits)
-    payload = build_payload(rows, "regime on" if regime else "regime off")
+    sl_label = ("SL 2.5×ATR14" if SL_MODE == "atr"
+                else "SL EMA ladder (EMA20/EMA50)")
+    payload = build_payload(rows, "regime on" if regime else "regime off", sl_label)
 
     # ── push Account 1 only ──
     os.environ["TV_WATCHLIST_NAME"] = TV_WATCHLIST_NAME
@@ -214,7 +246,7 @@ def main() -> int:
         "universeSize": len(symbols),
         "regime": "on" if regime else "off",
         "minScore": MIN_SCORE,
-        "atrMult": ATR_MULT,
+        "slMode": SL_MODE,
         "signalCount": len(hits),
         "signals": hits,
     }
@@ -225,8 +257,10 @@ def main() -> int:
 
     print("\n═══ 2Swing-Exp rows ═══")
     for h in hits:
+        src = (f"EMA ladder (10/20/50: {h.get('ema10')}/{h.get('ema20')}/{h.get('ema50')})"
+               if SL_MODE != "atr" else f"ATR {h['atr']:g}")
         print(f"  {h['symbol']:12s} x{h['score']} RS {h['rs']:+g}% ₹{h['price']:g} "
-              f"SL ₹{h['sl']:g} (ATR {h['atr']:g})")
+              f"SL ₹{h['sl']:g} · {src}")
     return 0
 
 
