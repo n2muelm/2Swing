@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-08-23 — 🗄️ Universe source = pools_union (DB refresh only, criteria frozen)
+
+Shared master watchlist (2,593 NSE symbols) now primary, same as exp/main — user 23 Aug.
+Doji-retest × VCP 11/12 gates untouched; only WHICH stocks reach the funnel changed.
+
 ## 2026-08-22 (rev.) — 🧬 4 desks: the AI overlay is its own desk now
 
 User correction (22 Aug 2026): *"first will be dodgy (doji), second RS,
