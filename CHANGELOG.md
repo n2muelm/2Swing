@@ -1,5 +1,13 @@
 # Changelog
 
+## 2026-08-23 — 🌐 Universe: +65 hot-sector tickers (sugar & Aug-2026 rotation)
+
+Same fix as branch exp `4471852` (see exp CHANGELOG for the diagnosis):
+`NSE_UNIVERSE_CAPS` 79 → 144 with Yahoo-validated tickers for Sugar+ethanol,
+PSU banks, Defence, Pharma stage-2 leaders, Realty, Metals, IT small caps,
+ConsDisc/EV and Energy services — the industries rotating in Aug 2026 that
+were absent from the legacy pool. Union-merged into every scan universe.
+
 ## 2026-08-22 (rev.) — 🧬 4 desks: the AI overlay is its own desk now
 
 User correction (22 Aug 2026): *"first will be dodgy (doji), second RS,
