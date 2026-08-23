@@ -1,5 +1,13 @@
 # Changelog
 
+## 2026-08-23 — 🗄️ Universe source = pools_union (DB refresh only, criteria frozen)
+
+`stock_database.py` now scans the shared master watchlist `Stocks/india/pools_union.json`
+(2,593 NSE symbols: standard + liquidity + mid/small bench + overlay144). Same file is the
+primary DB on exp and exp2 — per user, 23 Aug: *"keep this stock database across all swing
+repos but don't change any filter criteria."* Fallback chain (Indian master → F&O → legacy)
+untouched. No gate/score/SL/publisher change; only WHICH stocks reach them.
+
 ## 2026-08-23 — 🌐 Universe: +65 hot-sector tickers (sugar & Aug-2026 rotation)
 
 Same fix as branch exp `4471852` (see exp CHANGELOG for the diagnosis):
