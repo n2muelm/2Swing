@@ -85,7 +85,36 @@ NSE_UNIVERSE_CAPS = {
     "MTARTECH": 5500, "PARAS": 4200, "ZENITHEXPO": 800, "DYNAMATECH": 6500, "AVANTIFEED": 8500,
     "GODREJAGRO": 10500, "VENKEYS": 2800, "HIKAL": 3500, "GRANULES": 11500,
     "LAURUSLABS": 19500, "GLENMARK": 19800, "NATCOPHARM": 18500, "CAPLIPOINT": 11000,
-    "RELIANCE": 1800000, "TCS": 1400000, "HDFCBANK": 1200000, "INFY": 700000, "ICICIBANK": 800000
+    "RELIANCE": 1800000, "TCS": 1400000, "HDFCBANK": 1200000, "INFY": 700000, "ICICIBANK": 800000,
+    # ── 23 Aug 2026 sector-rotation coverage (user request): sugar + Aug-2026 hot
+    # industries were entirely missing from the legacy list. Yahoo-validated NSE
+    # tickers only; unresolved ones (MAGADHSUG, DHAMPURBIO, DCMSHRIND) left out.
+    # Sugar + ethanol plays (rally since 7 Aug; +4-13% prints 20 Aug 2026)
+    "BALRAMCHIN": 15000, "TRIVENI": 9000, "EIDPARRY": 14000, "DHAMPURSUG": 6000,
+    "DALMIASUG": 4000, "RENUKA": 9000, "BAJAJHIND": 4500, "BANARISUG": 4600,
+    "DWARKESH": 1200, "AVADHSUGAR": 1100, "UTTAMSUGAR": 1000, "KCPSUGIND": 3300,
+    "PICCADIL": 6200, "UGARSUGAR": 800, "MAWANASUG": 400, "KOTARISUG": 400,
+    "SAKHTISUG": 380, "KMSUGAR": 300, "RAJSREESUG": 300, "PONNIERODE": 300,
+    "SIMBHALS": 100, "GLOBUSSPR": 1300,
+    # PSU banks (4 Aug-2026 index-level rallies)
+    "SBIN": 600000, "PNB": 50000, "BANKBARODA": 120000, "CANBK": 90000,
+    "UNIONBANK": 150000, "INDIANB": 60000, "IOB": 40000, "UCOBANK": 40000,
+    "BANKINDIA": 30000, "MAHABANK": 15000, "PSB": 25000, "CENTRALBK": 25000,
+    # Defence (3-6% runs, week 17-21 Aug)
+    "HAL": 200000, "BEL": 250000, "BDL": 60000, "MAZDOCK": 50000, "GRSE": 30000,
+    "COCHINSHIP": 30000, "DATAPATTNS": 25000, "SOLARINDS": 60000, "APOLLO": 15000,
+    # Pharma/healthcare stage-2 leaders (small caps)
+    "BAFNAPH": 500, "VENUSREM": 700, "NGLFINE": 1200,
+    # Realty (+34% 3M sector; leaders)
+    "NDLVENTURE": 2500, "PHOENIXLTD": 40000, "PANSARI": 300, "KOLTEPATIL": 3500,
+    # Metals (leaders / Friday movers)
+    "HINDZINC": 180000, "SALSTEEL": 200, "MAHASTEEL": 100, "SANGINITA": 100, "DEEDEV": 1500,
+    # IT small caps (+12% 1M sector)
+    "NETWEB": 20000, "RPTECH": 3000,
+    # Consumer discretionary / EV (leaders)
+    "ATHERENERG": 15000, "SANSERA": 3000, "EASTSILK": 150,
+    # Energy & services small caps
+    "SEAMECLTD": 2500, "CONFIPET": 500, "CHENNPETRO": 3000, "UEL": 500, "QPOWER": 2000
 }
 
 # ==============================================================================

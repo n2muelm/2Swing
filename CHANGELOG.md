@@ -1,5 +1,23 @@
 # Changelog
 
+## 2026-08-23 — 🌐 Universe: +65 hot-sector tickers (sugar & Aug-2026 rotation)
+
+User report: sugar stocks staged an exceptional run (BAJAJHIND +29% in 5
+days, DWARKESH +19%, BANARISUG +16%, BALRAMCHIN +11% — rally since 7 Aug,
++4–13% prints on 20 Aug 2026 after the govt halved stockholding limits) but
+**none could appear on any 2Swing desk: the legacy NSE_UNIVERSE_CAPS pool had
+ZERO sugar, ZERO PSU-bank, ZERO defence-major, ZERO realty names**, and names
+missing there only reach the scan if the n2mu2/Stocks master happens to
+include them.
+
+Fix: `NSE_UNIVERSE_CAPS` 79 → 144. 65 Yahoo-validated tickers appended,
+grouped by the rotating industries seen in Aug 2026 research:
+Sugar+ethanol (22), PSU banks (12), Defence (9), Pharma-S2 leaders (3),
+Realty (4), Metals (5), IT small caps (2), ConsDisc/EV (3), Energy svcs (5).
+Excluded as Yahoo-unresolvable: MAGADHSUG, DHAMPURBIO, DCMSHRIND.
+Universe merge is unchanged — these names are now guaranteed in every scan
+via the legacy-union rule. NOTE: inclusion ≠ a pick; the exp desk still
+requires VCP≥11 ∩ fresh-20d-high ∩ RS>NIFTY-6m ∩ NIFTY>50D.
 ## 2026-08-22 (rev.) — 🧬 4 desks: the AI overlay is its own desk now
 
 User correction (22 Aug 2026): *"first will be dodgy (doji), second RS,
