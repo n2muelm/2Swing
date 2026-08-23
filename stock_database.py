@@ -337,11 +337,49 @@ def resolve_stocks_to_nse(rows: List[dict], by_sym: Dict[str, str], by_name: Dic
     return unique
 
 
+
+POOLS_UNION_PATH = os.environ.get("POOLS_UNION_PATH", "india/pools_union.json")
+
+
+def fetch_pools_union() -> dict:
+    """india/pools_union.json — 2026-08-23 deduped master watchlist
+    (standard + liquidity + midsmall + overlay144, with groups/sectors)."""
+    url = f"https://api.github.com/repos/{STOCKS_REPO}/contents/{POOLS_UNION_PATH}"
+    resp = requests.get(url, headers=_gh_headers(), timeout=30)
+    resp.raise_for_status()
+    payload = resp.json()
+    if payload.get("encoding") == "base64" and payload.get("content"):
+        raw = base64.b64decode(payload["content"]).decode("utf-8")
+    else:
+        raw_headers = dict(_gh_headers())
+        raw_headers["Accept"] = "application/vnd.github.raw"
+        raw_resp = requests.get(url, headers=raw_headers, timeout=30)
+        raw_resp.raise_for_status()
+        raw = raw_resp.text
+    return json.loads(raw)
+
+
+def get_union_pool_symbols() -> List[str]:
+    """Shared DB across all swing repos (user, 23 Aug 2026). Empty list on failure."""
+    try:
+        u = fetch_pools_union()
+        syms = sorted((u.get("symbol") or {}).keys())
+        if syms:
+            print(f"[universe] pools_union: {len(syms)} NSE symbols (rev {u.get('rev', 1)})")
+            return syms
+    except Exception as exc:
+        print(f"[universe] pools_union fetch failed: {exc}")
+    return []
+
 def get_nse_scan_symbols() -> List[str]:
     """
-    Primary 2Swing universe: n2mu2/Stocks Indian master, resolved to NSE codes.
-    Falls back to local F&O files if the private repo cannot be read.
+    Primary 2Swing universe: pools_union master watchlist (user, 23 Aug 2026 —
+    shared across all swing repos). Falls back: Stocks Indian master → local F&O.
+    Filter criteria frozen — this only refreshes WHICH stocks reach the filters.
     """
+    union = get_union_pool_symbols()
+    if union:
+        return union
     try:
         rows = fetch_stocks_repo_rows()
         by_sym, by_name = fetch_nse_equity_map()

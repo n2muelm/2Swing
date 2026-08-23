@@ -1,5 +1,26 @@
 # Changelog
 
+## 2026-08-23 (3) — 🏭 Sector-RS prefilter on 2Swing-Exp + shared pools_union DB
+
+Two changes per user, CRITERIA FULLY FROZEN (nothing in the VCP funnel touched):
+
+1. **Shared stock database across all swing repos**: `stock_database.py` now
+   reads `Stocks/india/pools_union.json` (2,593 NSE symbols deduped master
+   watchlist — standard vol≥1L-shares + liquidity ≥₹1L/day + mid/small bench +
+   overlay144) as the PRIMARY universe source on exp/main/exp2, falling back to
+   the old Stocks-master → F&O → legacy-144 chain exactly as before.
+
+2. **2Swing-Exp sector-RS prefilter** (user: *"first look for 4 strong sectors,
+   consider slightly weaker ones also; do not consider the weakest"*):
+   - per-symbol weighted RS vs NIFTY (1m 40% / 3m 20% / 6m 20% / 12m 20%, the
+     10y backtest weights) → sector strength = median member RS → rank sectors
+   - keep 🔥 top-4 STRONG + slightly weaker bands down to `SECTOR_KEEP_FRACTION`
+     (75%) of sectors; the weakest quartile's members never reach the funnel
+   - multi-membership respected: a stock stays if ANY of its sectors survives;
+     untagged (32) symbols always in play
+   - env: `SECTOR_PREFILTER=off` restores the pre-change behavior completely
+   - then the UNCHANGED VCP≥11 ∩ fresh-20d-high ∩ RS>NIFTY-6m ∩ regime funnel
+     runs on that narrowed universe; sector metadata lands in results JSON
 ## 2026-08-23 — 🌐 Universe: +65 hot-sector tickers (sugar & Aug-2026 rotation)
 
 User report: sugar stocks staged an exceptional run (BAJAJHIND +29% in 5

@@ -140,6 +140,74 @@ def build_payload(rows, as_of_label, sl_label="SL EMA ladder (EMA20/EMA50)"):
     return payload
 
 
+
+# ── Sector-RS prefilter (user rule, 23 Aug 2026) ──────────────────────────────
+# "First look for 4 strong sectors and slightly weaker sectors also; consider
+#  only their stocks for filtering. Do not consider the weakest sectors." — user.
+# Sector strength = median weighted member-RS vs NIFTY (1m 40% / 3m 20% /
+# 6m 20% / 12m 20% — same weights as the 10y backtest). Stocks with several
+# sector tags stay if ANY of their sectors survives; untagged stocks stay too.
+# FILTER CRITERIA THEMSELVES UNCHANGED — this only narrows WHERE we look first.
+SECTOR_PREFILTER = os.environ.get("SECTOR_PREFILTER", "on")               # on | off (off = pre-23-Aug behavior)
+SECTOR_STRONG_COUNT = int(os.environ.get("SECTOR_STRONG_COUNT", "4"))     # 🔥 label: top-N sectors
+SECTOR_KEEP_FRACTION = float(os.environ.get("SECTOR_KEEP_FRACTION", "0.75"))
+
+_RS_HORIZONS = ((21, 0.4), (63, 0.2), (126, 0.2), (252, 0.2))
+
+try:
+    from stock_database import fetch_pools_union as _fetch_union
+except Exception:
+    _fetch_union = None
+
+
+def rel_strength_multi(close, nifty_close):
+    """Weighted relative return vs NIFTY across 1m/3m/6m/12m (pts). None if data short."""
+    if close is None:
+        return None
+    c = close.dropna()
+    n = (nifty_close.dropna() if nifty_close is not None else pd.Series(dtype=float))
+    tot = 0.0
+    for d, w in _RS_HORIZONS:
+        if len(c) <= d or len(n) <= d:
+            return None
+        tot += w * ((float(c.iloc[-1]) / float(c.iloc[-d])) - (float(n.iloc[-1]) / float(n.iloc[-d])))
+    return tot * 100.0
+
+
+def sector_prefilter(frames_by_sym, nifty_close, union_sectors,
+                     strong_n=SECTOR_STRONG_COUNT, keep=SECTOR_KEEP_FRACTION):
+    """Rank sectors by median member weighted-RS; keep strong + slightly weaker,
+    drop the weakest band. Returns (allowed_symbols, meta)."""
+    rs = {}
+    for s, f in frames_by_sym.items():
+        try:
+            v = rel_strength_multi(f["Close"], nifty_close) if f is not None else None
+        except Exception:
+            v = None
+        if v is not None:
+            rs[s] = v
+    if not rs:
+        return set(union_sectors), {"strong": [], "allowed": [], "skipped": [],
+                                    "note": "no RS data — sector gate passed through"}
+    by_sector = {}
+    for s, v in rs.items():
+        for sec in union_sectors.get(s, ()):
+            by_sector.setdefault(sec, []).append(v)
+    med = {sec: sorted(vs)[len(vs) // 2] for sec, vs in by_sector.items() if vs}
+    ranked = sorted(med.items(), key=lambda kv: -kv[1])
+    n = len(ranked)
+    n_keep = min(max(strong_n, int(round(keep * n))) if n else 0, n)
+    strong = [sec for sec, _ in ranked[:strong_n]]
+    allowed_secs = {sec for sec, _ in ranked[:n_keep]}
+    skipped = [sec for sec, _ in ranked[n_keep:]]
+    allowed = {s for s in rs if not union_sectors.get(s)}
+    allowed |= {s for s in rs if union_sectors.get(s, set()) & allowed_secs}
+    meta = {"strong": strong, "allowed": sorted(allowed_secs), "skipped": skipped,
+            "n_sectors": n, "keep_fraction": keep,
+            "sector_median_rs_pts": {k: round(v, 3) for k, v in ranked}}
+    return allowed, meta
+
+
 def main() -> int:
     print("📈 2Swing-Exp · RS-VCP SWING (VCP 11+ · regime · RS · freshness)")
     symbols = eng.load_scan_universe()
@@ -165,6 +233,27 @@ def main() -> int:
                       "nRet50": float(nifty_close.iloc[-1] / nifty_close.iloc[-50])}
     if not regime:
         nifty_meta = nifty_meta  # keep for the record
+
+    # ── Sector-RS prefilter: strong + slightly-weaker sectors only; criteria untouched
+    sectors_meta = {}
+    if SECTOR_PREFILTER == "on":
+        union_sectors = {}
+        if _fetch_union is None:
+            print("⚠️ stock_database.fetch_pools_union unavailable — sector gate skipped")
+        else:
+            try:
+                _u = _fetch_union()
+                union_sectors = {s: set(v.get("sectors") or [])
+                                 for s, v in (_u.get("symbol") or {}).items()}
+            except Exception as exc:
+                print(f"⚠️ pools_union sectors fetch failed ({exc}) — sector gate skipped")
+        if union_sectors:
+            frames_only = {k[:-3]: f for k, f in frames.items() if k != "^NSEI" and f is not None}
+            allowed, sectors_meta = sector_prefilter(frames_only, nifty_close, union_sectors)
+            before = len(symbols)
+            symbols = [s for s in symbols if s in allowed]
+            print(f"🏭 sector-RS: {len(symbols)}/{before} in play · "
+                  f"STRONG {sectors_meta.get('strong')} · weakest cut {sectors_meta.get('skipped')}")
 
     # TV PDL/PDH meta (same as the original engine)
     tv_meta = {}
@@ -244,6 +333,7 @@ def main() -> int:
         "generatedAtIST": ist_now().strftime("%d.%m.%y %I:%M %p IST"),
         "scanName": "2Swing-Exp · RS-VCP SWING",
         "universeSize": len(symbols),
+        "sectorPrefilter": sectors_meta,
         "regime": "on" if regime else "off",
         "minScore": MIN_SCORE,
         "slMode": SL_MODE,
