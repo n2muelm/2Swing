@@ -341,7 +341,9 @@ def main() -> int:
     eng.TRADINGVIEW_WATCHLIST_NAME = TV_WATCHLIST_NAME
     accounts = [a for a in eng.get_tradingview_accounts()
                 if a["label"] == "TradingView Account 1"]
-    if accounts:
+    if os.environ.get("DESK_TV_PUSH", "on").strip().lower() in ("off", "0", "false", "no"):
+        print("⏸ desk WL push skipped (DESK_TV_PUSH=off — two-watchlist policy 23 Aug 2026); merged publish handles '2Swing'")
+    elif accounts:
         eng.update_tradingview_final(payload, accounts)
     else:
         print("⚠️ TV push skipped: no TradingView Account 1 session")

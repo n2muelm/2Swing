@@ -412,6 +412,9 @@ def build_rows(results, risk: int):
 
 
 def push_watchlist(rows_by_account, gpz_state: str, source: str, universe_n: int):
+    if os.environ.get("DESK_TV_PUSH", "on").strip().lower() in ("off", "0", "false", "no"):
+        print("⏸ pivot push skipped (DESK_TV_PUSH=off — two-watchlist policy 23 Aug 2026)")
+        return
     accounts = get_tradingview_accounts()
     if not accounts:
         print("⚠️ TV push skipped: no TradingView sessions set")
