@@ -197,6 +197,23 @@ def main() -> int:
     hits.sort(key=lambda h: (-h["score"], h["symbol"]))
     print(f"🔥 EMA10-RETEST × VCP ≥{MIN_VCP_SCORE}: {len(hits)}")
 
+    # ── 🔁 persistence badge (@rpmrpm4 step-2, 23 Aug 2026) — badge only ──
+    _persistence_meta = {"window": 20, "minSessions": 4, "persistent": []}
+    _badge_str = lambda n: ""   # safe default when module unavailable
+    try:
+        from persistence_badge import (update_history, repeat_counts,
+                                       badge_str, is_persistent, annotate)
+        _badge_str = badge_str
+        _hist = update_history([h["symbol"] for h in hits],
+                               ist_now().strftime("%Y-%m-%d"))
+        _counts = repeat_counts(_hist)
+        annotate(hits, _counts)
+        _persistence_meta["persistent"] = [h["symbol"] for h in hits
+                                           if is_persistent(h["repeatInWindow"])]
+        print(f"🔁 persistence (last 20): {len(_persistence_meta['persistent'])}/{len(hits)} repeats ≥4 → {_persistence_meta['persistent'] or 'none yet (history accumulating)'}")
+    except Exception as _e:
+        print(f"⚠️ persistence badge skipped: {_e}")
+
     # ── rows: 5K narration, SL = doji low (the defended level) ──
     now = ist_now()
     payload = [
@@ -212,7 +229,9 @@ def main() -> int:
         t1, t2 = eng.compute_targets(entry, sl_pts)
         kind = "DOJI" if ret["doji"] else "RETEST"
         icon = "🔥" if ret["doji"] else "⭐"
-        caption = (f"⭐⭐⭐ {icon} EMA10-{kind} x{h['score']} 🟢 BUY Q {qty} • "
+        _bd = _badge_str(h.get("repeatInWindow", 0))
+        _bd = f" {_bd}" if _bd else ""
+        caption = (f"⭐⭐⭐ {icon} EMA10-{kind} x{h['score']}{_bd} 🟢 BUY Q {qty} • "
                    f"SL {sl_pts} • SL ₹ {stop} • T1 ₹ {t1} • T2 ₹ {t2} • "
                    f"₹ {entry} • EMA10 ₹{ret['ema10']:g} • {s}")
         payload.append(f"###{caption}")
@@ -238,6 +257,7 @@ def main() -> int:
         "universeSize": len(symbols),
         "vcpScored": len(vcp_scores),
         "minScore": MIN_VCP_SCORE,
+        "persistence": _persistence_meta,
         "hitCount": len(hits),
         "hits": hits,
     }
