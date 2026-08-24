@@ -152,3 +152,8 @@ All notable changes to **2Swing** are recorded here.
 
 - Dropped the weekday cron (`0 13 * * 1-5`, 18:30 IST) from `2swing.yml`.
 - Workflow is **manual only** (`workflow_dispatch`). Trigger from Actions or APTrade.
+
+## exp — persistence badge (@rpmrpm4 step-2) — 23 Aug 2026
+- new persistence_badge.py: rolling results/history/persistence.json (20 sessions), per-symbol repeat counts, 🔁×N badge (≥2), persistent flag (≥4).
+- badge appears in 2Swing-Exp TV caption + `repeatInWindow` on each signal + `persistence` meta block. BADGE ONLY — no pick rejected (criteria frozen).
+- workflow: results/history/ added to the results-commit so the window accumulates daily.

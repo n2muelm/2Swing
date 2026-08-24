@@ -111,14 +111,17 @@ def ema_ladder_sl(df: pd.DataFrame) -> dict:
 # ── rows ─────────────────────────────────────────────────────────────────────
 def build_rows(hits, risk=RISK):
     """5K narration with 2R/3R targets. Pure — testable."""
+    from persistence_badge import badge_str
     rows = []
     for h in hits:
         entry, stop, sl_pts, qty = eng.round_qty_5k_rule(h["price"], h["sl"])
         t1, t2 = eng.compute_targets(entry, sl_pts)
         stars = "⭐⭐⭐" if h["score"] >= 12 else "⭐⭐"
+        _bd = badge_str(h.get("repeatInWindow", 0))
+        _bd = f" • {_bd}" if _bd else ""
         caption = (f"{stars} RS-VCP 🟢 BUY Q {qty} • SL {sl_pts} • SL ₹ {stop} • "
                    f"T1 ₹ {t1} (½) • T2 ₹ {t2} • ₹ {entry} • x{h['score']} • "
-                   f"RS {h['rs']:+g}% • {h['symbol']}")
+                   f"RS {h['rs']:+g}%{_bd} • {h['symbol']}")
         rows.append((h["symbol"], caption))
     return rows
 
@@ -313,6 +316,21 @@ def main() -> int:
     hits = hits[:TOP_N]
     print(f"🎯 signals: {len(hits)} (VCP≥{MIN_SCORE} ∩ regime ∩ RS ∩ fresh)")
 
+    # ── 🔁 persistence badge (@rpmrpm4 step-2, 23 Aug 2026) — badge only ──
+    _persistence_meta = {"window": 20, "minSessions": 4, "persistent": []}
+    try:
+        from persistence_badge import (update_history, repeat_counts,
+                                       badge_str, is_persistent, annotate)
+        _hist = update_history([h["symbol"] for h in hits],
+                               ist_now().strftime("%Y-%m-%d"))
+        _counts = repeat_counts(_hist)
+        annotate(hits, _counts)
+        _persistence_meta["persistent"] = [h["symbol"] for h in hits
+                                           if is_persistent(h["repeatInWindow"])]
+        print(f"🔁 persistence (last 20): {len(_persistence_meta['persistent'])}/{len(hits)} repeats ≥4 → {_persistence_meta['persistent'] or 'none yet (history accumulating)'}")
+    except Exception as _e:
+        print(f"⚠️ persistence badge skipped: {_e}")
+
     rows = build_rows(hits)
     sl_label = ("SL 2.5×ATR14" if SL_MODE == "atr"
                 else "SL EMA ladder (EMA20/EMA50)")
@@ -334,6 +352,7 @@ def main() -> int:
         "scanName": "2Swing-Exp · RS-VCP SWING",
         "universeSize": len(symbols),
         "sectorPrefilter": sectors_meta,
+        "persistence": _persistence_meta,
         "regime": "on" if regime else "off",
         "minScore": MIN_SCORE,
         "slMode": SL_MODE,
