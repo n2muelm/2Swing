@@ -59,6 +59,7 @@ jobs:
       - name: Run 1Pre-Exp (Pivot Boss + EMA 30m → TV 1Pre-Exp)
         env:
           TV_WATCHLIST_NAME: "1Pre-Exp"
+          DESK_TV_PUSH: '0'
           RISK_ACCOUNT1: "5000"
           RISK_ACCOUNT2: "1000"
           TV_SESSIONID: ${{ secrets.TV_SESSIONID }}
@@ -135,6 +136,7 @@ jobs:
           # staging list only — the merged publisher below is the sole writer
           # of the real '2Swing' watchlist, and retires '2Swing-Exp' after.
           TV_WATCHLIST_NAME: "2Swing-Exp"
+          DESK_TV_PUSH: '0'
           TV_SESSIONID: ${{ secrets.TV_SESSIONID }}
           TV_SESSIONID_SIGN: ${{ secrets.TV_SESSIONID_SIGN }}
           RISK_APPETITE: "5000"
