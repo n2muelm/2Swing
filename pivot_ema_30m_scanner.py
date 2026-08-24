@@ -34,7 +34,7 @@ SL: prev day LOW · qty = risk/SL floor-10 (1Pre narration, both accounts).
 
 UNIVERSE CASCADE (liquidity first, per user spec):
   1. NSE F&O pre-open stocks (key=FO) — best liquidity (~200 names)
-  2. If signals < MIN_SIGNALS → wider universe (n2mu2/Stocks liquid list)
+  2. If signals < MIN_SIGNALS → wider universe (n2muelm/Stocks liquid list)
   3. If still < MIN_SIGNALS → re-run last universe with GPZ condition SKIPPED
 If the pre-open session is not active (no today-stamped IEPs), nothing is
 pushed — the previous list stays as-is.
@@ -137,7 +137,7 @@ def _norm(sym: str) -> str:
 
 def resolve_universe(today_iso: str):
     """1Pre-Exp universe: ALL cash stocks with volume > 100k — the
-    user-provided Chartink export now committed to n2mu2/Stocks
+    user-provided Chartink export now committed to n2muelm/Stocks
     (india/cash_volume_symbols.txt, 1,487 symbols). Fallback: NSE F&O
     pre-open symbol list if the private repo cannot be read.
     Returns (universe, source_label)."""

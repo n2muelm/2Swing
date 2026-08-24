@@ -2,7 +2,7 @@
 """
 ema_angle_rating.py
 --------------------------------------------------------------------------------
-EMA Angle Star Rating & 3x6 Angle Matrix Engine for n2mu2 / APTrade Ecosystem.
+EMA Angle Star Rating & 3x6 Angle Matrix Engine for n2muelm / APTrade Ecosystem.
 Implements Piyush's PineScript EMA Angle formula and dynamic kinetic star rating:
 
   f_angle(e) = math.atan(((e - e[1]) / e[1]) * 100.0) * (180.0 / math.pi)
