@@ -1,102 +1,22 @@
 {
-  "generatedAt": "2026-08-24T11:26:50Z",
-  "generatedAtIST": "24.08.26 04:56 PM IST",
+  "generatedAt": "2026-08-24T11:59:48Z",
+  "generatedAtIST": "24.08.26 05:29 PM IST",
   "scanName": "2Swing-Exp · RS-VCP SWING",
-  "universeSize": 79,
-  "sectorPrefilter": {},
+  "universeSize": 2593,
+  "sectorPrefilter": {
+    "strong": [],
+    "allowed": [],
+    "skipped": [],
+    "note": "no RS data — sector gate passed through"
+  },
   "persistence": {
     "window": 20,
     "minSessions": 4,
     "persistent": []
   },
-  "regime": "on",
+  "regime": "off",
   "minScore": 11,
   "slMode": "ema_ladder",
-  "signalCount": 7,
-  "signals": [
-    {
-      "symbol": "WELCORP",
-      "score": 11,
-      "rs": 213.3,
-      "price": 2409.2,
-      "sl": 1915.21,
-      "atr": 77.52,
-      "ema10": 2049.62,
-      "ema20": 1915.21,
-      "ema50": 1708.16,
-      "repeatInWindow": 1
-    },
-    {
-      "symbol": "SHILPAMED",
-      "score": 11,
-      "rs": 169.3,
-      "price": 855.8,
-      "sl": 761.47,
-      "atr": 38.36,
-      "ema10": 805.84,
-      "ema20": 761.47,
-      "ema50": 673.23,
-      "repeatInWindow": 1
-    },
-    {
-      "symbol": "BLISSGVS",
-      "score": 11,
-      "rs": 158.9,
-      "price": 564.9,
-      "sl": 521.69,
-      "atr": 29.84,
-      "ema10": 544.07,
-      "ema20": 521.69,
-      "ema50": 483.14,
-      "repeatInWindow": 1
-    },
-    {
-      "symbol": "PARAS",
-      "score": 11,
-      "rs": 142.6,
-      "price": 1520.0,
-      "sl": 1373.38,
-      "atr": 69.8,
-      "ema10": 1438.81,
-      "ema20": 1373.38,
-      "ema50": 1256.05,
-      "repeatInWindow": 1
-    },
-    {
-      "symbol": "INDOBORAX",
-      "score": 11,
-      "rs": 108.6,
-      "price": 502.35,
-      "sl": 442.68,
-      "atr": 28.69,
-      "ema10": 461.78,
-      "ema20": 442.68,
-      "ema50": 411.73,
-      "repeatInWindow": 1
-    },
-    {
-      "symbol": "JINDALSAW",
-      "score": 11,
-      "rs": 64.3,
-      "price": 287.25,
-      "sl": 270.58,
-      "atr": 9.28,
-      "ema10": 275.27,
-      "ema20": 270.58,
-      "ema50": 261.56,
-      "repeatInWindow": 1
-    },
-    {
-      "symbol": "GLENMARK",
-      "score": 11,
-      "rs": 22.9,
-      "price": 2390.7,
-      "sl": 2288.93,
-      "atr": 52.84,
-      "ema10": 2313.71,
-      "ema20": 2288.93,
-      "ema50": 2259.8,
-      "repeatInWindow": 1
-    }
-  ]
+  "signalCount": 0,
+  "signals": []
 }
