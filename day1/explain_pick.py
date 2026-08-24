@@ -4,7 +4,7 @@ explain_pick.py — Turn a 2Swing alert into a "Day-1 English" readout.
 
 Bridges the NishantKumar Day-1 course (the TWO LINES = direction, sacrosanct
 stop, never-chase-the-breakout, volume = conviction, left-side monsters) onto
-the output of the n2mu2/2Swing engine (latest_results.json).
+the output of the n2muelm/2Swing engine (latest_results.json).
 
 Usage:
     python3 explain_pick.py                     # explain every watchlist pick

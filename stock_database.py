@@ -20,7 +20,7 @@ import requests
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 DATA_DIR = os.path.join(BASE_DIR, "data")
 
-STOCKS_REPO = os.environ.get("STOCKS_REPO", "n2mu2/Stocks")
+STOCKS_REPO = os.environ.get("STOCKS_REPO", "n2muelm/Stocks")
 STOCKS_JSON_PATH = os.environ.get("STOCKS_JSON_PATH", "india/Indian_Stocks.json")
 STOCKS_TXT_PATH = os.environ.get("STOCKS_TXT_PATH", "india/Indian_Symbols.txt")
 INDEX_SYMBOLS = {"NIFTY", "BANKNIFTY", "FINNIFTY", "MIDCPNIFTY", "NIFTYNXT50", "SENSEX"}
@@ -133,7 +133,7 @@ def _norm_name(text: str) -> str:
 
 
 def fetch_stocks_repo_rows() -> List[dict]:
-    """Load india/Indian_Stocks.json from n2mu2/Stocks (private, via GitHub API)."""
+    """Load india/Indian_Stocks.json from n2muelm/Stocks (private, via GitHub API)."""
     url = f"https://api.github.com/repos/{STOCKS_REPO}/contents/{STOCKS_JSON_PATH}"
     resp = requests.get(url, headers=_gh_headers(), timeout=30)
     resp.raise_for_status()
@@ -314,4 +314,4 @@ if __name__ == "__main__":
     print(f"✅ NSE F&O DB: {len(fno_lots)} F&O symbols loaded.")
     print(f"✅ Indian Swings DB: {len(swing_recs)} swing stocks loaded.")
     live = get_nse_scan_symbols()
-    print(f"✅ Live n2mu2/Stocks NSE universe: {len(live)} symbols. sample={live[:8]}")
+    print(f"✅ Live n2muelm/Stocks NSE universe: {len(live)} symbols. sample={live[:8]}")

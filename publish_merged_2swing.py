@@ -59,7 +59,7 @@ except ImportError:                        # main has no archive — seam to liv
     import swing_engine as eng
 
 # ───────────────────────────── constants ─────────────────────────────
-REPO = "n2mu2/2Swing"
+REPO = "n2muelm/2Swing"
 WATCHLIST = os.environ.get("TV_WATCHLIST_NAME", "2Swing")  # mirror rule
 SELF = (os.environ.get("SELF_SECTION") or "exp").strip().lower()
 RISK = int(os.environ.get("RISK_APPETITE", "5000"))

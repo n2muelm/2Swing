@@ -1,6 +1,6 @@
 # 2Swing — Unified Swing Engine
 
-**Restore point:** [`RestorePoint1`](https://github.com/n2mu2/2Swing/releases/tag/RestorePoint1) — see [`RESTORE_POINT.md`](RESTORE_POINT.md).
+**Restore point:** [`RestorePoint1`](https://github.com/n2muelm/2Swing/releases/tag/RestorePoint1) — see [`RESTORE_POINT.md`](RESTORE_POINT.md).
 
 
 **Merged from:**
@@ -70,7 +70,7 @@ TV watchlist is a **flat 5★ → 4★ → 3★** list (no candle-category secti
 
 ## Universe
 
-5SwingGH no longer uses a hardcoded 79-name list. It pulls `india/Indian_Stocks.json` from private [`n2mu2/Stocks`](https://github.com/n2mu2/Stocks) and maps company-style Swings names onto official NSE tickers before Yahoo download.
+5SwingGH no longer uses a hardcoded 79-name list. It pulls `india/Indian_Stocks.json` from private [`n2muelm/Stocks`](https://github.com/n2muelm/Stocks) and maps company-style Swings names onto official NSE tickers before Yahoo download.
 
 ## Workflow
 
@@ -80,7 +80,7 @@ TV watchlist is a **flat 5★ → 4★ → 3★** list (no candle-category secti
   TV_SESSIONID, TV_SESSIONID_SIGN ... TV_SESSIONID_10
   TELEGRAM_BOT_TOKEN, TELEGRAM_CHAT_ID (optional)
   ACCOUNTS_JSON (optional, for Chartink Atlas widget: {"chartink": {"dashboard_id":..., "widget_name":"VCP - JohnXWick"}})
-  GH_TOKEN or GH_PAT_FOR_SECRETS (n2mu2/Stocks access)
+  GH_TOKEN or GH_PAT_FOR_SECRETS (n2muelm/Stocks access)
   ```
 
 ## Local Test
