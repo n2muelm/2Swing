@@ -7,11 +7,7 @@ each technique lives on (so they are recognisable at a glance):
 
   1) ###2Swing-exp2 — 🔥 DOJI-RETEST × VCP 11/12   (branch exp2, LOCKED setup)
   2) ###2Swing-Exp  — RS-VCP SWING (user design, EMA-ladder SL) (branch exp)
-  3) ###2Swing-AI   — 🧪 AI overlay (stage2+coil+dry+≥12+RS)  (branch main)
-  4) ###2Swing      — the main engine tape, 5★→4★→3★          (branch main)
-
-(Order per user, 22 Aug 2026: "first dodgy (doji), second RS, third AI,
-fourth swing, which will be having most of the stocks.")
+  3) ###2Swing      — the main engine tape, exactly as it is (branch main)
 
 This script NEVER re-scans. It composes the committed result JSONs:
   - branch exp2 @ swing_exp_results.json  → desk 1 rows (identical caption
@@ -68,10 +64,8 @@ DESK_EXP2_NAME = "2Swing-exp2"
 DESK_EXP2_DESC = "🔥 DOJI-RETEST × VCP 11/12 · branch exp2 (LOCKED)"
 DESK_EXP_NAME = "2Swing-Exp"
 DESK_EXP_DESC = "RS-VCP SWING · user design · EMA-ladder SL · branch exp"
-DESK_AI_NAME = "2Swing-AI"
-DESK_AI_DESC = "🧪 AI overlay · stage2 + coil + dry + ≥12 + RS · branch main"
 DESK_MAIN_NAME = "2Swing"
-DESK_MAIN_DESC = "main engine tape — full 5★→4★→3★ (most stocks) · branch main"
+DESK_MAIN_DESC = "main engine tape — as it is · branch main"
 
 EXP_RESULTS_FILE = os.environ.get("EXP_RESULTS_FILE", "swing_exp_results.json")
 MAIN_RESULTS_PATH = "latest_results.json"
@@ -127,8 +121,7 @@ def build_exp2_rows(data: dict | None) -> list[tuple[str, str]]:
     """Desk 1 — 2Swing-exp2. EXACT caption of the locked exp2 scanner:
     ⭐⭐⭐ 🔥 EMA10-DOJI x12 🟢 BUY Q … • SL … • SL ₹ … • T1 … • T2 … • ₹ … • EMA10 ₹… • SYM"""
     hits = (data or {}).get("hits") or []
-    # 23 Aug 2026 (user): best setups first — DOJI outranks RETEST, then
-    # persistence (repeat-in-20-sessions) then VCP score. Weakest sink last.
+    # 23 Aug 2026 (user): best setups first — DOJI > RETEST → repeat → score.
     hits = sorted(hits, key=lambda h: (0 if (h.get("retest") or {}).get("doji") else 1,
                                        -int(h.get("repeatInWindow") or 0),
                                        -int(h.get("score") or 0), h.get("symbol") or ""))
@@ -145,7 +138,7 @@ def build_exp2_rows(data: dict | None) -> list[tuple[str, str]]:
         _rep = int(h.get("repeatInWindow") or 0)
         _bd = f" 🔁×{_rep}" if _rep >= 2 else ""
         caption = (
-            f"⭐⭐⭐ {icon} EMA10-{kind} x{h.get('score')}{_bd} 🟢 BUY Q {qty} • "
+            f"⭐⭐⭐ {icon} EMA10-{kind} x{h.get('score')} 🟢 BUY Q {qty} • "
             f"SL {sl_pts} • SL ₹ {stop} • T1 ₹ {t1} • T2 ₹ {t2} • "
             f"₹ {entry} • EMA10 ₹{ret.get('ema10'):g} • {sym}"
         )
@@ -216,37 +209,15 @@ def account_main_lines(data: dict | None, account_label: str) -> list[str]:
     return lines[head:] if head else lines
 
 
-def split_main_desk(lines: list[str]) -> tuple[list[str], list[str]]:
-    """Split the main engine's own payload lines into (🧪 AI region, 2Swing tape).
-
-    Region markers are exact: '###2Swing' is the section header; star
-    sub-headers are '###2Swing · ⭐⭐⭐' — never exact-matched.
-    """
-    if not lines:
-        return [], []
-    ai_idx = next((i for i, l in enumerate(lines) if l.startswith("###🧪 AI")), -1)
-    swing_idx = next((i for i, l in enumerate(lines) if l.strip() == "###2Swing"), -1)
-    if swing_idx < 0:
-        return [], lines
-    ai_region = lines[ai_idx:swing_idx] if 0 <= ai_idx < swing_idx else []
-    while ai_region and ai_region[-1].startswith("###🔶"):
-        ai_region.pop()
-    return ai_region, lines[swing_idx:]
-
-
-def _count_tickers(lines: list[str]) -> int:
-    return sum(1 for l in lines if l and not l.startswith("###"))
-
-
 # ─────────────────────────── composition ───────────────────────────
-def compose(exp2_rows, exp_rows, ai_lines, swing_lines, risk: int = RISK) -> list[str]:
-    """The merged `2Swing` watchlist — desk order is contractual (user, 22 Aug 2026):
-    2Swing-exp2 (doji-retest) → 2Swing-Exp (RS-VCP) → 2Swing-AI → 2Swing (full tape)."""
+def compose(exp2_rows, exp_rows, main_lines, risk: int = RISK) -> list[str]:
+    """The merged `2Swing` watchlist — desk order is contractual:
+    2Swing-exp2 (doji-retest) → 2Swing-Exp (RS-VCP) → 2Swing (as it is)."""
     now = ist_now()
     payload = [
         f"###Last updated: {now.strftime('%d.%m.%y %I:%M %p IST')}",
         f"###₹{risk} risk per stock (2Swing desk: A1 ₹5K · A2 ₹1K)",
-        "###2Swing — desks: 2Swing-exp2 → 2Swing-Exp → 2Swing-AI → 2Swing",
+        "###2Swing — desks in order: 2Swing-exp2 → 2Swing-Exp → 2Swing",
     ]
     sep = 0
 
@@ -269,23 +240,14 @@ def compose(exp2_rows, exp_rows, ai_lines, swing_lines, risk: int = RISK) -> lis
         payload.append("###0 RS-VCP setups right now (regime gate may be closed)")
 
     payload.append(eng.tv_separator(sep)); sep += 1
-    payload.append(f"###3️⃣ {DESK_AI_NAME} · {_count_tickers(ai_lines)} picks")
-    if ai_lines:
-        payload.extend(ai_lines)
-    else:
-        payload.append("###0 AI picks today (waiting on today's 2Swing main run)")
-
-    payload.append(eng.tv_separator(sep)); sep += 1
-    payload.append(f"###4️⃣ {DESK_MAIN_NAME} · {DESK_MAIN_DESC}")
-    payload.extend(swing_lines if swing_lines else
-                   ["###(main tape pending — fills after the next 2Swing run)"])
+    payload.append(f"###3️⃣ {DESK_MAIN_NAME} · {DESK_MAIN_DESC}")
+    payload.extend(main_lines)
 
     return payload
 
 
 def compose_for_account(exp2_rows, exp_rows, main_data, account_label: str) -> list[str]:
-    ai_lines, swing_lines = split_main_desk(account_main_lines(main_data, account_label))
-    return compose(exp2_rows, exp_rows, ai_lines, swing_lines, RISK)
+    return compose(exp2_rows, exp_rows, account_main_lines(main_data, account_label), RISK)
 
 
 # ─────────────────── legacy standalone list retirement ───────────────────
@@ -325,7 +287,7 @@ def _retire_legacy_lists(accounts) -> None:
 # ─────────────────────────────── main ───────────────────────────────
 def main() -> int:
     print("📦 2Swing MERGED PUBLISHER — one TV list '2Swing', 3 desks")
-    print(f"   order: 1️⃣ {DESK_EXP2_NAME} → 2️⃣ {DESK_EXP_NAME} → 3️⃣ {DESK_AI_NAME} → 4️⃣ {DESK_MAIN_NAME}")
+    print(f"   order: 1️⃣ {DESK_EXP2_NAME} → 2️⃣ {DESK_EXP_NAME} → 3️⃣ {DESK_MAIN_NAME}")
     print(f"   running on desk: {SELF}")
 
     print("1️⃣  Reading desk data…")
@@ -347,15 +309,14 @@ def main() -> int:
     print(f"   desk 2Swing     : {'mirror ok' if (main_data or {}).get('tvPayload') else 'fallback note'}")
 
     print("2️⃣  Composing merged payload…")
-    ai_lines, swing_lines = split_main_desk(main_desk_lines(main_data))
-    payload = compose(exp2_rows, exp_rows, ai_lines, swing_lines, RISK)
+    payload = compose(exp2_rows, exp_rows, main_desk_lines(main_data), RISK)
 
     # Mirror JSON committed to THIS branch (full audit trail)
     mirror = {
         "generatedAt": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
         "generatedAtIST": ist_now().strftime("%d.%m.%y %I:%M %p IST"),
         "watchlist": WATCHLIST,
-        "deskOrder": [DESK_EXP2_NAME, DESK_EXP_NAME, DESK_AI_NAME, DESK_MAIN_NAME],
+        "deskOrder": [DESK_EXP2_NAME, DESK_EXP_NAME, DESK_MAIN_NAME],
         "publisherBranch": SELF,
         "deskRowCounts": {DESK_EXP2_NAME: len(exp2_rows), DESK_EXP_NAME: len(exp_rows)},
         "lines": payload,
@@ -384,9 +345,8 @@ def main() -> int:
             f"<b>📦 2SWING — merged 3 desks in one list</b>\n"
             f"1️⃣ {DESK_EXP2_NAME}: {len(exp2_rows)} (doji-retest × VCP 11/12)\n"
             f"2️⃣ {DESK_EXP_NAME}: {len(exp_rows)} (RS-VCP · EMA-ladder SL)\n"
-            f"3️⃣ {DESK_AI_NAME}: {_count_tickers(ai_lines)} (main engine AI overlay)\n"
-            f"4️⃣ {DESK_MAIN_NAME}: {_count_tickers(swing_lines)} (main tape)\n"
-            f"(order kept: exp2 → Exp → AI → 2Swing)",
+            f"3️⃣ {DESK_MAIN_NAME}: main tape as it is\n"
+            f"(order kept: exp2 → Exp → 2Swing)",
             title=None,
         )
     else:
