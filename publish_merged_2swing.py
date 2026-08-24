@@ -53,7 +53,10 @@ from datetime import datetime, timedelta, timezone
 
 import requests
 
-import swing_engine_original as eng
+try:
+    import swing_engine_original as eng   # vendored archive engine (exp/exp2)
+except ImportError:                        # main has no archive — seam to live engine
+    import swing_engine as eng
 
 # ───────────────────────────── constants ─────────────────────────────
 REPO = "n2mu2/2Swing"
@@ -124,6 +127,11 @@ def build_exp2_rows(data: dict | None) -> list[tuple[str, str]]:
     """Desk 1 — 2Swing-exp2. EXACT caption of the locked exp2 scanner:
     ⭐⭐⭐ 🔥 EMA10-DOJI x12 🟢 BUY Q … • SL … • SL ₹ … • T1 … • T2 … • ₹ … • EMA10 ₹… • SYM"""
     hits = (data or {}).get("hits") or []
+    # 23 Aug 2026 (user): best setups first — DOJI outranks RETEST, then
+    # persistence (repeat-in-20-sessions) then VCP score. Weakest sink last.
+    hits = sorted(hits, key=lambda h: (0 if (h.get("retest") or {}).get("doji") else 1,
+                                       -int(h.get("repeatInWindow") or 0),
+                                       -int(h.get("score") or 0), h.get("symbol") or ""))
     rows: list[tuple[str, str]] = []
     for h in hits:
         sym = h.get("symbol")
@@ -134,8 +142,10 @@ def build_exp2_rows(data: dict | None) -> list[tuple[str, str]]:
         t1, t2 = eng.compute_targets(entry, sl_pts)
         kind = "DOJI" if ret.get("doji") else "RETEST"
         icon = "🔥" if ret.get("doji") else "⭐"
+        _rep = int(h.get("repeatInWindow") or 0)
+        _bd = f" 🔁×{_rep}" if _rep >= 2 else ""
         caption = (
-            f"⭐⭐⭐ {icon} EMA10-{kind} x{h.get('score')} 🟢 BUY Q {qty} • "
+            f"⭐⭐⭐ {icon} EMA10-{kind} x{h.get('score')}{_bd} 🟢 BUY Q {qty} • "
             f"SL {sl_pts} • SL ₹ {stop} • T1 ₹ {t1} • T2 ₹ {t2} • "
             f"₹ {entry} • EMA10 ₹{ret.get('ema10'):g} • {sym}"
         )
@@ -147,6 +157,11 @@ def build_exp_rows(data: dict | None) -> list[tuple[str, str]]:
     """Desk 2 — 2Swing-Exp. EXACT caption of the exp scanner:
     ⭐⭐⭐ RS-VCP 🟢 BUY Q … • SL … • SL ₹ … • T1 … (½) • T2 … • ₹ … • x12 • RS +4.5% • SYM"""
     signals = (data or {}).get("signals") or []
+    # 23 Aug 2026 (user): persistent leaders first — repeat > score > RS.
+    signals = sorted(signals, key=lambda h: (-int(h.get("repeatInWindow") or 0),
+                                             -int(h.get("score") or 0),
+                                             -float(h.get("rs") or 0),
+                                             h.get("symbol") or ""))
     rows: list[tuple[str, str]] = []
     for h in signals:
         sym = h.get("symbol")
@@ -155,10 +170,12 @@ def build_exp_rows(data: dict | None) -> list[tuple[str, str]]:
         entry, stop, sl_pts, qty = eng.round_qty_5k_rule(h["price"], h["sl"])
         t1, t2 = eng.compute_targets(entry, sl_pts)
         stars = "⭐⭐⭐" if int(h.get("score") or 0) >= 12 else "⭐⭐"
+        _rep = int(h.get("repeatInWindow") or 0)
+        _bd = f" • 🔁×{_rep}" if _rep >= 2 else ""
         caption = (
             f"{stars} RS-VCP 🟢 BUY Q {qty} • SL {sl_pts} • SL ₹ {stop} • "
             f"T1 ₹ {t1} (½) • T2 ₹ {t2} • ₹ {entry} • x{h.get('score')} • "
-            f"RS {h.get('rs'):+g}% • {sym}"
+            f"RS {h.get('rs'):+g}%{_bd} • {sym}"
         )
         rows.append((eng.nse_to_tv_ticker(sym), caption))
     return rows
