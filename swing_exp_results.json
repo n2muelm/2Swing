@@ -1,25 +1,196 @@
 {
-  "generatedAt": "2026-08-22T12:21:17Z",
-  "generatedAtIST": "22.08.26 05:51 PM IST",
+  "generatedAt": "2026-08-24T11:59:47Z",
+  "generatedAtIST": "24.08.26 05:29 PM IST",
   "scanName": "2Swing-Exp · EMA10 RETEST × VCP 11+",
-  "universeSize": 1168,
-  "vcpScored": 136,
+  "universeSize": 2593,
+  "vcpScored": 121,
   "minScore": 11,
-  "hitCount": 12,
+  "persistence": {
+    "window": 20,
+    "minSessions": 4,
+    "persistent": []
+  },
+  "hitCount": 22,
   "hits": [
     {
-      "symbol": "DEEPINDS",
+      "symbol": "AEGISLOG",
+      "score": 11,
+      "retest": {
+        "retestDate": "2026-08-24",
+        "ema10": 1341.24,
+        "low": 1337.0,
+        "close": 1341.5,
+        "lowVsEmaPct": -0.32,
+        "doji": false,
+        "lastClose": 1341.5,
+        "lastExtPct": 0.02
+      },
+      "repeatInWindow": 1
+    },
+    {
+      "symbol": "AVALON",
+      "score": 11,
+      "retest": {
+        "retestDate": "2026-08-24",
+        "ema10": 2090.27,
+        "low": 2097.6,
+        "close": 2119.4,
+        "lowVsEmaPct": 0.35,
+        "doji": false,
+        "lastClose": 2119.4,
+        "lastExtPct": 1.39
+      },
+      "repeatInWindow": 1
+    },
+    {
+      "symbol": "AZAD",
+      "score": 11,
+      "retest": {
+        "retestDate": "2026-08-21",
+        "ema10": 2719.08,
+        "low": 2721.0,
+        "close": 2837.8,
+        "lowVsEmaPct": 0.07,
+        "doji": false,
+        "lastClose": 2796.2,
+        "lastExtPct": 2.31
+      },
+      "repeatInWindow": 1
+    },
+    {
+      "symbol": "BALRAMCHIN",
+      "score": 11,
+      "retest": {
+        "retestDate": "2026-08-24",
+        "ema10": 677.33,
+        "low": 678.0,
+        "close": 695.5,
+        "lowVsEmaPct": 0.1,
+        "doji": false,
+        "lastClose": 695.5,
+        "lastExtPct": 2.68
+      },
+      "repeatInWindow": 1
+    },
+    {
+      "symbol": "CHENNPETRO",
+      "score": 11,
+      "retest": {
+        "retestDate": "2026-08-24",
+        "ema10": 1378.27,
+        "low": 1388.1,
+        "close": 1412.1,
+        "lowVsEmaPct": 0.71,
+        "doji": true,
+        "lastClose": 1412.1,
+        "lastExtPct": 2.45
+      },
+      "repeatInWindow": 1
+    },
+    {
+      "symbol": "COMSYN",
+      "score": 11,
+      "retest": {
+        "retestDate": "2026-08-24",
+        "ema10": 275.51,
+        "low": 271.35,
+        "close": 289.17,
+        "lowVsEmaPct": -1.51,
+        "doji": true,
+        "lastClose": 289.17,
+        "lastExtPct": 4.96
+      },
+      "repeatInWindow": 1
+    },
+    {
+      "symbol": "CYIENTDLM",
+      "score": 11,
+      "retest": {
+        "retestDate": "2026-08-21",
+        "ema10": 713.05,
+        "low": 702.5,
+        "close": 721.15,
+        "lowVsEmaPct": -1.48,
+        "doji": true,
+        "lastClose": 735.85,
+        "lastExtPct": 2.6
+      },
+      "repeatInWindow": 1
+    },
+    {
+      "symbol": "EBGNG",
       "score": 11,
       "retest": {
         "retestDate": "2026-08-19",
-        "ema10": 663.54,
-        "low": 656.7,
-        "close": 667.35,
-        "lowVsEmaPct": -1.03,
+        "ema10": 569.21,
+        "low": 569.0,
+        "close": 588.4,
+        "lowVsEmaPct": -0.04,
         "doji": false,
-        "lastClose": 688.05,
-        "lastExtPct": 3.12
-      }
+        "lastClose": 603.3,
+        "lastExtPct": 2.66
+      },
+      "repeatInWindow": 1
+    },
+    {
+      "symbol": "EDELWEISS",
+      "score": 11,
+      "retest": {
+        "retestDate": "2026-08-24",
+        "ema10": 123.59,
+        "low": 123.92,
+        "close": 125.41,
+        "lowVsEmaPct": 0.27,
+        "doji": false,
+        "lastClose": 125.41,
+        "lastExtPct": 1.48
+      },
+      "repeatInWindow": 1
+    },
+    {
+      "symbol": "ENGINERSIN",
+      "score": 11,
+      "retest": {
+        "retestDate": "2026-08-18",
+        "ema10": 240.15,
+        "low": 239.25,
+        "close": 244.78,
+        "lowVsEmaPct": -0.38,
+        "doji": false,
+        "lastClose": 254.83,
+        "lastExtPct": 4.93
+      },
+      "repeatInWindow": 1
+    },
+    {
+      "symbol": "FILATEX",
+      "score": 11,
+      "retest": {
+        "retestDate": "2026-08-24",
+        "ema10": 82.63,
+        "low": 82.24,
+        "close": 84.05,
+        "lowVsEmaPct": -0.48,
+        "doji": false,
+        "lastClose": 84.05,
+        "lastExtPct": 1.71
+      },
+      "repeatInWindow": 1
+    },
+    {
+      "symbol": "GAEL",
+      "score": 11,
+      "retest": {
+        "retestDate": "2026-08-24",
+        "ema10": 175.8,
+        "low": 173.96,
+        "close": 180.6,
+        "lowVsEmaPct": -1.05,
+        "doji": true,
+        "lastClose": 180.6,
+        "lastExtPct": 2.73
+      },
+      "repeatInWindow": 1
     },
     {
       "symbol": "GANDHAR",
@@ -31,23 +202,40 @@
         "close": 250.43,
         "lowVsEmaPct": 0.93,
         "doji": false,
-        "lastClose": 250.43,
-        "lastExtPct": 1.31
-      }
+        "lastClose": 256.62,
+        "lastExtPct": 3.1
+      },
+      "repeatInWindow": 1
     },
     {
       "symbol": "GHCLTEXTIL",
       "score": 11,
       "retest": {
-        "retestDate": "2026-08-20",
-        "ema10": 121.77,
-        "low": 122.5,
-        "close": 123.77,
-        "lowVsEmaPct": 0.6,
+        "retestDate": "2026-08-21",
+        "ema10": 121.9,
+        "low": 122.1,
+        "close": 122.49,
+        "lowVsEmaPct": 0.16,
         "doji": false,
-        "lastClose": 123.77,
-        "lastExtPct": 1.64
-      }
+        "lastClose": 124.21,
+        "lastExtPct": 1.54
+      },
+      "repeatInWindow": 1
+    },
+    {
+      "symbol": "GLOBAL",
+      "score": 11,
+      "retest": {
+        "retestDate": "2026-08-21",
+        "ema10": 105.71,
+        "low": 105.0,
+        "close": 106.98,
+        "lowVsEmaPct": -0.67,
+        "doji": false,
+        "lastClose": 107.5,
+        "lastExtPct": 1.38
+      },
+      "repeatInWindow": 1
     },
     {
       "symbol": "GRASIM",
@@ -59,9 +247,85 @@
         "close": 3278.7,
         "lowVsEmaPct": -0.27,
         "doji": false,
-        "lastClose": 3308.0,
-        "lastExtPct": 0.99
-      }
+        "lastClose": 3288.0,
+        "lastExtPct": 0.31
+      },
+      "repeatInWindow": 1
+    },
+    {
+      "symbol": "HAPPYFORGE",
+      "score": 11,
+      "retest": {
+        "retestDate": "2026-08-24",
+        "ema10": 2145.42,
+        "low": 2107.3,
+        "close": 2191.0,
+        "lowVsEmaPct": -1.78,
+        "doji": false,
+        "lastClose": 2191.0,
+        "lastExtPct": 2.12
+      },
+      "repeatInWindow": 1
+    },
+    {
+      "symbol": "HEG",
+      "score": 11,
+      "retest": {
+        "retestDate": "2026-08-24",
+        "ema10": 704.53,
+        "low": 708.9,
+        "close": 722.75,
+        "lowVsEmaPct": 0.62,
+        "doji": false,
+        "lastClose": 722.75,
+        "lastExtPct": 2.59
+      },
+      "repeatInWindow": 1
+    },
+    {
+      "symbol": "HONASA",
+      "score": 11,
+      "retest": {
+        "retestDate": "2026-08-24",
+        "ema10": 480.25,
+        "low": 478.9,
+        "close": 490.8,
+        "lowVsEmaPct": -0.28,
+        "doji": false,
+        "lastClose": 490.8,
+        "lastExtPct": 2.2
+      },
+      "repeatInWindow": 1
+    },
+    {
+      "symbol": "ICIL",
+      "score": 11,
+      "retest": {
+        "retestDate": "2026-08-24",
+        "ema10": 424.52,
+        "low": 426.65,
+        "close": 430.4,
+        "lowVsEmaPct": 0.5,
+        "doji": false,
+        "lastClose": 430.4,
+        "lastExtPct": 1.38
+      },
+      "repeatInWindow": 1
+    },
+    {
+      "symbol": "INNOVACAP",
+      "score": 11,
+      "retest": {
+        "retestDate": "2026-08-24",
+        "ema10": 1044.35,
+        "low": 1048.3,
+        "close": 1063.05,
+        "lowVsEmaPct": 0.38,
+        "doji": false,
+        "lastClose": 1063.05,
+        "lastExtPct": 1.79
+      },
+      "repeatInWindow": 1
     },
     {
       "symbol": "IOLCP",
@@ -73,107 +337,10 @@
         "close": 163.75,
         "lowVsEmaPct": -1.58,
         "doji": false,
-        "lastClose": 169.52,
-        "lastExtPct": 4.34
-      }
-    },
-    {
-      "symbol": "JGCHEM",
-      "score": 11,
-      "retest": {
-        "retestDate": "2026-08-21",
-        "ema10": 606.97,
-        "low": 606.05,
-        "close": 621.85,
-        "lowVsEmaPct": -0.15,
-        "doji": true,
-        "lastClose": 621.85,
-        "lastExtPct": 2.45
-      }
-    },
-    {
-      "symbol": "MUNJALAU",
-      "score": 11,
-      "retest": {
-        "retestDate": "2026-08-20",
-        "ema10": 112.78,
-        "low": 112.21,
-        "close": 115.13,
-        "lowVsEmaPct": -0.5,
-        "doji": true,
-        "lastClose": 115.13,
-        "lastExtPct": 2.09
-      }
-    },
-    {
-      "symbol": "NRBBEARING",
-      "score": 11,
-      "retest": {
-        "retestDate": "2026-08-17",
-        "ema10": 458.8,
-        "low": 458.95,
-        "close": 484.05,
-        "lowVsEmaPct": 0.03,
-        "doji": false,
-        "lastClose": 483.2,
-        "lastExtPct": 2.78
-      }
-    },
-    {
-      "symbol": "RAMRAT",
-      "score": 11,
-      "retest": {
-        "retestDate": "2026-08-17",
-        "ema10": 460.64,
-        "low": 460.15,
-        "close": 467.5,
-        "lowVsEmaPct": -0.11,
-        "doji": false,
-        "lastClose": 486.5,
-        "lastExtPct": 3.43
-      }
-    },
-    {
-      "symbol": "RISHABH",
-      "score": 11,
-      "retest": {
-        "retestDate": "2026-08-20",
-        "ema10": 670.87,
-        "low": 672.75,
-        "close": 684.2,
-        "lowVsEmaPct": 0.28,
-        "doji": false,
-        "lastClose": 684.2,
-        "lastExtPct": 1.99
-      }
-    },
-    {
-      "symbol": "SPORTKING",
-      "score": 11,
-      "retest": {
-        "retestDate": "2026-08-19",
-        "ema10": 207.89,
-        "low": 208.1,
-        "close": 209.62,
-        "lowVsEmaPct": 0.1,
-        "doji": false,
-        "lastClose": 212.34,
-        "lastExtPct": 1.75
-      }
-    },
-    {
-      "symbol": "TVSMOTOR",
-      "score": 11,
-      "retest": {
-        "retestDate": "2026-08-17",
-        "ema10": 4335.81,
-        "low": 4305.5,
-        "close": 4385.9,
-        "lowVsEmaPct": -0.7,
-        "doji": false,
-        "lastClose": 4390.0,
-        "lastExtPct": 0.87
-      }
+        "lastClose": 169.08,
+        "lastExtPct": 3.31
+      },
+      "repeatInWindow": 1
     }
   ]
 }
