@@ -24,7 +24,7 @@ jobs:
           GH_TOKEN: ${{ secrets.GH_TOKEN || secrets.GITHUB_TOKEN }}
           NARRATION: ${{ github.event.workflow_run.display_title }}
         run: |
-          gh api -X POST "repos/n2mu2/2Swing/actions/workflows/2swing.yml/dispatches" \
+          gh api -X POST "repos/n2muelm/2Swing/actions/workflows/2swing.yml/dispatches" \
             -f ref=exp \
             -f "inputs[narration]=Auto-chain after 2Swing-exp2: ${NARRATION}"
           echo "✅ 2Swing-Exp dispatched on exp (desk 2 of merged '2Swing')"
