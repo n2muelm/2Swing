@@ -62,7 +62,7 @@ All notable changes to **2Swing** are recorded here.
 - ema_angle_rating.py deleted: the import was dead code — angle and
   VCP coil are contradictory (tight range = flat EMA), so 2Swing's
   score has never used it. Angle stays primary in 1Pre.
-- Canonical copies now live in n2mu2/APTools (with 9 tests).
+- Canonical copies now live in n2muelm/APTools (with 9 tests).
 - Docstring fixed: 13-Point → 11-Point.
 
 ## 2026-08-18 — Redundancy clean-up (score /13 → /11)
@@ -124,9 +124,9 @@ All notable changes to **2Swing** are recorded here.
 - NSE tickers with `-` / `&` are pushed as TV underscores: `BAJAJ-AUTO` → `NSE:BAJAJ_AUTO`, `NAM-INDIA` → `NSE:NAM_INDIA`.
 - Narration now includes **T1 = 2R** and **T2 = 3R** from the 5K stop. Watchlists cannot draw on the chart — add `2swing_targets.pine` on the layout for Stop / Target 1 / Target 2 lines.
 
-## 2026-08-12 — Universe from n2mu2/Stocks + candle crash fix
+## 2026-08-12 — Universe from n2muelm/Stocks + candle crash fix
 
-- 2Swing no longer screens a hardcoded 79-name dict. Universe is pulled live from [`n2mu2/Stocks`](https://github.com/n2mu2/Stocks) `india/Indian_Stocks.json` (1,178 Indian names).
+- 2Swing no longer screens a hardcoded 79-name dict. Universe is pulled live from [`n2muelm/Stocks`](https://github.com/n2muelm/Stocks) `india/Indian_Stocks.json` (1,178 Indian names).
 - Swings rows are company-style strings, not NSE codes — they are mapped through the official NSE equity list (TradingView scanner fallback) before Yahoo download.
 - Batched Yahoo (80) and TradingView PDL fetches so ~1,000 names fit in Actions.
 - Fixed `identify_candlestick_pattern` NameError (`high` / `open_s` / `close` undefined) that silently dropped every non-doji pass (SOTL, IOLCP, LLOYDSENGG, …).

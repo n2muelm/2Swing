@@ -1,10 +1,10 @@
-# 🎓 day1/ — Day-1 Course Bridge (from n2mu2/NishantKumar)
+# 🎓 day1/ — Day-1 Course Bridge (from n2muelm/NishantKumar)
 
 This folder ports the **Day-1 Trading Basics course** (Nishant Kumar) onto 2Swing
 so you can read each pick in plain trading language instead of raw numbers.
 
 > The full course notes, modules, quizzes, and the integration plan live in the
-> **n2mu2/NishantKumar** repo. This folder is just the runnable bridge for 2Swing.
+> **n2muelm/NishantKumar** repo. This folder is just the runnable bridge for 2Swing.
 
 ## What's here
 
