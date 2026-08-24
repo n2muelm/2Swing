@@ -731,6 +731,11 @@ def main():
 
     min_stars = int(os.environ.get("TV_MIN_STARS", "3"))
     watchlist_items = [it for it in qualified if it["stars"] >= min_stars]
+    # 23 Aug 2026 (user): strict quality descent inside the 2Swing section —
+    # best items at top within each ⭐ block, weakest sink to the bottom rows.
+    watchlist_items.sort(key=lambda x: (-int(x.get("stars") or 0),
+                                        -int(x.get("score") or 0),
+                                        -float(x.get("price") or 0)))
     print(
         f"⭐ Stars: 5={sum(1 for i in qualified if i['stars']==5)} "
         f"4={sum(1 for i in qualified if i['stars']==4)} "

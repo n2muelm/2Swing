@@ -136,3 +136,8 @@ All notable changes to **2Swing** are recorded here.
 
 - Dropped the weekday cron (`0 13 * * 1-5`, 18:30 IST) from `2swing.yml`.
 - Workflow is **manual only** (`workflow_dispatch`). Trigger from Actions or APTrade.
+
+## main — watchlist priority ordering (23 Aug 2026, user directive)
+- '2Swing' payload: inside each ⭐ block, rows strictly quality-descending (stars → score → price). Previously scan-alphabetical.
+- merged publisher: desk rows sorted — exp: repeatInWindow → score → RS; exp2: DOJI > RETEST, then repeat → score. Captions now carry the 🔁×N persistence badge.
+- tombstone: publish_merged_2swing imports swing_engine(=live) when vendored swing_engine_original is absent — main suite now 100% green.
