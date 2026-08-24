@@ -20,7 +20,7 @@ import requests
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 DATA_DIR = os.path.join(BASE_DIR, "data")
 
-STOCKS_REPO = os.environ.get("STOCKS_REPO", "n2mu2/Stocks")
+STOCKS_REPO = os.environ.get("STOCKS_REPO", "n2muelm/Stocks")
 STOCKS_JSON_PATH = os.environ.get("STOCKS_JSON_PATH", "india/Indian_Stocks.json")
 STOCKS_TXT_PATH = os.environ.get("STOCKS_TXT_PATH", "india/Indian_Symbols.txt")
 INDEX_SYMBOLS = {"NIFTY", "BANKNIFTY", "FINNIFTY", "MIDCPNIFTY", "NIFTYNXT50", "SENSEX"}
@@ -149,7 +149,7 @@ KNOWN_INDUSTRY_SUPPLEMENT = {
 
 
 def get_indian_industry_map() -> Dict[str, str]:
-    """Symbol → industry from n2mu2/Stocks (india/indian_industry_map.csv,
+    """Symbol → industry from n2muelm/Stocks (india/indian_industry_map.csv,
     1,170+ NSE symbols), supplemented by the official NIFTY sector baskets
     (india/nifty_sectors.json) for names the CSV misses. Returns {} on any
     failure — the sector layer then simply stays off (2Swing-Exp only;
@@ -225,7 +225,7 @@ def _norm_name(text: str) -> str:
 
 
 def fetch_stocks_repo_rows() -> List[dict]:
-    """Load india/Indian_Stocks.json from n2mu2/Stocks (private, via GitHub API)."""
+    """Load india/Indian_Stocks.json from n2muelm/Stocks (private, via GitHub API)."""
     url = f"https://api.github.com/repos/{STOCKS_REPO}/contents/{STOCKS_JSON_PATH}"
     resp = requests.get(url, headers=_gh_headers(), timeout=30)
     resp.raise_for_status()
@@ -399,7 +399,7 @@ def get_nse_scan_symbols() -> List[str]:
 
 
 def get_cash_volume_symbols() -> List[str]:
-    """1Pre-Exp universe: n2mu2/Stocks india/cash_volume_symbols.txt — all
+    """1Pre-Exp universe: n2muelm/Stocks india/cash_volume_symbols.txt — all
     cash stocks with daily volume > 100k (Chartink export, user-provided
     22 Aug 2026). Loaded via the GitHub contents API (repo is private; works
     in Actions where GH_TOKEN is set). Empty list on any failure."""
@@ -439,4 +439,4 @@ if __name__ == "__main__":
     print(f"✅ NSE F&O DB: {len(fno_lots)} F&O symbols loaded.")
     print(f"✅ Indian Swings DB: {len(swing_recs)} swing stocks loaded.")
     live = get_nse_scan_symbols()
-    print(f"✅ Live n2mu2/Stocks NSE universe: {len(live)} symbols. sample={live[:8]}")
+    print(f"✅ Live n2muelm/Stocks NSE universe: {len(live)} symbols. sample={live[:8]}")

@@ -88,7 +88,7 @@ jobs:
           ACCOUNTS_JSON: ${{ secrets.ACCOUNTS_JSON }}
           GH_TOKEN: ${{ secrets.GH_TOKEN || secrets.GH_PAT_FOR_SECRETS || secrets.GITHUB_TOKEN }}
           GH_PAT_FOR_SECRETS: ${{ secrets.GH_PAT_FOR_SECRETS }}
-          STOCKS_REPO: n2mu2/Stocks
+          STOCKS_REPO: n2muelm/Stocks
           TV_MIN_STARS: "3"
           INCLUDE_CHARTINK: ${{ inputs.include_chartink && '1' || '0' }}
         run: python pivot_ema_30m_scanner.py
@@ -141,7 +141,7 @@ jobs:
           TV_SESSIONID_SIGN: ${{ secrets.TV_SESSIONID_SIGN }}
           RISK_APPETITE: "5000"
           GH_TOKEN: ${{ secrets.GH_TOKEN || secrets.GH_PAT_FOR_SECRETS || secrets.GITHUB_TOKEN }}
-          STOCKS_REPO: n2mu2/Stocks
+          STOCKS_REPO: n2muelm/Stocks
         run: python swing_exp_mixed.py
 
       - name: Publish MERGED '2Swing' watchlist (2Swing-exp2 → 2Swing-Exp → 2Swing)

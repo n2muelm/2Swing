@@ -5,7 +5,7 @@ Screens NSE equities natively on GitHub Actions using official TradingView True 
 and Yahoo Finance daily/weekly candles. Integrates the 19 Chartink cash segment filters (1:1)
 and the Mega PineScript VCP Minervini 11-Point Composite Scoring Engine (w1<w2<w3 coil, v5 dry-up, NIFTY RS).
 (EMA angle removed 2026-08-18: a tight coil means a flat EMA — angle lives in
-1Pre, canonical copy in n2mu2/APTools.)
+1Pre, canonical copy in n2muelm/APTools.)
 Directly syncs to TradingView Custom Watchlist ('5Swing') via TradingView REST API.
 """
 
@@ -572,7 +572,7 @@ def _download_yahoo_batched(tickers, period="5y", batch_size=80, workers=3):
 
 
 def load_scan_universe():
-    """n2mu2/Stocks Indian master (resolved NSE codes). Fallback: hardcoded 79."""
+    """n2muelm/Stocks Indian master (resolved NSE codes). Fallback: hardcoded 79."""
     symbols = []
     if get_nse_scan_symbols:
         try:
@@ -591,7 +591,7 @@ def load_scan_universe():
     # de-dupe, drop indices
     skip = {"NIFTY", "BANKNIFTY", "FINNIFTY", "MIDCPNIFTY", "NIFTYNXT50", "SENSEX"}
     symbols = sorted({s.strip().upper() for s in symbols if s and s.strip().upper() not in skip})
-    print(f"📚 Scan universe: {len(symbols)} NSE symbols (source n2mu2/Stocks)")
+    print(f"📚 Scan universe: {len(symbols)} NSE symbols (source n2muelm/Stocks)")
     return symbols
 
 

@@ -324,7 +324,7 @@ def load_universe_auto(cap=UNIVERSE_CAP):
         try:
             from stock_database import get_nse_scan_symbols
             syms = [str(s).strip().upper() for s in (get_nse_scan_symbols() or [])][:cap]
-            print(f"📚 universe from n2mu2/Stocks loader: {len(syms)}")
+            print(f"📚 universe from n2muelm/Stocks loader: {len(syms)}")
         except Exception as exc:
             print(f"⚠️ Stocks universe loader failed: {exc}")
     return syms
