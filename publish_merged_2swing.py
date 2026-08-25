@@ -239,48 +239,128 @@ def _count_tickers(lines: list[str]) -> int:
 
 
 # ─────────────────────────── composition ───────────────────────────
+def _dedupe_ticker_lines(lines: list[str], seen_tickers: set) -> list[str]:
+    """Deduplicate a sequence of ###caption + ticker lines, first-desk-wins.
+    Skips caption+ticker pair if ticker already seen. Also dedupes exact ### duplicates.
+    """
+    out = []
+    seen_exact = set()
+    pending_caps = []  # ### lines since last ticker
+    for line in lines:
+        if line.startswith("###"):
+            if line in seen_exact:
+                continue
+            pending_caps.append(line)
+        else:
+            ticker = line.strip()
+            if ticker in seen_tickers:
+                pending_caps = []
+                continue
+            for cap in pending_caps:
+                if cap not in seen_exact:
+                    out.append(cap)
+                    seen_exact.add(cap)
+            pending_caps = []
+            out.append(ticker)
+            seen_tickers.add(ticker)
+            seen_exact.add(ticker)
+    for cap in pending_caps:
+        if cap not in seen_exact:
+            out.append(cap)
+    return out
+
+
 def compose(exp2_rows, exp_rows, ai_lines, swing_lines, risk: int = RISK) -> list[str]:
     """The merged `2Swing` watchlist — desk order is contractual (user, 22 Aug 2026):
-    2Swing-exp2 (doji-retest) → 2Swing-Exp (RS-VCP) → 2Swing-AI → 2Swing (full tape)."""
+    2Swing-exp2 (doji-retest) → 2Swing-Exp (RS-VCP) → 2Swing-AI → 2Swing (full tape).
+    Fixed 25 Aug: dedupes tickers first-desk-wins (exp2 → Exp → AI → tape) and exact ### rows to avoid 422 duplicated_symbols.
+    """
     now = ist_now()
     payload = [
         f"###Last updated: {now.strftime('%d.%m.%y %I:%M %p IST')}",
         f"###₹{risk} risk per stock (2Swing desk: A1 ₹5K · A2 ₹1K)",
         "###2Swing — desks: 2Swing-exp2 → 2Swing-Exp → 2Swing-AI → 2Swing",
     ]
+    seen_tickers: set[str] = set()
+    seen_exact: set[str] = set(payload)
     sep = 0
 
+    # Desk 1: exp2
     payload.append(eng.tv_separator(sep)); sep += 1
-    payload.append(f"###1️⃣ {DESK_EXP2_NAME} · {DESK_EXP2_DESC} · {len(exp2_rows)}")
+    seen_exact.add(payload[-1])
+    desk1_hdr = f"###1️⃣ {DESK_EXP2_NAME} · {DESK_EXP2_DESC} · {len(exp2_rows)}"
+    payload.append(desk1_hdr); seen_exact.add(desk1_hdr)
     if exp2_rows:
         for ticker, caption in exp2_rows:
-            payload.append(f"###{caption}")
+            if ticker in seen_tickers:
+                continue
+            cap_line = f"###{caption}"
+            if cap_line not in seen_exact:
+                payload.append(cap_line)
+                seen_exact.add(cap_line)
             payload.append(ticker)
+            seen_tickers.add(ticker)
+            seen_exact.add(ticker)
     else:
-        payload.append("###0 doji-retest × VCP 11/12 setups right now")
+        note = "###0 doji-retest × VCP 11/12 setups right now"
+        if note not in seen_exact:
+            payload.append(note); seen_exact.add(note)
 
-    payload.append(eng.tv_separator(sep)); sep += 1
-    payload.append(f"###2️⃣ {DESK_EXP_NAME} · {DESK_EXP_DESC} · {len(exp_rows)}")
+    # Desk 2: exp
+    sep_line = eng.tv_separator(sep); sep += 1
+    if sep_line not in seen_exact:
+        payload.append(sep_line); seen_exact.add(sep_line)
+    desk2_hdr = f"###2️⃣ {DESK_EXP_NAME} · {DESK_EXP_DESC} · {len(exp_rows)}"
+    payload.append(desk2_hdr); seen_exact.add(desk2_hdr)
     if exp_rows:
         for ticker, caption in exp_rows:
-            payload.append(f"###{caption}")
+            if ticker in seen_tickers:
+                continue
+            cap_line = f"###{caption}"
+            if cap_line not in seen_exact:
+                payload.append(cap_line)
+                seen_exact.add(cap_line)
             payload.append(ticker)
+            seen_tickers.add(ticker)
+            seen_exact.add(ticker)
     else:
-        payload.append("###0 RS-VCP setups right now (regime gate may be closed)")
+        note = "###0 RS-VCP setups right now (regime gate may be closed)"
+        if note not in seen_exact:
+            payload.append(note); seen_exact.add(note)
 
-    payload.append(eng.tv_separator(sep)); sep += 1
-    payload.append(f"###3️⃣ {DESK_AI_NAME} · {_count_tickers(ai_lines)} picks")
+    # Desk 3: AI
+    sep_line = eng.tv_separator(sep); sep += 1
+    if sep_line not in seen_exact:
+        payload.append(sep_line); seen_exact.add(sep_line)
+    desk3_hdr = f"###3️⃣ {DESK_AI_NAME} · {_count_tickers(ai_lines)} picks"
+    payload.append(desk3_hdr); seen_exact.add(desk3_hdr)
     if ai_lines:
-        payload.extend(ai_lines)
+        deduped_ai = _dedupe_ticker_lines(ai_lines, seen_tickers)
+        payload.extend(deduped_ai)
+        for l in deduped_ai:
+            seen_exact.add(l)
     else:
-        payload.append("###0 AI picks today (waiting on today's 2Swing main run)")
+        note = "###0 AI picks today (waiting on today's 2Swing main run)"
+        if note not in seen_exact:
+            payload.append(note); seen_exact.add(note)
 
-    payload.append(eng.tv_separator(sep)); sep += 1
-    payload.append(f"###4️⃣ {DESK_MAIN_NAME} · {DESK_MAIN_DESC}")
-    payload.extend(swing_lines if swing_lines else
-                   ["###(main tape pending — fills after the next 2Swing run)"])
+    # Desk 4: main tape
+    sep_line = eng.tv_separator(sep); sep += 1
+    if sep_line not in seen_exact:
+        payload.append(sep_line); seen_exact.add(sep_line)
+    desk4_hdr = f"###4️⃣ {DESK_MAIN_NAME} · {DESK_MAIN_DESC}"
+    payload.append(desk4_hdr); seen_exact.add(desk4_hdr)
+    if swing_lines:
+        deduped_swing = _dedupe_ticker_lines(swing_lines, seen_tickers)
+        payload.extend(deduped_swing)
+    else:
+        note = "###(main tape pending — fills after the next 2Swing run)"
+        if note not in seen_exact:
+            payload.append(note)
 
     return payload
+
+
 
 
 def compose_for_account(exp2_rows, exp_rows, main_data, account_label: str) -> list[str]:
