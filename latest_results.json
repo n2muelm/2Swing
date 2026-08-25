@@ -1,126 +1,59 @@
 {
-  "generatedAt": "2026-08-22T03:52:45Z",
-  "generatedAtIST": "22.08.26 09:18 AM IST",
+  "generatedAt": "2026-08-25T03:16:18Z",
+  "generatedAtIST": "25.08.26 08:42 AM IST",
   "scanName": "1Pre-Exp · Chartink mirror · MIS EMA GPZ H3 H4",
-  "asOf": "2026-08-22",
+  "asOf": "2026-08-25",
   "universeSource": "Cash volume>100k list (1487 names)",
   "universeSize": 1487,
   "gpzState": "either (H3<BC or L3>BC)",
-  "signalCount": 4,
+  "signalCount": 15,
   "signals": [
     {
-      "symbol": "ANANDRATHI",
-      "signals": [
-        {
-          "type": "LONG",
-          "stars": "⭐⭐⭐",
-          "iep": 2190.4,
-          "sl": 2165.0,
-          "gpz": "MINUS",
-          "refDate": "2026-08-20"
-        }
-      ],
-      "metrics": {
-        "c30": 2190.4,
-        "e30": [
-          2186.65,
-          2186.09,
-          2184.11,
-          2148.76
-        ],
-        "dc": 2171.1,
-        "ed": [
-          2160.37,
-          2126.24,
-          2037.11,
-          1775.6
-        ],
-        "pivots": {
-          "refDate": "2026-08-20",
-          "refLow": 2165.0,
-          "refHigh": 2209.2,
-          "range": 44.2,
-          "PP": 2181.77,
-          "BC": 2187.1,
-          "TC": 2176.43,
-          "H3": 2183.26,
-          "H4": 2195.41,
-          "H5": 2215.42,
-          "L3": 2158.95,
-          "L4": 2146.79,
-          "L5": 2126.78,
-          "gpzBullish": false,
-          "gpzBearish": true
-        },
-        "volD": 130108,
-        "vwmaW": 1875.11,
-        "cond30": [
-          true,
-          true,
-          true,
-          true
-        ],
-        "condDay": [
-          true,
-          true,
-          true,
-          true
-        ],
-        "condGpz": true,
-        "condBand": true,
-        "condBandDn": false,
-        "condLiq": [
-          true,
-          false
-        ]
-      }
-    },
-    {
-      "symbol": "GVKPIL",
+      "symbol": "ABLBL",
       "signals": [
         {
           "type": "SHORT",
           "stars": "⭐⭐⭐",
-          "iep": 2.24,
-          "sl": 2.36,
+          "iep": 85.13,
+          "sl": 87.1,
           "gpz": "MINUS",
-          "refDate": "2026-08-20"
+          "refDate": "2026-08-21"
         }
       ],
       "metrics": {
-        "c30": 2.24,
+        "c30": 85.13,
         "e30": [
-          2.25,
-          2.26,
-          2.29,
-          2.35
+          85.76,
+          86.09,
+          86.85,
+          89.9
         ],
-        "dc": 2.28,
+        "dc": 86.12,
         "ed": [
-          2.34,
-          2.38,
-          2.52,
-          2.87
+          88.91,
+          90.92,
+          94.25,
+          106.92
         ],
         "pivots": {
-          "refDate": "2026-08-20",
-          "refLow": 2.28,
-          "refHigh": 2.36,
-          "range": 0.08,
-          "PP": 2.31,
-          "BC": 2.32,
-          "TC": 2.29,
-          "H3": 2.3,
-          "H4": 2.32,
-          "H5": 2.36,
-          "L3": 2.26,
-          "L4": 2.24,
-          "L5": 2.2,
+          "refDate": "2026-08-21",
+          "refLow": 86.0,
+          "refHigh": 87.1,
+          "range": 1.1,
+          "PP": 86.41,
+          "BC": 86.55,
+          "TC": 86.26,
+          "H3": 86.42,
+          "H4": 86.73,
+          "H5": 87.22,
+          "L3": 85.82,
+          "L4": 85.52,
+          "L5": 85.02,
           "gpzBullish": false,
           "gpzBearish": true
         },
-        "volD": 882970,
-        "vwmaW": 2.79,
+        "volD": 533275,
+        "vwmaW": 102.06,
         "cond30": [
           false,
           false,
@@ -143,51 +76,51 @@
       }
     },
     {
-      "symbol": "PVP",
+      "symbol": "BLUSPRING",
       "signals": [
         {
           "type": "LONG",
           "stars": "⭐⭐⭐",
-          "iep": 45.2,
-          "sl": 39.46,
+          "iep": 133.01,
+          "sl": 117.72,
           "gpz": "PLUS",
-          "refDate": "2026-08-20"
+          "refDate": "2026-08-21"
         }
       ],
       "metrics": {
-        "c30": 45.2,
+        "c30": 133.01,
         "e30": [
-          44.94,
-          44.12,
-          41.9,
-          36.24
+          132.75,
+          130.96,
+          125.56,
+          117.6
         ],
-        "dc": 43.15,
+        "dc": 128.98,
         "ed": [
-          37.12,
-          34.29,
-          31.53,
-          29.53
+          117.54,
+          115.28,
+          108.0,
+          86.16
         ],
         "pivots": {
-          "refDate": "2026-08-20",
-          "refLow": 39.46,
-          "refHigh": 43.7,
-          "range": 4.24,
-          "PP": 42.1,
-          "BC": 41.58,
-          "TC": 42.63,
-          "H3": 44.32,
-          "H4": 45.48,
-          "H5": 47.79,
-          "L3": 41.98,
-          "L4": 40.82,
-          "L5": 38.51,
+          "refDate": "2026-08-21",
+          "refLow": 117.72,
+          "refHigh": 129.75,
+          "range": 12.03,
+          "PP": 125.48,
+          "BC": 123.74,
+          "TC": 127.23,
+          "H3": 132.29,
+          "H4": 135.6,
+          "H5": 142.16,
+          "L3": 125.67,
+          "L4": 122.36,
+          "L5": 115.8,
           "gpzBullish": true,
           "gpzBearish": false
         },
-        "volD": 3957968,
-        "vwmaW": 33.17,
+        "volD": 2549295,
+        "vwmaW": 103.2,
         "cond30": [
           true,
           true,
@@ -210,51 +143,51 @@
       }
     },
     {
-      "symbol": "TARSONS",
+      "symbol": "CALSOFT",
       "signals": [
         {
           "type": "LONG",
           "stars": "⭐⭐⭐",
-          "iep": 346.0,
-          "sl": 336.0,
-          "gpz": "MINUS",
-          "refDate": "2026-08-20"
+          "iep": 29.21,
+          "sl": 25.7,
+          "gpz": "PLUS",
+          "refDate": "2026-08-21"
         }
       ],
       "metrics": {
-        "c30": 346.0,
+        "c30": 29.21,
         "e30": [
-          341.27,
-          340.21,
-          339.61,
-          329.24
+          29.11,
+          28.81,
+          28.04,
+          25.27
         ],
-        "dc": 337.3,
+        "dc": 27.82,
         "ed": [
-          333.27,
-          323.53,
-          296.81,
-          259.71
+          25.61,
+          24.24,
+          22.7,
+          18.99
         ],
         "pivots": {
-          "refDate": "2026-08-20",
-          "refLow": 336.0,
-          "refHigh": 346.6,
-          "range": 10.6,
-          "PP": 339.97,
-          "BC": 341.3,
-          "TC": 338.63,
-          "H3": 340.21,
-          "H4": 343.13,
-          "H5": 347.94,
-          "L3": 334.38,
-          "L4": 331.47,
-          "L5": 326.66,
-          "gpzBullish": false,
-          "gpzBearish": true
+          "refDate": "2026-08-21",
+          "refLow": 25.7,
+          "refHigh": 28.4,
+          "range": 2.7,
+          "PP": 27.31,
+          "BC": 27.05,
+          "TC": 27.56,
+          "H3": 28.56,
+          "H4": 29.3,
+          "H5": 30.74,
+          "L3": 27.08,
+          "L4": 26.34,
+          "L5": 24.9,
+          "gpzBullish": true,
+          "gpzBearish": false
         },
-        "volD": 142634,
-        "vwmaW": 291.58,
+        "volD": 1066488,
+        "vwmaW": 23.06,
         "cond30": [
           true,
           true,
@@ -270,6 +203,810 @@
         "condGpz": true,
         "condBand": true,
         "condBandDn": false,
+        "condLiq": [
+          true,
+          false
+        ]
+      }
+    },
+    {
+      "symbol": "GAEL",
+      "signals": [
+        {
+          "type": "LONG",
+          "stars": "⭐⭐⭐",
+          "iep": 180.6,
+          "sl": 176.2,
+          "gpz": "MINUS",
+          "refDate": "2026-08-21"
+        }
+      ],
+      "metrics": {
+        "c30": 180.6,
+        "e30": [
+          180.46,
+          180.04,
+          178.36,
+          173.06
+        ],
+        "dc": 177.46,
+        "ed": [
+          174.74,
+          170.73,
+          164.28,
+          146.2
+        ],
+        "pivots": {
+          "refDate": "2026-08-21",
+          "refLow": 176.2,
+          "refHigh": 184.99,
+          "range": 8.79,
+          "PP": 179.55,
+          "BC": 180.6,
+          "TC": 178.51,
+          "H3": 179.88,
+          "H4": 182.29,
+          "H5": 186.31,
+          "L3": 175.04,
+          "L4": 172.63,
+          "L5": 168.61,
+          "gpzBullish": false,
+          "gpzBearish": true
+        },
+        "volD": 1521423,
+        "vwmaW": 161.87,
+        "cond30": [
+          true,
+          true,
+          true,
+          true
+        ],
+        "condDay": [
+          true,
+          true,
+          true,
+          true
+        ],
+        "condGpz": true,
+        "condBand": true,
+        "condBandDn": false,
+        "condLiq": [
+          true,
+          false
+        ]
+      }
+    },
+    {
+      "symbol": "GAYAPROJ",
+      "signals": [
+        {
+          "type": "LONG",
+          "stars": "⭐⭐⭐",
+          "iep": 22.38,
+          "sl": 20.55,
+          "gpz": "PLUS",
+          "refDate": "2026-08-21"
+        }
+      ],
+      "metrics": {
+        "c30": 22.38,
+        "e30": [
+          22.12,
+          21.95,
+          21.67,
+          20.96
+        ],
+        "dc": 21.76,
+        "ed": [
+          21.0,
+          20.77,
+          20.57,
+          16.94
+        ],
+        "pivots": {
+          "refDate": "2026-08-21",
+          "refLow": 20.55,
+          "refHigh": 21.8,
+          "range": 1.25,
+          "PP": 21.37,
+          "BC": 21.17,
+          "TC": 21.56,
+          "H3": 22.1,
+          "H4": 22.45,
+          "H5": 23.08,
+          "L3": 21.42,
+          "L4": 21.07,
+          "L5": 20.44,
+          "gpzBullish": true,
+          "gpzBearish": false
+        },
+        "volD": 522587,
+        "vwmaW": 20.53,
+        "cond30": [
+          true,
+          true,
+          true,
+          true
+        ],
+        "condDay": [
+          true,
+          true,
+          true,
+          true
+        ],
+        "condGpz": true,
+        "condBand": true,
+        "condBandDn": false,
+        "condLiq": [
+          true,
+          false
+        ]
+      }
+    },
+    {
+      "symbol": "GOLDCASE",
+      "signals": [
+        {
+          "type": "LONG",
+          "stars": "⭐⭐⭐",
+          "iep": 25.33,
+          "sl": 24.07,
+          "gpz": "PLUS",
+          "refDate": "2026-08-21"
+        }
+      ],
+      "metrics": {
+        "c30": 25.33,
+        "e30": [
+          25.32,
+          25.2,
+          24.84,
+          23.96
+        ],
+        "dc": 25.01,
+        "ed": [
+          24.07,
+          23.61,
+          23.24,
+          22.3
+        ],
+        "pivots": {
+          "refDate": "2026-08-21",
+          "refLow": 24.07,
+          "refHigh": 25.1,
+          "range": 1.03,
+          "PP": 24.73,
+          "BC": 24.59,
+          "TC": 24.87,
+          "H3": 25.29,
+          "H4": 25.58,
+          "H5": 26.08,
+          "L3": 24.73,
+          "L4": 24.44,
+          "L5": 23.94,
+          "gpzBullish": true,
+          "gpzBearish": false
+        },
+        "volD": 10812817,
+        "vwmaW": 23.39,
+        "cond30": [
+          true,
+          true,
+          true,
+          true
+        ],
+        "condDay": [
+          true,
+          true,
+          true,
+          true
+        ],
+        "condGpz": true,
+        "condBand": true,
+        "condBandDn": false,
+        "condLiq": [
+          true,
+          false
+        ]
+      }
+    },
+    {
+      "symbol": "IXIGO",
+      "signals": [
+        {
+          "type": "SHORT",
+          "stars": "⭐⭐⭐",
+          "iep": 167.11,
+          "sl": 173.79,
+          "gpz": "MINUS",
+          "refDate": "2026-08-21"
+        }
+      ],
+      "metrics": {
+        "c30": 167.11,
+        "e30": [
+          168.39,
+          168.92,
+          169.93,
+          177.64
+        ],
+        "dc": 170.3,
+        "ed": [
+          175.26,
+          181.41,
+          185.69,
+          204.11
+        ],
+        "pivots": {
+          "refDate": "2026-08-21",
+          "refLow": 169.37,
+          "refHigh": 173.79,
+          "range": 4.42,
+          "PP": 171.15,
+          "BC": 171.58,
+          "TC": 170.73,
+          "H3": 171.52,
+          "H4": 172.73,
+          "H5": 174.74,
+          "L3": 169.08,
+          "L4": 167.87,
+          "L5": 165.86,
+          "gpzBullish": false,
+          "gpzBearish": true
+        },
+        "volD": 344323,
+        "vwmaW": 180.94,
+        "cond30": [
+          false,
+          false,
+          false,
+          false
+        ],
+        "condDay": [
+          false,
+          false,
+          false,
+          false
+        ],
+        "condGpz": true,
+        "condBand": false,
+        "condBandDn": true,
+        "condLiq": [
+          true,
+          false
+        ]
+      }
+    },
+    {
+      "symbol": "KANPRPLA",
+      "signals": [
+        {
+          "type": "LONG",
+          "stars": "⭐⭐⭐",
+          "iep": 275.96,
+          "sl": 258.0,
+          "gpz": "MINUS",
+          "refDate": "2026-08-21"
+        }
+      ],
+      "metrics": {
+        "c30": 275.96,
+        "e30": [
+          273.21,
+          270.82,
+          265.08,
+          245.35
+        ],
+        "dc": 260.91,
+        "ed": [
+          247.53,
+          234.33,
+          217.2,
+          202.43
+        ],
+        "pivots": {
+          "refDate": "2026-08-21",
+          "refLow": 258.0,
+          "refHigh": 281.44,
+          "range": 23.44,
+          "PP": 266.78,
+          "BC": 269.72,
+          "TC": 263.85,
+          "H3": 267.36,
+          "H4": 273.8,
+          "H5": 284.61,
+          "L3": 254.46,
+          "L4": 248.02,
+          "L5": 237.21,
+          "gpzBullish": false,
+          "gpzBearish": true
+        },
+        "volD": 167499,
+        "vwmaW": 228.44,
+        "cond30": [
+          true,
+          true,
+          true,
+          true
+        ],
+        "condDay": [
+          true,
+          true,
+          true,
+          true
+        ],
+        "condGpz": true,
+        "condBand": true,
+        "condBandDn": false,
+        "condLiq": [
+          true,
+          false
+        ]
+      }
+    },
+    {
+      "symbol": "NELCAST",
+      "signals": [
+        {
+          "type": "SHORT",
+          "stars": "⭐⭐⭐",
+          "iep": 116.21,
+          "sl": 118.36,
+          "gpz": "PLUS",
+          "refDate": "2026-08-21"
+        }
+      ],
+      "metrics": {
+        "c30": 116.21,
+        "e30": [
+          116.57,
+          116.82,
+          117.18,
+          120.14
+        ],
+        "dc": 117.81,
+        "ed": [
+          118.92,
+          121.52,
+          127.0,
+          129.89
+        ],
+        "pivots": {
+          "refDate": "2026-08-21",
+          "refLow": 115.0,
+          "refHigh": 118.36,
+          "range": 3.36,
+          "PP": 117.06,
+          "BC": 116.68,
+          "TC": 117.43,
+          "H3": 118.73,
+          "H4": 119.66,
+          "H5": 121.25,
+          "L3": 116.89,
+          "L4": 115.96,
+          "L5": 114.37,
+          "gpzBullish": true,
+          "gpzBearish": false
+        },
+        "volD": 179165,
+        "vwmaW": 137.29,
+        "cond30": [
+          false,
+          false,
+          false,
+          false
+        ],
+        "condDay": [
+          false,
+          false,
+          false,
+          false
+        ],
+        "condGpz": true,
+        "condBand": false,
+        "condBandDn": true,
+        "condLiq": [
+          true,
+          false
+        ]
+      }
+    },
+    {
+      "symbol": "NIITMTS",
+      "signals": [
+        {
+          "type": "SHORT",
+          "stars": "⭐⭐⭐",
+          "iep": 225.74,
+          "sl": 234.65,
+          "gpz": "MINUS",
+          "refDate": "2026-08-21"
+        }
+      ],
+      "metrics": {
+        "c30": 225.74,
+        "e30": [
+          226.69,
+          228.09,
+          231.22,
+          237.47
+        ],
+        "dc": 228.8,
+        "ed": [
+          236.92,
+          238.62,
+          241.47,
+          285.3
+        ],
+        "pivots": {
+          "refDate": "2026-08-21",
+          "refLow": 228.0,
+          "refHigh": 234.65,
+          "range": 6.65,
+          "PP": 230.48,
+          "BC": 231.32,
+          "TC": 229.64,
+          "H3": 230.63,
+          "H4": 232.46,
+          "H5": 235.47,
+          "L3": 226.97,
+          "L4": 225.14,
+          "L5": 222.13,
+          "gpzBullish": false,
+          "gpzBearish": true
+        },
+        "volD": 100868,
+        "vwmaW": 236.36,
+        "cond30": [
+          false,
+          false,
+          false,
+          false
+        ],
+        "condDay": [
+          false,
+          false,
+          false,
+          false
+        ],
+        "condGpz": true,
+        "condBand": false,
+        "condBandDn": true,
+        "condLiq": [
+          true,
+          false
+        ]
+      }
+    },
+    {
+      "symbol": "PNBGILTS",
+      "signals": [
+        {
+          "type": "SHORT",
+          "stars": "⭐⭐⭐",
+          "iep": 78.62,
+          "sl": 79.99,
+          "gpz": "PLUS",
+          "refDate": "2026-08-21"
+        }
+      ],
+      "metrics": {
+        "c30": 78.62,
+        "e30": [
+          78.93,
+          79.12,
+          79.31,
+          80.78
+        ],
+        "dc": 79.65,
+        "ed": [
+          80.06,
+          81.52,
+          83.19,
+          83.81
+        ],
+        "pivots": {
+          "refDate": "2026-08-21",
+          "refLow": 78.45,
+          "refHigh": 79.99,
+          "range": 1.54,
+          "PP": 79.36,
+          "BC": 79.22,
+          "TC": 79.51,
+          "H3": 80.07,
+          "H4": 80.5,
+          "H5": 81.21,
+          "L3": 79.23,
+          "L4": 78.8,
+          "L5": 78.09,
+          "gpzBullish": true,
+          "gpzBearish": false
+        },
+        "volD": 159147,
+        "vwmaW": 86.24,
+        "cond30": [
+          false,
+          false,
+          false,
+          false
+        ],
+        "condDay": [
+          false,
+          false,
+          false,
+          false
+        ],
+        "condGpz": true,
+        "condBand": false,
+        "condBandDn": true,
+        "condLiq": [
+          true,
+          false
+        ]
+      }
+    },
+    {
+      "symbol": "PNCINFRA",
+      "signals": [
+        {
+          "type": "SHORT",
+          "stars": "⭐⭐⭐",
+          "iep": 204.33,
+          "sl": 210.85,
+          "gpz": "MINUS",
+          "refDate": "2026-08-21"
+        }
+      ],
+      "metrics": {
+        "c30": 204.33,
+        "e30": [
+          205.06,
+          206.04,
+          208.47,
+          219.47
+        ],
+        "dc": 206.76,
+        "ed": [
+          216.61,
+          223.59,
+          226.77,
+          233.44
+        ],
+        "pivots": {
+          "refDate": "2026-08-21",
+          "refLow": 206.5,
+          "refHigh": 210.85,
+          "range": 4.35,
+          "PP": 208.04,
+          "BC": 208.68,
+          "TC": 207.4,
+          "H3": 207.96,
+          "H4": 209.15,
+          "H5": 211.12,
+          "L3": 205.56,
+          "L4": 204.37,
+          "L5": 202.4,
+          "gpzBullish": false,
+          "gpzBearish": true
+        },
+        "volD": 285825,
+        "vwmaW": 219.76,
+        "cond30": [
+          false,
+          false,
+          false,
+          false
+        ],
+        "condDay": [
+          false,
+          false,
+          false,
+          false
+        ],
+        "condGpz": true,
+        "condBand": false,
+        "condBandDn": true,
+        "condLiq": [
+          true,
+          false
+        ]
+      }
+    },
+    {
+      "symbol": "PSUBANK",
+      "signals": [
+        {
+          "type": "SHORT",
+          "stars": "⭐⭐⭐",
+          "iep": 85.36,
+          "sl": 87.74,
+          "gpz": "MINUS",
+          "refDate": "2026-08-21"
+        }
+      ],
+      "metrics": {
+        "c30": 85.36,
+        "e30": [
+          85.51,
+          85.71,
+          86.09,
+          86.2
+        ],
+        "dc": 86.11,
+        "ed": [
+          87.95,
+          120.14,
+          305.49,
+          632.37
+        ],
+        "pivots": {
+          "refDate": "2026-08-21",
+          "refLow": 85.86,
+          "refHigh": 87.74,
+          "range": 1.88,
+          "PP": 86.57,
+          "BC": 86.8,
+          "TC": 86.34,
+          "H3": 86.63,
+          "H4": 87.14,
+          "H5": 88.0,
+          "L3": 85.59,
+          "L4": 85.08,
+          "L5": 84.22,
+          "gpzBullish": false,
+          "gpzBearish": true
+        },
+        "volD": 177079,
+        "vwmaW": 264.63,
+        "cond30": [
+          false,
+          false,
+          false,
+          false
+        ],
+        "condDay": [
+          false,
+          false,
+          false,
+          false
+        ],
+        "condGpz": true,
+        "condBand": false,
+        "condBandDn": true,
+        "condLiq": [
+          true,
+          false
+        ]
+      }
+    },
+    {
+      "symbol": "SETFGOLD",
+      "signals": [
+        {
+          "type": "LONG",
+          "stars": "⭐⭐⭐",
+          "iep": 137.55,
+          "sl": 133.26,
+          "gpz": "PLUS",
+          "refDate": "2026-08-21"
+        }
+      ],
+      "metrics": {
+        "c30": 137.55,
+        "e30": [
+          137.13,
+          136.46,
+          134.5,
+          129.8
+        ],
+        "dc": 135.64,
+        "ed": [
+          130.5,
+          127.98,
+          126.02,
+          121.02
+        ],
+        "pivots": {
+          "refDate": "2026-08-21",
+          "refLow": 133.26,
+          "refHigh": 136.2,
+          "range": 2.94,
+          "PP": 135.03,
+          "BC": 134.73,
+          "TC": 135.34,
+          "H3": 136.45,
+          "H4": 137.26,
+          "H5": 138.63,
+          "L3": 134.83,
+          "L4": 134.02,
+          "L5": 132.65,
+          "gpzBullish": true,
+          "gpzBearish": false
+        },
+        "volD": 6061833,
+        "vwmaW": 127.17,
+        "cond30": [
+          true,
+          true,
+          true,
+          true
+        ],
+        "condDay": [
+          true,
+          true,
+          true,
+          true
+        ],
+        "condGpz": true,
+        "condBand": true,
+        "condBandDn": false,
+        "condLiq": [
+          true,
+          false
+        ]
+      }
+    },
+    {
+      "symbol": "TVVISION",
+      "signals": [
+        {
+          "type": "SHORT",
+          "stars": "⭐⭐⭐",
+          "iep": 3.4,
+          "sl": 3.83,
+          "gpz": "MINUS",
+          "refDate": "2026-08-21"
+        }
+      ],
+      "metrics": {
+        "c30": 3.4,
+        "e30": [
+          3.48,
+          3.55,
+          3.7,
+          4.04
+        ],
+        "dc": 3.57,
+        "ed": [
+          3.93,
+          4.17,
+          4.59,
+          5.49
+        ],
+        "pivots": {
+          "refDate": "2026-08-21",
+          "refLow": 3.57,
+          "refHigh": 3.83,
+          "range": 0.26,
+          "PP": 3.66,
+          "BC": 3.7,
+          "TC": 3.61,
+          "H3": 3.64,
+          "H4": 3.71,
+          "H5": 3.83,
+          "L3": 3.5,
+          "L4": 3.43,
+          "L5": 3.31,
+          "gpzBullish": false,
+          "gpzBearish": true
+        },
+        "volD": 100830,
+        "vwmaW": 4.84,
+        "cond30": [
+          false,
+          false,
+          false,
+          false
+        ],
+        "condDay": [
+          false,
+          false,
+          false,
+          false
+        ],
+        "condGpz": true,
+        "condBand": false,
+        "condBandDn": true,
         "condLiq": [
           true,
           false
