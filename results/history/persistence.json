@@ -14,38 +14,7 @@
   },
   {
    "date": "2026-08-25",
-   "symbols": [
-    "AEROENTER",
-    "AEROFLEX",
-    "AETHER",
-    "AVALON",
-    "BLISSGVS",
-    "BLSE",
-    "BLUSPRING",
-    "CYIENTDLM",
-    "EBGNG",
-    "FILATEX",
-    "HFCL",
-    "INDOBORAX",
-    "INDSWFTLAB",
-    "KRISHANA",
-    "MANINDS",
-    "MARINE",
-    "MARKSANS",
-    "MBAPL",
-    "MENONBE",
-    "NRBBEARING",
-    "PARAS",
-    "RRKABEL",
-    "SENORES",
-    "SETL",
-    "SHILPAMED",
-    "SUVEN",
-    "TDPOWERSYS",
-    "TFCILTD",
-    "WELCORP",
-    "ZIMLAB"
-   ]
+   "symbols": []
   }
  ]
 }
