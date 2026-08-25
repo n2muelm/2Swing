@@ -110,7 +110,7 @@ def ema_ladder_sl(df: pd.DataFrame) -> dict:
 
 # ── rows ─────────────────────────────────────────────────────────────────────
 def build_rows(hits, risk=RISK):
-    """5K narration with 2R/3R targets. Pure — testable."""
+    """5K narration with 2R/3R targets + EMA ladder label."""
     from persistence_badge import badge_str
     rows = []
     for h in hits:
@@ -119,10 +119,21 @@ def build_rows(hits, risk=RISK):
         stars = "⭐⭐⭐" if h["score"] >= 12 else "⭐⭐"
         _bd = badge_str(h.get("repeatInWindow", 0))
         _bd = f" • {_bd}" if _bd else ""
-        caption = (f"{stars} RS-VCP 🟢 BUY Q {qty} • SL {sl_pts} • SL ₹ {stop} • "
+        e20 = h.get('ema20', 0)
+        e50 = h.get('ema50', 0)
+        sl_val = h.get('sl', stop)
+        if e20 and abs(sl_val - e20) < max(1, abs(e20)*0.005):
+            sl_tag = "EMA20"
+        elif e50 and abs(sl_val - e50) < max(1, abs(e50)*0.005):
+            sl_tag = "EMA50"
+        else:
+            sl_tag = "EMA ladder"
+        caption = (f"{stars} RS-VCP 🟢 BUY Q {qty} • SL {sl_pts} • SL ₹ {stop} ({sl_tag}) • "
                    f"T1 ₹ {t1} (½) • T2 ₹ {t2} • ₹ {entry} • x{h['score']} • "
                    f"RS {h['rs']:+g}%{_bd} • {h['symbol']}")
         rows.append((h["symbol"], caption))
+    return rows
+
     return rows
 
 
