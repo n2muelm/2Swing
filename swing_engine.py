@@ -6,11 +6,7 @@ and Yahoo Finance daily/weekly candles. Integrates the 19 Chartink cash segment 
 and the Mega PineScript VCP Minervini 11-Point Composite Scoring Engine (w1<w2<w3 coil, v5 dry-up, NIFTY RS).
 (EMA angle removed 2026-08-18: a tight coil means a flat EMA — angle lives in
 1Pre, canonical copy in n2muelm/APTools.)
-EXP BRANCH (2Swing-Exp): EMA angle FAN ranking re-added as a ranking/badge
-layer only (score & thresholds untouched) — steep fan picks
-(EMA10≥40° & EMA20≥30° & EMA50>0° & EMA200>0°, JohnXWick style) are pushed
-to a dedicated TradingView watchlist '2Swing-Exp', preferred-first.
-Directly syncs to TradingView Custom Watchlist ('2Swing-Exp') via TradingView REST API.
+Directly syncs to TradingView Custom Watchlist ('5Swing') via TradingView REST API.
 """
 
 import os
@@ -23,33 +19,28 @@ import pandas as pd
 import yfinance as yf
 from datetime import datetime, timedelta
 try:
-    from ema_angle_rating import calc_ema_angle
-except Exception:
-    calc_ema_angle = None
-try:
-    from stock_database import get_nse_scan_symbols, get_indian_industry_map
+    from stock_database import get_nse_scan_symbols
 except Exception:
     get_nse_scan_symbols = None
-    get_indian_industry_map = None
 
 # Configuration & Universal 5K Risk Rule
 RISK_APPETITE = int(os.environ.get("DEFAULT_RISK_PER_STOCK", 5000))
 # Risk per TradingView account: Account 1 = ₹5,000, Account 2 = ₹1,000.
 RISK_ACCOUNT1 = int(os.environ.get("RISK_ACCOUNT1", "5000"))
 RISK_ACCOUNT2 = int(os.environ.get("RISK_ACCOUNT2", "1000"))
-TRADINGVIEW_WATCHLIST_NAME = os.environ.get("TV_WATCHLIST_NAME", "2Swing-Exp")
+TRADINGVIEW_WATCHLIST_NAME = os.environ.get("TV_WATCHLIST_NAME", "2Swing")
 TV_SEPARATOR_MARK = "🔶"
 TV_SEPARATOR_LEN = 22
 
 
 def display_stars(stars) -> str:
     """Uniform ⭐ rating (app + all repos + TV): ⭐⭐⭐ Outstanding · ⭐⭐ Good · ⭐ Average · 🔴 Reject."""
-    st = int(stars or 0)
-    if st >= 5:
+    s = int(stars or 0)
+    if s >= 5:
         return "⭐⭐⭐"
-    if st == 4:
+    if s == 4:
         return "⭐⭐"
-    if st == 3:
+    if s == 3:
         return "⭐"
     return "🔴"
 
@@ -120,14 +111,9 @@ NSE_UNIVERSE_CAPS = {
 # ==============================================================================
 # TRADINGVIEW CUSTOM WATCHLIST API INTEGRATION
 # ==============================================================================
-TV_ACCOUNTS_ONLY = [int(x) for x in os.environ.get("TV_ACCOUNTS_ONLY", "").split(",") if x.strip().isdigit()]
-
-
 def get_tradingview_accounts():
     accounts = []
     for idx in range(1, 11):
-        if TV_ACCOUNTS_ONLY and idx not in TV_ACCOUNTS_ONLY:
-            continue
         sid = os.environ.get("TV_SESSIONID" if idx == 1 else f"TV_SESSIONID_{idx}")
         sign = os.environ.get("TV_SESSIONID_SIGN" if idx == 1 else f"TV_SESSIONID_SIGN_{idx}")
         if sid:
@@ -197,28 +183,6 @@ def update_tradingview_final(watchlist_payload, accounts, per_account_payloads=N
         session = requests.Session()
         account_label = account["label"]
         payload = (per_account_payloads or {}).get(account_label, watchlist_payload)
-        # TradingView's replace API rejects BOTH duplicated tickers AND
-        # duplicated NOTE lines (HTTP 422 duplicated_symbols — verified via
-        # probe). Keep first occurrence of every symbol; make repeated notes
-        # unique with a trailing counter.
-        seen_syms = set()
-        seen_notes = {}
-        deduped = []
-        for line in payload:
-            line = str(line)
-            if line.startswith("###"):
-                base = line
-                n = seen_notes.get(base, 0)
-                if n:
-                    line = f"{base} #{n}"
-                seen_notes[base] = n + 1
-                deduped.append(line)
-                continue
-            if line in seen_syms:
-                continue
-            seen_syms.add(line)
-            deduped.append(line)
-        payload = deduped
         try:
             headers = build_tradingview_headers(session, account)
             watchlist = get_or_create_custom_watchlist(session, headers, account)
@@ -314,171 +278,6 @@ def compute_targets(entry: int, sl_pts: int) -> tuple[int, int]:
     return t1, t2
 
 
-# ---------------------------------------------------------------------------
-# EXP STRATEGY v2: RS + EMA + EMA ANGLE (user-specified combination).
-#  1. EMA        — bullish stack: Close > EMA10 > EMA20 > EMA50 > EMA200
-#  2. EMA ANGLE  — user's Pine f_angle() rule: D10 >= 15° AND D20 > 0° AND D50 > 0°
-#  3. RS         — relative strength: 50-session return > NIFTY 50-session return
-#                  (rs_wins = 1M/3M/6M/12M windows beaten, used for ranking)
-#  ALL THREE must pass for a name to reach the 2Swing-Exp watchlist.
-# ---------------------------------------------------------------------------
-TRIO_A10_MIN = 15.0   # Pine strong-green threshold (angle >= 15°)
-TRIO_A10_MAX = 30.0   # v3: angle cap — steep but NOT vertical (climactic names)
-TRIO_A20_MIN = 0.0    # Pine: > 0° = sloping up
-TRIO_A50_MIN = 0.0    # Pine: > 0° = sloping up
-MAX_EMA10_EXT_PCT = 5.0   # v3 timing gate: close <= EMA10 * 1.05 (never >5% above)
-RS_RATING_MIN = 70        # v3: percentile RS rating floor (0-99, IBD-style)
-RS_TIER_EXCELLENT = 80    # v3: rating >= 80 → ⭐⭐⭐ else ⭐⭐
-RS_WINDOWS = (("1m", 21), ("3m", 63), ("6m", 126), ("12m", 252))
-
-
-def is_angle_ok(fan: dict) -> bool:
-    """EMA-angle leg of the trio (Pine color rule)."""
-    return bool(
-        TRIO_A10_MIN <= fan.get("a10", 0.0) <= TRIO_A10_MAX
-        and fan.get("a20", 0.0) > TRIO_A20_MIN
-        and fan.get("a50", 0.0) > TRIO_A50_MIN
-    )
-
-
-def rs_score(close: pd.Series, nifty_windows: dict):
-    """IBD-style weighted relative strength vs NIFTY (%, windows from
-    window_returns). None when 12M unavailable."""
-    if close is None or len(close) < 253:
-        return None
-    s, wsum = 0.0, 0.0
-    for key, days, w in (("1m", 21, 0.4), ("3m", 63, 0.2), ("6m", 126, 0.2), ("12m", 252, 0.2)):
-        n = nifty_windows.get(key)
-        if n is None:
-            continue
-        r = (float(close.iloc[-1]) / float(close.iloc[-days]) - 1.0) * 100.0
-        s += w * (r - n)
-        wsum += w
-    return round(s / wsum, 2) if wsum else None
-
-
-def percentile_rank(sorted_values: list, value: float) -> int:
-    """0-99 percentile of value inside the sorted universe."""
-    if not sorted_values:
-        return 0
-    import bisect
-    return round(bisect.bisect_left(sorted_values, value) / len(sorted_values) * 100.0)
-
-
-def rs_stars_display(rating) -> str:
-    if rating is None:
-        return "⭐"
-    return "⭐⭐⭐" if rating >= RS_TIER_EXCELLENT else ("⭐⭐" if rating >= RS_RATING_MIN else "⭐")
-
-
-def ema_stack(close: pd.Series) -> tuple:
-    """EMA leg of the trio. Returns (ok, e10, e20, e50, e200)."""
-    if close is None or len(close) < 201:
-        return False, 0.0, 0.0, 0.0, 0.0
-    e10 = float(close.ewm(span=10, adjust=False).mean().iloc[-1])
-    e20 = float(close.ewm(span=20, adjust=False).mean().iloc[-1])
-    e50 = float(close.ewm(span=50, adjust=False).mean().iloc[-1])
-    e200 = float(close.ewm(span=200, adjust=False).mean().iloc[-1])
-    c = float(close.iloc[-1])
-    return bool(c > e10 > e20 > e50 > e200), e10, e20, e50, e200
-
-
-def rs_wins(close: pd.Series, nifty_windows: dict) -> int:
-    """RS leg: count of 1M/3M/6M/12M windows where the stock beats NIFTY.
-    nifty_windows values are % returns (window_returns output)."""
-    if close is None or len(close) < 253:
-        return 0
-    wins = 0
-    for key, days in RS_WINDOWS:
-        n = nifty_windows.get(key)
-        if n is None:
-            continue
-        r = (float(close.iloc[-1]) / float(close.iloc[-days]) - 1.0) * 100.0
-        if r > n:
-            wins += 1
-    return wins
-
-
-def ema_fan(close: pd.Series) -> dict:
-    """EMA angle fan {a10, a20, a50, a200} using the user's PineScript
-    formula: atan(((e - e[1]) / e[1]) * 100) * 180/π."""
-    out = {"a10": 0.0, "a20": 0.0, "a50": 0.0, "a200": 0.0}
-    if calc_ema_angle is None or close is None or len(close) < 10:
-        return out
-    try:
-        for span, key in ((10, "a10"), (20, "a20"), (50, "a50"), (200, "a200")):
-            if len(close) < span + 1:
-                continue
-            ema = close.ewm(span=span, adjust=False).mean()
-            out[key] = round(calc_ema_angle(float(ema.iloc[-1]), float(ema.iloc[-2])), 1)
-    except Exception:
-        pass
-    return out
-
-
-def fan_label(fan: dict) -> str:
-    return f"{fan.get('a10', 0):.0f}°/{fan.get('a20', 0):.0f}°/{fan.get('a50', 0):.0f}°/{fan.get('a200', 0):.0f}°"
-
-
-# ---------------------------------------------------------------------------
-# EXP: INDUSTRY (SECTOR) STRENGTH — symbol → industry map from n2muelm/Stocks.
-# Each industry is scored by its liquid constituents' 1M/3M/6M/12M returns
-# vs NIFTY (mean of the relative windows). Strong = composite > 0.
-# Pure ranking/badge layer for 2Swing-Exp only — main is untouched.
-# ---------------------------------------------------------------------------
-MIN_INDUSTRY_COUNT = 3
-RS_WINDOWS = (("1m", 21), ("3m", 63), ("6m", 126), ("12m", 252))
-
-
-def window_returns(close: pd.Series) -> dict:
-    """1M/3M/6M/12M % returns (21/63/126/252 sessions)."""
-    out = {}
-    if close is None:
-        return {key: None for key, _ in RS_WINDOWS}
-    for key, days in RS_WINDOWS:
-        if len(close) < days + 1:
-            out[key] = None
-        else:
-            out[key] = round((float(close.iloc[-1]) / float(close.iloc[-days]) - 1.0) * 100.0, 2)
-    return out
-
-
-def industry_strength(returns_by_sym: dict, nifty_rets: dict, industry_map: dict,
-                      min_count: int = MIN_INDUSTRY_COUNT) -> dict:
-    """{industry: {"score": composite RS % vs NIFTY, "count": n}}.
-    Composite = mean of available (1M/3M/6M/12M) relative returns; industries
-    need >= min_count mapped constituents and >= 3 valid windows."""
-    agg = {}
-    for sym, rets in returns_by_sym.items():
-        ind = (industry_map or {}).get(sym)
-        if not ind:
-            continue
-        rels = []
-        for key, _ in RS_WINDOWS:
-            r = rets.get(key)
-            n = nifty_rets.get(key)
-            if r is not None and n is not None:
-                rels.append(r - n)
-        if len(rels) < 3:
-            continue
-        a = agg.setdefault(ind, {"score": 0.0, "count": 0})
-        a["score"] += sum(rels) / len(rels)
-        a["count"] += 1
-    for a in agg.values():
-        # MEAN across constituents (not sum) — a sector score is per-stock avg
-        a["score"] = round(a["score"] / a["count"], 2)
-    return {ind: a for ind, a in agg.items() if a["count"] >= min_count}
-
-
-def industry_leaderboard_line(ind_strength: dict, top: int = 6) -> str:
-    """'Steel ▲ +5.2% · Chemicals: Specialty ▲ +4.1% · …' (strong industries only)."""
-    strong = [(i, a["score"]) for i, a in ind_strength.items() if a["score"] > 0]
-    strong.sort(key=lambda kv: -kv[1])
-    if not strong:
-        return "none"
-    return " · ".join(f"{i.title()} ▲ {s:+.1f}%" for i, s in strong[:top])
-
-
 def get_ema_support_sl(price: float, ema10: float, ema20: float, ema50: float) -> float:
     """
     2Swing stop is always the lower EMA:
@@ -494,6 +293,17 @@ def get_ema_support_sl(price: float, ema10: float, ema20: float, ema50: float) -
     if ema50 > 0:
         return float(ema50)
     return float(price * 0.95)
+
+def get_ema_support_sl_with_label(price: float, ema10: float, ema20: float, ema50: float) -> tuple[float, str]:
+    """Returns (sl_price, label) like (EMA20, 'EMA20') for caption."""
+    if price > ema10 and ema20 > 0:
+        return float(ema20), "EMA20"
+    if price > ema20 and ema50 > 0:
+        return float(ema50), "EMA50"
+    if ema50 > 0:
+        return float(ema50), "EMA50"
+    return float(price * 0.95), "5% SL"
+
 
 def round_qty_5k_rule(price, sl_price, default_risk=RISK_APPETITE, nifty_meta=None):
     """
@@ -665,7 +475,7 @@ def screen_mega_vcp(symbol, df, weekly_df, nifty_meta, market_cap_cr=10000, tv_m
     ema10 = float(close.ewm(span=10, adjust=False).mean().iloc[-1])
     ema20 = float(close.ewm(span=20, adjust=False).mean().iloc[-1])
     ema50 = float(close.ewm(span=50, adjust=False).mean().iloc[-1])
-    sl_raw = get_ema_support_sl(curr_close, ema10, ema20, ema50)
+    sl_raw, sl_label = get_ema_support_sl_with_label(curr_close, ema10, ema20, ema50)
 
     entry, stop, sl_pts, qty = round_qty_5k_rule(curr_close, sl_raw, default_risk=RISK_APPETITE, nifty_meta=nifty_meta)
     candle = identify_candlestick_pattern(df)
@@ -697,16 +507,6 @@ def screen_mega_vcp(symbol, df, weekly_df, nifty_meta, market_cap_cr=10000, tv_m
     stars = 5 if ((score >= 9 and coil) or (candle == "SQUAT REVERSAL RECOVERY") or (score >= 8 and is_tennis_ball)) else (4 if score >= 8 else 3)
     t1, t2 = compute_targets(entry, sl_pts)
 
-    # EXP v2 TRIO — RS + EMA + EMA ANGLE (all three must pass)
-    fan = ema_fan(close)
-    fan_w = ema_fan(weekly_df["Close"]) if weekly_df is not None and len(weekly_df) >= 10 else {"a10": 0.0, "a20": 0.0, "a50": 0.0, "a200": 0.0}
-    stack_ok, _e10, _e20, _e50, _e200 = ema_stack(close)
-    angle_ok = is_angle_ok(fan)
-    rs_wins_n = rs_wins(close, nifty_meta.get("windows", {}))
-    rs_ok = bool(beats_nifty)
-    trio = bool(stack_ok and angle_ok and rs_ok)
-    ema10_ext_pct = round(((curr_close - ema10) / ema10) * 100.0, 1) if ema10 and ema10 > 0 else 0.0
-
     return {
         "symbol": nse_to_tv_ticker(symbol),
         "clean_symbol": symbol,
@@ -714,6 +514,10 @@ def screen_mega_vcp(symbol, df, weekly_df, nifty_meta, market_cap_cr=10000, tv_m
         "price": entry,
         "sl_price": stop,
         "sl_pts": sl_pts,
+        "sl_label": sl_label,
+        "ema10": round(ema10,2),
+        "ema20": round(ema20,2),
+        "ema50": round(ema50,2),
         "t1": t1,
         "t2": t2,
         "qty": qty,
@@ -731,17 +535,7 @@ def screen_mega_vcp(symbol, df, weekly_df, nifty_meta, market_cap_cr=10000, tv_m
         "ai_pick": ai_pick,
         "ai_stars": ai_stars,
         "passes_19_filters": passes_19_filters,
-        "scanName": scan_label,
-        "fan": fan,
-        "fan_w": fan_w,
-        "ema_stack_ok": stack_ok,
-        "angle_ok": angle_ok,
-        "rs_ok": rs_ok,
-        "rs_wins": rs_wins_n,
-        "trio": trio,
-        "ema10_ext_pct": ema10_ext_pct,
-        "fan_label": fan_label(fan),
-        "fan_w_label": fan_label(fan_w)
+        "scanName": scan_label
     }
 
 def categorize_pattern(pattern_name: str) -> str:
@@ -758,55 +552,69 @@ def categorize_pattern(pattern_name: str) -> str:
         return "DOJI & SPINNING TOP"
 
 def format_watchlist_header(item, stars=None):
-    """TradingView Watchlist header — TRIO v3 (sector RS + RS rating + EMA +
-    angle band + ≤5% extension):
-    ⭐⭐⭐ 🟢 BUY Q 100 • SL 50 … • D 27°/22°/16°/8° • RS 87 • EXT +3.2% [VCP COIL]"""
+    """TradingView Watchlist header with EMA ladder SL label:
+    ⭐⭐⭐ 🟢 BUY Q 100 • SL 50 • SL ₹1335 (EMA20) • T1 ₹... • ₹1385 • HAMMER [VCP COIL]
+    """
     tag = item.get("context_tag", "[VCP COIL]")
     buildup_tag = f"⭐ {item['buildup']} • " if item.get("buildup") else ""
-    stars_val = stars if stars is not None else item.get("stars_display") or item.get("stars", 3)
-    stars_disp = stars_val if isinstance(stars_val, str) else display_stars(stars_val)
-    d = item.get("fan_label") or ""
-    fan_txt = f" • D {d}" if d else ""
-    rs_txt = f" • RS {item.get('rs_rating')}" if item.get("rs_rating") is not None else ""
-    ext = item.get("ema10_ext_pct")
-    ext_txt = f" • EXT {ext:+.1f}%" if ext is not None else ""
-    sec_txt = ""
-    if item.get("industry"):
-        sec_txt = f" • {item['industry'].title()}"
+    stars_val = stars if stars is not None else item.get("stars", item.get("ema_stars", 3))
     t1 = item.get("t1")
     t2 = item.get("t2")
     tgt = f" • T1 ₹ {t1} • T2 ₹ {t2}" if t1 and t2 else ""
+    sl_label = item.get("sl_label") or "EMA"
     return (
-        f"{stars_disp} 🟢 BUY Q {item['qty']} • SL {item['sl_pts']} • SL ₹ {item['sl_price']}"
-        f"{tgt} • ₹ {item['price']}{fan_txt}{rs_txt}{ext_txt}{sec_txt} • {buildup_tag}{item['candle']} {tag}"
+        f"{display_stars(stars_val)} 🟢 BUY Q {item['qty']} • SL {item['sl_pts']} • SL ₹ {item['sl_price']} ({sl_label})"
+        f"{tgt} • ₹ {item['price']} • {buildup_tag}{item['candle']} {tag}"
     )
 
-def _download_yahoo_batched(tickers, period="5y", batch_size=80):
-    """Download Yahoo daily bars in chunks so a 1,000+ NSE universe fits in Actions."""
-    frames = {}
+
+def _download_yahoo_batched(tickers, period="5y", batch_size=80, workers=3):
+    """Download Yahoo daily bars in chunks so a 1,000+ NSE universe fits in
+    Actions. Chunks run in PARALLEL (3 workers) — identical data and filters
+    to the old sequential loop, just 2-3x faster wall-clock. A failed chunk
+    is retried once, then skipped (same tolerance as before)."""
+    import time
+    from concurrent.futures import ThreadPoolExecutor, as_completed
+
     total = len(tickers)
-    for i in range(0, total, batch_size):
-        chunk = tickers[i:i + batch_size]
-        print(f"📥 Yahoo batch {i // batch_size + 1}/{(total + batch_size - 1) // batch_size} ({len(chunk)} tickers)...")
-        try:
-            data = yf.download(
-                chunk, period=period, interval="1d", group_by="ticker",
-                progress=False, threads=True, auto_adjust=False,
-            )
-        except Exception as exc:
-            print(f"⚠️ Yahoo batch failed: {exc}")
-            continue
+    chunks = [tickers[i:i + batch_size] for i in range(0, total, batch_size)]
+    n_batches = len(chunks)
+
+    def _fetch(chunk):
+        for attempt in (1, 2):
+            try:
+                data = yf.download(
+                    chunk, period=period, interval="1d", group_by="ticker",
+                    progress=False, threads=False, auto_adjust=False,
+                )
+                break
+            except Exception as exc:
+                if attempt == 2:
+                    print(f"⚠️ Yahoo batch failed twice, skipped: {exc}")
+                    return {}
+                print(f"⚠️ Yahoo batch failed ({exc}) — retrying once...")
+                time.sleep(3)
+        out = {}
         for tkr in chunk:
             try:
-                if len(chunk) == 1:
-                    df = data
-                else:
-                    df = data[tkr]
+                df = data if len(chunk) == 1 else data[tkr]
                 df = df.dropna(subset=["Close"])
                 if len(df) >= 50:
-                    frames[tkr] = df
+                    out[tkr] = df
             except Exception:
                 continue
+        return out
+
+    frames = {}
+    print(f"📥 Yahoo: {n_batches} batches x {batch_size} tickers ({workers} parallel workers)...")
+    with ThreadPoolExecutor(max_workers=workers) as ex:
+        futures = [ex.submit(_fetch, c) for c in chunks]
+        for fut in as_completed(futures):
+            try:
+                frames.update(fut.result())
+            except Exception:
+                continue
+    print(f"📥 Yahoo done: {len(frames)} tickers with >=50 daily bars")
     return frames
 
 
@@ -834,31 +642,43 @@ def load_scan_universe():
     return symbols
 
 
-def build_watchlist_payload(pref_items, risk=RISK_APPETITE, leaderboard_line=""):
-    """TradingView payload with per-account risk sizing (A1 ₹5K / A2 ₹1K).
-    EXP v2: TRIO strategy — RS + EMA + EMA angle (all three must pass)."""
+def build_watchlist_payload(ai_items, rest_items, risk=RISK_APPETITE):
+    """TradingView payload with per-account risk sizing (A1 ₹5K / A2 ₹1K)."""
     ist_now = datetime.now() + timedelta(hours=5, minutes=30)
     payload = [
         f"###Last updated: {ist_now.strftime('%d.%m.%y %I:%M %p IST')}",
         f"###₹{risk} risk per stock",
-        "###2Swing-Exp v3 · Sector RS + RS rating + EMA + angle + timing",
-        "###Sector RS>0 · Rating≥70 · C>E10>E20>E50>E200 · 15°≤D10≤30° · EXT≤+5%",
+        "###Order: 🧪 AI first, then 2Swing · ⭐⭐⭐→⭐",
     ]
     sep_i = 0
-    last_stars = None
-    for item in pref_items:
-        stars_val = item.get("stars_display") or display_stars(item.get("stars", 3))
-        if stars_val != last_stars:
-            payload.append(tv_separator(sep_i))
-            sep_i += 1
-            payload.append(f"###TRIO v3 · {stars_val}")
-            last_stars = stars_val
-        row = dict(item)
-        sl_pts = row.get("sl_pts") or 0
-        if sl_pts > 0:
-            row["qty"] = max(10, int(math.floor((risk / sl_pts) / 10.0)) * 10)
-        payload.append(f"###{format_watchlist_header(row, stars=stars_val)}")
-        payload.append(row.get("tv_symbol") or nse_to_tv_ticker(row["clean_symbol"]))
+
+    def append_star_block(items, star_key, section_label):
+        nonlocal sep_i
+        last_stars = None
+        for item in items:
+            stars = int(item.get(star_key) or 3)
+            if stars != last_stars:
+                payload.append(tv_separator(sep_i))
+                sep_i += 1
+                payload.append(f"###{section_label} · {display_stars(stars)}")
+                last_stars = stars
+            row = dict(item)
+            sl_pts = row.get("sl_pts") or 0
+            if sl_pts > 0:
+                row["qty"] = max(10, int(math.floor((risk / sl_pts) / 10.0)) * 10)
+            payload.append(f"###{format_watchlist_header(row, stars=stars)}")
+            payload.append(row.get("tv_symbol") or nse_to_tv_ticker(row["clean_symbol"]))
+
+    payload.append(tv_separator(sep_i))
+    sep_i += 1
+    payload.append("###🧪 AI · stage2 + coil + dry + ≥12 + RS")
+    if ai_items:
+        append_star_block(ai_items, "ai_stars", "🧪 AI")
+    payload.append(tv_separator(sep_i))
+    sep_i += 1
+    payload.append("###2Swing")
+    if rest_items:
+        append_star_block(rest_items, "stars", "2Swing")
     return payload
 
 
@@ -875,58 +695,16 @@ def main():
 
     # Extract NIFTY market regime & relative strength metrics
     nifty_meta = {"nClose": 24500, "nSMA50": 24000, "nRet50": 1.02}
-    nifty_rets = {}
-    n_df = None
     try:
-        n_df = frames.get("^NSEI")
-        if n_df is not None:
-            n_df = n_df.dropna(subset=["Close"])
-        if n_df is not None and len(n_df) >= 50:
+        n_df = frames["^NSEI"].dropna(subset=["Close"])
+        if len(n_df) >= 50:
             n_close = float(n_df["Close"].iloc[-1])
             n_sma50 = float(n_df["Close"].rolling(50).mean().iloc[-1])
             n_ret50 = n_close / float(n_df["Close"].iloc[-50])
-            nifty_meta = {"nClose": n_close, "nSMA50": n_sma50, "nRet50": n_ret50, "windows": {}}
-            nifty_rets = window_returns(n_df["Close"])
-            nifty_meta["windows"] = {k: v for k, v in nifty_rets.items() if v is not None}
-            print(f"📈 NIFTY Regime: LTP {n_close:.1f} > SMA50 {n_sma50:.1f} | 50D Return: {round((n_ret50-1)*100, 2)}% | windows {nifty_meta['windows']}")
+            nifty_meta = {"nClose": n_close, "nSMA50": n_sma50, "nRet50": n_ret50}
+            print(f"📈 NIFTY Regime: LTP {n_close:.1f} > SMA50 {n_sma50:.1f} | 50D Return: {round((n_ret50-1)*100, 2)}%")
     except Exception as e:
         print(f"⚠️ Could not compute NIFTY regime metrics, using default: {e}")
-
-    # EXP: industry (sector) strength — symbol→industry map + 4-window RS vs NIFTY
-    industry_map = {}
-    if get_indian_industry_map:
-        try:
-            industry_map = get_indian_industry_map()
-        except Exception as e:
-            print(f"⚠️ Industry map failed: {e}")
-    returns_by_sym = {}
-    for s in symbols:
-        df = frames.get(f"{s}.NS")
-        if df is None:
-            continue
-        c = df["Close"].dropna()
-        if len(c) < 253:
-            continue
-        returns_by_sym[s] = window_returns(c)
-    ind_strength = industry_strength(returns_by_sym, nifty_rets, industry_map)
-    strong_industries = {i for i, a in ind_strength.items() if a["score"] > 0}
-    lb_line = industry_leaderboard_line(ind_strength)
-    print(f"🏭 Industries scored: {len(ind_strength)} | strong: {len(strong_industries)}")
-    print(f"   Strong: {lb_line[:180]}")
-
-    # v3: IBD-style RS rating (0-99) — weighted rel. return vs NIFTY, ranked
-    # across every fetched universe symbol.
-    rs_scores = {}
-    for s in symbols:
-        df = frames.get(f"{s}.NS")
-        if df is None:
-            continue
-        c = df["Close"].dropna()
-        sc = rs_score(c, nifty_rets)
-        if sc is not None:
-            rs_scores[s] = sc
-    rs_sorted = sorted(rs_scores.values())
-    print(f"💪 RS universe scored: {len(rs_scores)}")
 
     qualified = []
     screened = 0
@@ -962,86 +740,78 @@ def main():
     for item in qualified:
         s = int(item.get("stars") or 3)
         item["stars"] = 5 if s >= 5 else (4 if s == 4 else 3)
-        # v3: RS rating + display tier
-        sc = rs_scores.get(item["clean_symbol"])
-        item["rs_rating"] = percentile_rank(rs_sorted, sc) if sc is not None else None
-        item["stars_display"] = rs_stars_display(item["rs_rating"])
-        # EXP: attach industry strength
-        ind = industry_map.get(item["clean_symbol"], "")
-        a = ind_strength.get(ind) if ind else None
-        if a:
-            item["industry"] = ind
-            item["industry_rs"] = a["score"]
-            item["industry_strong"] = a["score"] > 0
-        else:
-            item["industry"] = ""
-            item["industry_rs"] = None
-            item["industry_strong"] = False
     qualified = [it for it in qualified if it["stars"] in (5, 4, 3)]
-    # EXP: 🏆 preferred (EMA fan) first, then stars/score
-    qualified.sort(key=lambda x: (bool(x.get("preferred")), x["stars"], x.get("score", 0), x["price"]), reverse=True)
+    qualified.sort(key=lambda x: (x["stars"], x.get("score", 0), x["price"]), reverse=True)
     print(
         f"✅ Universe {len(symbols)} | Yahoo+history {screened} | no/short history {skipped_history} | "
         f"crashes {crash_count} | Qualified: {len(qualified)}"
     )
 
     min_stars = int(os.environ.get("TV_MIN_STARS", "3"))
-    # EXP v3: TRIO + sector RS + RS rating + timing (extension <= +5%)
-    trio_all = [it for it in qualified if it.get("trio")]
-    pref_items = [
-        it for it in qualified
-        if it.get("trio")
-        and it["stars"] >= min_stars
-        and it.get("industry_strong")
-        and (it.get("rs_rating") or 0) >= RS_RATING_MIN
-        and float(it.get("ema10_ext_pct", 99.0)) <= MAX_EMA10_EXT_PCT
-    ]
-    pref_items.sort(
-        key=lambda x: (
-            (x.get("industry_rs") if x.get("industry_rs") is not None else -999.0),
-            (x.get("rs_rating") or 0),
-            x["stars"],
-            x.get("fan", {}).get("a10", 0),
-        ),
-        reverse=True,
-    )
+    watchlist_items = [it for it in qualified if it["stars"] >= min_stars]
+    # 23 Aug 2026 (user): strict quality descent inside the 2Swing section —
+    # best items at top within each ⭐ block, weakest sink to the bottom rows.
+    watchlist_items.sort(key=lambda x: (-int(x.get("stars") or 0),
+                                        -int(x.get("score") or 0),
+                                        -float(x.get("price") or 0)))
     print(
         f"⭐ Stars: 5={sum(1 for i in qualified if i['stars']==5)} "
         f"4={sum(1 for i in qualified if i['stars']==4)} "
         f"3={sum(1 for i in qualified if i['stars']==3)} "
-        f"→ TRIO {len(trio_all)} → v3 watchlist {len(pref_items)} "
-        f"(sector RS>0 · rating≥{RS_RATING_MIN} · angle 15-30° · EXT≤+{MAX_EMA10_EXT_PCT}%)"
+        f"→ TV {len(watchlist_items)} (AI block first, then 2Swing 5★→3★)"
     )
 
-    watchlist_payload = build_watchlist_payload(pref_items, RISK_APPETITE)
+    MAX_AI = 12
+    ai_items = [it for it in qualified if it.get("ai_pick")]
+    for it in ai_items:
+        it["ai_stars"] = 5 if (it.get("passes_19_filters") and it.get("score", 0) >= 12 and it.get("coil")) else 4
+    ai_items.sort(key=lambda x: (x["ai_stars"], x.get("score", 0), x["price"]), reverse=True)
+    ai_items = ai_items[:MAX_AI]
+    ai_syms = {it["clean_symbol"] for it in ai_items}
+    rest_items = [it for it in watchlist_items if it["clean_symbol"] not in ai_syms]
+    print(
+        f"🧪 AI overlay: {len(ai_items)} (5={sum(1 for i in ai_items if i['ai_stars']==5)} "
+        f"4={sum(1 for i in ai_items if i['ai_stars']==4)}) · 2Swing rest {len(rest_items)}"
+    )
 
-    def tg_line(item):
-        d = item.get("fan_label") or ""
-        ext = item.get("ema10_ext_pct")
-        ext_txt = f" • EXT {ext:+.1f}%" if ext is not None else ""
+    watchlist_payload = build_watchlist_payload(ai_items, rest_items, RISK_APPETITE)
+
+    def tg_line(item, stars):
         return (
-            f"{item.get('stars_display', '⭐')} 🟢 {item['clean_symbol']} • Q {item['qty']} • "
+            f"{display_stars(stars)} 🟢 {item['clean_symbol']} • Q {item['qty']} • "
             f"SL {item['sl_pts']} • SL ₹{item['sl_price']} • T1 ₹{item.get('t1')} • T2 ₹{item.get('t2')} • "
-            f"₹{item['price']} • D {d} • RS {item.get('rs_rating')}{ext_txt}"
+            f"₹{item['price']}"
         )
 
-    pref_tg = [tg_line(it) for it in pref_items]
+    ai_tg = [tg_line(it, it["ai_stars"]) for it in ai_items]
+    rest_tg = [tg_line(it, it.get("stars", 3)) for it in rest_items]
     telegram_sections = [
-        f"<b>2SWING-EXP · RS + EMA + ANGLE ({len(pref_tg)})</b>\n" + ("\n".join(pref_tg) if pref_tg else "No trio names today."),
+        "<b>🧪 AI · stage2 + coil + dry + ≥12 + RS</b>\n" + ("\n".join(ai_tg) if ai_tg else "No AI names today."),
+        f"<b>2SWING · rest ({len(rest_items)})</b>\n" + ("\n".join(rest_tg) if rest_tg else "None."),
     ]
 
+    # Merged-watchlist mirror: embed the exact TV payload(s) this run built so
+    # the exp/exp2 merged publisher can re-publish the main desk "as it is"
+    # (section 3 of 2Swing) from latest_results.json without re-scanning.
+    _accounts_for_mirror = get_tradingview_accounts()
+    _per_account_mirror = (
+        {
+            acc["label"]: build_watchlist_payload(ai_items, rest_items, acc["risk"])
+            for acc in _accounts_for_mirror
+        }
+        if _accounts_for_mirror
+        else {}
+    )
     output_data = {
         "lastUpdated": datetime.now().strftime("%d.%m.%y %I:%M %p IST"),
-        "scanName": "2Swing-Exp v3 (sector RS + RS rating + EMA + angle band 15-30° + EXT≤5%)",
+        "scanName": "2Swing (PineScript Mega VCP + AI overlay)",
         "count": len(qualified),
-        "watchlistCount": len(pref_items),
+        "watchlistCount": len(ai_items) + len(rest_items),
         "watchlistMinStars": min_stars,
-        "preferredCount": len(pref_items),
-        "preferredSymbols": [it["clean_symbol"] for it in pref_items],
-        "industryLeaderboard": [
-            {"industry": i, "rs": a["score"], "strong": a["score"] > 0, "count": a["count"]}
-            for i, a in sorted(ind_strength.items(), key=lambda kv: -kv[1]["score"])[:12]
-        ],
+        "aiCount": len(ai_items),
+        "aiSymbols": [it["clean_symbol"] for it in ai_items],
+        "tvPayload": watchlist_payload,
+        "tvPayloadsByAccount": _per_account_mirror,
         "symbols": [
             {
                 "symbol": item["clean_symbol"],
@@ -1056,28 +826,9 @@ def main():
                 "stars": item.get("stars"),
                 "aiPick": bool(item.get("ai_pick")),
                 "aiStars": item.get("ai_stars") or 0,
-                "onWatchlist": bool(
-                item.get("trio")
-                and int(item.get("stars", 0)) >= min_stars
-                and item.get("industry_strong")
-                and (item.get("rs_rating") or 0) >= RS_RATING_MIN
-                and float(item.get("ema10_ext_pct", 99.0)) <= MAX_EMA10_EXT_PCT
-            ),
+                "onWatchlist": int(item.get("stars", 0)) >= min_stars,
                 "candlePattern": item["candle"],
                 "changePercent": item["change_percent"],
-                "trio": bool(item.get("trio")),
-                "emaStackOk": bool(item.get("ema_stack_ok")),
-                "angleOk": bool(item.get("angle_ok")),
-                "rsOk": bool(item.get("rs_ok")),
-                "rsWins": item.get("rs_wins", 0),
-                "rsRating": item.get("rs_rating"),
-                "starsDisplay": item.get("stars_display"),
-                "ema10ExtPct": item.get("ema10_ext_pct"),
-                "fan": item.get("fan_label") or "",
-                "fanW": item.get("fan_w_label") or "",
-                "industry": item.get("industry") or "",
-                "industryRs": item.get("industry_rs"),
-                "industryStrong": bool(item.get("industry_strong")),
                 "scanName": item["scanName"]
             }
             for item in qualified
@@ -1088,25 +839,28 @@ def main():
         json.dump(output_data, f, indent=2)
     print("📁 Saved latest_results.json successfully.")
 
-    # 1. Update TradingView Custom Watchlist ('2Swing-Exp') — A1 ₹5K / A2 ₹1K
-    accounts = get_tradingview_accounts()
+    # 1. Update TradingView Custom Watchlist ('2Swing') — A1 ₹5K / A2 ₹1K
+    accounts = _accounts_for_mirror
     if accounts:
-        per_account = {
-            acc["label"]: build_watchlist_payload(pref_items, acc["risk"])
-            for acc in accounts
-        }
+        per_account = _per_account_mirror
         update_tradingview_final(watchlist_payload, accounts, per_account_payloads=per_account)
     else:
         print("⚠️ TradingView update skipped: TV_SESSIONID secret not set in environment.")
 
     # 2. Send Telegram Notification
     tg_msg = (
-        "<b>🚀 2SWING-EXP • EMA-fan only</b>\n\n" +
-        ("\n\n".join(telegram_sections) if telegram_sections else "No EMA-fan candidates today.")
+        f"<b>🚀 2SWING • AI on top, then full tape</b>\n\n" +
+        ("\n\n".join(telegram_sections) if telegram_sections else "No qualified VCP candidates today.")
     ).strip()
     if len(tg_msg) > 3900:
-        room = 3900 - 60
-        tg_msg = (telegram_sections[0] if telegram_sections else "")[:room] + "\n… (rest on TV 2Swing-Exp)"
+        # Keep the AI block intact; trim the rest so Telegram does not drop the message.
+        head = f"<b>🚀 2SWING • AI on top, then full tape</b>\n\n{telegram_sections[0]}\n\n"
+        tail = telegram_sections[1] if len(telegram_sections) > 1 else ""
+        room = 3900 - len(head) - 40
+        if room > 80:
+            tg_msg = head + tail[:room] + "\n… (rest on TV 2Swing)"
+        else:
+            tg_msg = head[:3900]
     send_telegram_alert(tg_msg, title=None)
 
 if __name__ == "__main__":
