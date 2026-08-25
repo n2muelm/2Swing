@@ -294,6 +294,17 @@ def get_ema_support_sl(price: float, ema10: float, ema20: float, ema50: float) -
         return float(ema50)
     return float(price * 0.95)
 
+def get_ema_support_sl_with_label(price: float, ema10: float, ema20: float, ema50: float) -> tuple[float, str]:
+    """Returns (sl_price, label) like (EMA20, 'EMA20') for caption."""
+    if price > ema10 and ema20 > 0:
+        return float(ema20), "EMA20"
+    if price > ema20 and ema50 > 0:
+        return float(ema50), "EMA50"
+    if ema50 > 0:
+        return float(ema50), "EMA50"
+    return float(price * 0.95), "5% SL"
+
+
 def round_qty_5k_rule(price, sl_price, default_risk=RISK_APPETITE, nifty_meta=None):
     """
     Universal 5K Risk Rule: ₹5,000 per stock or nothing.
@@ -464,7 +475,7 @@ def screen_mega_vcp(symbol, df, weekly_df, nifty_meta, market_cap_cr=10000, tv_m
     ema10 = float(close.ewm(span=10, adjust=False).mean().iloc[-1])
     ema20 = float(close.ewm(span=20, adjust=False).mean().iloc[-1])
     ema50 = float(close.ewm(span=50, adjust=False).mean().iloc[-1])
-    sl_raw = get_ema_support_sl(curr_close, ema10, ema20, ema50)
+    sl_raw, sl_label = get_ema_support_sl_with_label(curr_close, ema10, ema20, ema50)
 
     entry, stop, sl_pts, qty = round_qty_5k_rule(curr_close, sl_raw, default_risk=RISK_APPETITE, nifty_meta=nifty_meta)
     candle = identify_candlestick_pattern(df)
@@ -503,6 +514,10 @@ def screen_mega_vcp(symbol, df, weekly_df, nifty_meta, market_cap_cr=10000, tv_m
         "price": entry,
         "sl_price": stop,
         "sl_pts": sl_pts,
+        "sl_label": sl_label,
+        "ema10": round(ema10,2),
+        "ema20": round(ema20,2),
+        "ema50": round(ema50,2),
         "t1": t1,
         "t2": t2,
         "qty": qty,
@@ -537,18 +552,21 @@ def categorize_pattern(pattern_name: str) -> str:
         return "DOJI & SPINNING TOP"
 
 def format_watchlist_header(item, stars=None):
-    """TradingView Watchlist header with uniform ⭐ rating at front:
-    ⭐⭐⭐ 🟢 BUY Q 100 • SL 50 • SL ₹ 1335 • ₹ 1385 • HAMMER [VCP COIL]"""
+    """TradingView Watchlist header with EMA ladder SL label:
+    ⭐⭐⭐ 🟢 BUY Q 100 • SL 50 • SL ₹1335 (EMA20) • T1 ₹... • ₹1385 • HAMMER [VCP COIL]
+    """
     tag = item.get("context_tag", "[VCP COIL]")
     buildup_tag = f"⭐ {item['buildup']} • " if item.get("buildup") else ""
     stars_val = stars if stars is not None else item.get("stars", item.get("ema_stars", 3))
     t1 = item.get("t1")
     t2 = item.get("t2")
     tgt = f" • T1 ₹ {t1} • T2 ₹ {t2}" if t1 and t2 else ""
+    sl_label = item.get("sl_label") or "EMA"
     return (
-        f"{display_stars(stars_val)} 🟢 BUY Q {item['qty']} • SL {item['sl_pts']} • SL ₹ {item['sl_price']}"
+        f"{display_stars(stars_val)} 🟢 BUY Q {item['qty']} • SL {item['sl_pts']} • SL ₹ {item['sl_price']} ({sl_label})"
         f"{tgt} • ₹ {item['price']} • {buildup_tag}{item['candle']} {tag}"
     )
+
 
 def _download_yahoo_batched(tickers, period="5y", batch_size=80, workers=3):
     """Download Yahoo daily bars in chunks so a 1,000+ NSE universe fits in
