@@ -22,7 +22,38 @@
   },
   {
    "date": "2026-08-27",
-   "symbols": []
+   "symbols": [
+    "AEROENTER",
+    "AEROFLEX",
+    "AVALON",
+    "BLSE",
+    "BLUSPRING",
+    "CYIENTDLM",
+    "DYCL",
+    "GANDHAR",
+    "HFCL",
+    "INDOBORAX",
+    "INDSWFTLAB",
+    "IOLCP",
+    "KRISHANA",
+    "KTKBANK",
+    "LAURUSLABS",
+    "MANINDS",
+    "MBAPL",
+    "MENONBE",
+    "PARAS",
+    "RATNAVEER",
+    "RPEL",
+    "SETL",
+    "SHILPAMED",
+    "SIGMAADV",
+    "SKYGOLD",
+    "STLTECH",
+    "SUVEN",
+    "TBZ",
+    "TFCILTD",
+    "WELCORP"
+   ]
   }
  ]
 }
