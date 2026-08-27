@@ -1,13 +1,63 @@
 {
-  "generatedAt": "2026-08-27T03:37:19Z",
-  "generatedAtIST": "27.08.26 09:07 AM IST",
+  "generatedAt": "2026-08-27T09:39:19Z",
+  "generatedAtIST": "27.08.26 03:09 PM IST",
   "scanName": "2Swing-Exp · RS-VCP SWING",
-  "universeSize": 2593,
+  "universeSize": 1740,
   "sectorPrefilter": {
-    "strong": [],
-    "allowed": [],
-    "skipped": [],
-    "note": "no RS data — sector gate passed through"
+    "strong": [
+      "Health technology",
+      "Electronic technology",
+      "Producer manufacturing",
+      "Health services"
+    ],
+    "allowed": [
+      "Commercial services",
+      "Consumer durables",
+      "Consumer non-durables",
+      "Distribution services",
+      "Electronic technology",
+      "Energy minerals",
+      "Finance",
+      "Health services",
+      "Health technology",
+      "Non-energy minerals",
+      "Process industries",
+      "Producer manufacturing",
+      "Retail trade",
+      "Technology services",
+      "Transportation"
+    ],
+    "skipped": [
+      "Consumer services",
+      "Industrial services",
+      "Utilities",
+      "Miscellaneous",
+      "Communications"
+    ],
+    "n_sectors": 20,
+    "keep_fraction": 0.75,
+    "sector_median_rs_pts": {
+      "Health technology": 14.428,
+      "Electronic technology": 11.559,
+      "Producer manufacturing": 7.737,
+      "Health services": 7.205,
+      "Distribution services": 6.681,
+      "Energy minerals": 6.225,
+      "Process industries": 5.968,
+      "Consumer durables": 5.128,
+      "Transportation": 3.812,
+      "Finance": 3.785,
+      "Consumer non-durables": 3.625,
+      "Non-energy minerals": 2.633,
+      "Commercial services": 0.41,
+      "Technology services": -0.527,
+      "Retail trade": -1.507,
+      "Consumer services": -2.102,
+      "Industrial services": -2.427,
+      "Utilities": -4.624,
+      "Miscellaneous": -7.309,
+      "Communications": -8.605
+    }
   },
   "persistence": {
     "window": 20,
