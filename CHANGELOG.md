@@ -1,5 +1,19 @@
 # Changelog
 
+## 2026-08-28 — 🐐 GOAT v1 NON-CHOKING (scoring, not filtering) — tag `goat-v1-nonchoking-20260828-verified`
+
+`swing_engine.py` (`495ccf9`) — GOAT overlay on the unified design (19 Chartink cash filters + Mega VCP 11-pt composite, EMA-ladder SL, 5K qty rule):
+
+- **`goat_calc_metrics(df)`**: Wilder ADX (fallback), vol_ratio (today/avg20), above_200dma, sma20/50/200, quality_score (above200 + vol + ADX)
+- **`goat_score_2swing`** = VCP 11pt + bonuses: ADX>18 +1 / >25 +1, vol>1.5 +1 / >2.0 +1, above200DMA +1, quality≥2 +1, beats-Nifty RS +1, near-52w-high +1, coil +1, dry-up +1 (max ~21)
+- **Sort by (stars, goat_score, score, price)** → count preserved, best first — **no filtering** (user decree: keep ~235, no choking)
+- Extreme demote only: ADX<12 or vol<0.8 → -1★ (min 3★)
+- Conviction 0-5 → sizing 0.5x/1x/2x/3x (GOAT_BASE_RISK=2000, GOAT_MAX_DAILY_LOSS=6000) → qtyConviction + goatRisk in JSON and TV
+- TV caption: `ADX52 Vol1.01x 200↑ C5 R6K G18`; `scanName = "2Swing GOAT (PineScript Mega VCP + AI overlay + ADX/Vol/200DMA scoring)"`; `output_data.goat = {adx_threshold: 18, volume_min: 1.2, filter_mode: "non-choking scoring only", conviction_sizing: true, base_risk: 2000, max_daily_loss: 6000}`
+- **Verified 28 Aug EOD run**: 140 picks (count tracks market — 235 on 27 Aug → 140 on 28 Aug, not choking), tvPayload integrity: 140 symbols / 0 orphan ### rows, GOAT tags on all captions
+- Env flags (backward compat; default = scoring-only, never filtering): `GOAT_ADX_FILTER`, `GOAT_VOLUME_FILTER`, `GOAT_200DMA_FILTER`, `GOAT_CONVICTION_SIZING`, `GOAT_ADX_THRESHOLD=18`, `GOAT_VOLUME_RATIO_MIN=1.2`
+- Tags: GOAT v1 = `495ccf9` (tag `goat-v1-nonchoking-20260828-verified`); pre-GOAT engine = `536d1ed` (tag `pre-goat-20260827-IST`)
+
 ## 2026-08-23 — 🗄️ Universe source = pools_union (DB refresh only, criteria frozen)
 
 `stock_database.py` now scans the shared master watchlist `Stocks/india/pools_union.json`
