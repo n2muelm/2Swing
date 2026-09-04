@@ -1,0 +1,25 @@
+{
+  "RELIANCE": "2026-09-05",
+  "TCS": "2026-09-06",
+  "INFY": "2026-09-04",
+  "MOLBIO": "2026-09-05",
+  "BLEL": "2026-09-07",
+  "KOTYARK": "2026-09-07",
+  "SHIPROCKET": "2026-09-07",
+  "GAJA": "2026-09-10",
+  "INDIACEM": "2026-10-17",
+  "ULTRACEMCO": "2026-10-19",
+  "DHOOTTRANSTRADE": "2026-09-04",
+  "DHTLTRADE": "2026-09-04",
+  "_updated": "2026-09-04T09:14:51.627384",
+  "_comment": "Multi-source: BSE+NSE+MC+Screener+Groww+R360+Sharekhan. Auto-updated during 3pm 2Swing run.",
+  "_sources": [
+    "bseindia.com/corporates/forth_results",
+    "nseindia.com/event-calendar",
+    "moneycontrol.com/results-calendar",
+    "screener.in",
+    "groww.in/stocks/calendar",
+    "research360.in/result-calendar",
+    "sharekhan.com/board-meetings"
+  ]
+}
