@@ -1,9 +1,14 @@
 {
-  "generatedAt": "2026-09-07T04:07:06Z",
-  "generatedAtIST": "07.09.26 09:37 AM IST",
+  "generatedAt": "2026-09-07T07:09:47Z",
+  "generatedAtIST": "07.09.26 12:39 PM IST",
   "scanName": "2Swing-Exp · RS-VCP SWING",
-  "universeSize": 79,
-  "sectorPrefilter": {},
+  "universeSize": 2593,
+  "sectorPrefilter": {
+    "strong": [],
+    "allowed": [],
+    "skipped": [],
+    "note": "no RS data — sector gate passed through"
+  },
   "persistence": {
     "window": 20,
     "minSessions": 4,
