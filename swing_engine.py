@@ -6,6 +6,8 @@ and Yahoo Finance daily/weekly candles. Integrates the 19 Chartink cash segment 
 and the Mega PineScript VCP Minervini 11-Point Composite Scoring Engine (w1<w2<w3 coil, v5 dry-up, NIFTY RS).
 (EMA angle removed 2026-08-18: a tight coil means a flat EMA — angle lives in
 1Pre, canonical copy in n2muelm/APTools.)
+(Entry tightened 07 Sep 2026 — user: 19-filter OR score 11/11 + coil;
+top-20 per ⭐ group cap; GOAT removed same day.)
 Directly syncs to TradingView Custom Watchlist ('5Swing') via TradingView REST API.
 """
 
@@ -466,9 +468,9 @@ def screen_mega_vcp(symbol, df, weekly_df, nifty_meta, market_cap_cr=10000, tv_m
         (curr_close < float(close.iloc[-5]) * 1.03)
     )
 
-    # Entry condition: either passes all 19 Chartink filters OR scores >= 8/11
-    # on Mega VCP with VCP coil (scaled -2 after the redundancy clean-up)
-    if not (passes_19_filters or (score >= 8 and (vcp_detected or (c1 and c2 and c3 and curr_close > sma10)))):
+    # Entry condition (tightened, user, 07 Sep 2026): either passes all 19
+    # Chartink filters OR scores 11/11 on Mega VCP with VCP coil (w1<w2<w3).
+    if not (passes_19_filters or (score >= 11 and coil)):
         return None
 
     sma20 = float(close.rolling(20).mean().iloc[-1])
@@ -764,6 +766,20 @@ def main():
     watchlist_items.sort(key=lambda x: (-int(x.get("stars") or 0),
                                         -int(x.get("score") or 0),
                                         -float(x.get("price") or 0)))
+    # Per-star-group cap (user, 07 Sep 2026): keep top N per ⭐ group (by
+    # score/price order) so the TV list stays tradeable-size — same 20+20
+    # pattern as 1Pre. Override with TV_MAX_PER_STAR env.
+    MAX_PER_STAR = int(os.environ.get("TV_MAX_PER_STAR", "20"))
+    _per_star_kept = {}
+    _capped_items = []
+    for it in watchlist_items:
+        k = int(it.get("stars") or 3)
+        if _per_star_kept.get(k, 0) < MAX_PER_STAR:
+            _capped_items.append(it)
+            _per_star_kept[k] = _per_star_kept.get(k, 0) + 1
+    if len(_capped_items) != len(watchlist_items):
+        print(f"✂️  top-{MAX_PER_STAR}/star cap: {len(watchlist_items)} → {len(_capped_items)}")
+    watchlist_items = _capped_items
     print(
         f"⭐ Stars: 5={sum(1 for i in qualified if i['stars']==5)} "
         f"4={sum(1 for i in qualified if i['stars']==4)} "
