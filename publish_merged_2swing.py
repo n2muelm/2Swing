@@ -1,17 +1,19 @@
 #!/usr/bin/env python3
-"""publish_merged_2swing.py — ONE TradingView watchlist `2Swing`, 3 labelled desks.
+"""publish_merged_2swing.py — ONE TradingView watchlist `2Swing`, 7 labelled sections.
 
 User (22 Aug 2026): merge every working 2Swing technique into the single TV
-watchlist `2Swing`, sections in this EXACT order, named after the repo branch
-each technique lives on (so they are recognisable at a glance):
+watchlist `2Swing`, sections in this EXACT order (user, 07 Sep 2026):
 
-  1) ###2Swing-exp2 — 🔥 DOJI-RETEST × VCP 11/12   (branch exp2, LOCKED setup)
-  2) ###2Swing-Exp  — RS-VCP SWING (user design, EMA-ladder SL) (branch exp)
-  3) ###2Swing-AI   — 🧪 AI overlay (stage2+coil+dry+≥12+RS)  (branch main)
-  4) ###2Swing      — the main engine tape, 5★→4★→3★          (branch main)
+  1️⃣ ###2Swing ⭐⭐⭐      — main engine 3★ picks   (branch main)
+  2️⃣ ###2Swing ⭐⭐       — main engine 2★ picks   (branch main)
+  3️⃣ ###2Swing-AI ⭐⭐⭐  — 🧪 AI overlay 3★ picks (stage2+coil+dry+≥12+RS) (branch main)
+  4️⃣ ###2Swing-AI ⭐⭐   — 🧪 AI overlay 2★ picks (branch main)
+  5️⃣ ###2Swing ⭐         — main engine 1★ picks   (branch main)
+  6️⃣ ###2Swing-exp2      — 🔥 DOJI-RETEST × VCP 11/12 (branch exp2, LOCKED setup)
+  7️⃣ ###2Swing-Exp       — RS-VCP SWING (user design, EMA-ladder SL) (branch exp)
 
-(Order per user, 22 Aug 2026: "first dodgy (doji), second RS, third AI,
-fourth swing, which will be having most of the stocks.")
+(previous contract, 22 Aug 2026: "first dodgy (doji), second RS, third AI,
+fourth swing, which will be having most of the stocks" — superseded 07 Sep 2026)
 
 This script NEVER re-scans. It composes the committed result JSONs:
   - branch exp2 @ swing_exp_results.json  → desk 1 rows (identical caption
@@ -239,6 +241,51 @@ def _count_tickers(lines: list[str]) -> int:
 
 
 # ─────────────────────────── composition ───────────────────────────
+# Star-group headers exactly as emitted by the main engine
+# (swing_engine.build_watchlist_payload / append_star_block):
+#   tape: '###2Swing · ⭐⭐⭐' / '###2Swing · ⭐⭐' / '###2Swing · ⭐'
+#   AI  : '###🧪 AI · ⭐⭐⭐' / '###🧪 AI · ⭐⭐'
+TAPE_HDR_3 = "###2Swing · ⭐⭐⭐"
+TAPE_HDR_2 = "###2Swing · ⭐⭐"
+TAPE_HDR_1 = "###2Swing · ⭐"
+AI_HDR_3 = "###🧪 AI · ⭐⭐⭐"
+AI_HDR_2 = "###🧪 AI · ⭐⭐"
+
+SECTION_ORDER_NOTE = ("###2Swing — order: 2Swing ⭐⭐⭐ → 2Swing ⭐⭐ → 2Swing-AI ⭐⭐⭐ → "
+                      "2Swing-AI ⭐⭐ → 2Swing ⭐ → 2Swing-exp2 → 2Swing-Exp (user, 07 Sep 2026)")
+
+
+def _trim_trailing_separators(block: list[str]) -> list[str]:
+    while block and block[-1].startswith("###🔶"):
+        block.pop()
+    return block
+
+
+def _split_by_headers(lines: list[str], headers: list[str]) -> dict:
+    """Split `lines` into blocks keyed by EXACT header line.
+
+    A block runs from its header (inclusive) to the next known header
+    (exclusive); trailing ###🔶 separator lines are trimmed. A header that
+    is absent maps to None so callers can fall back to verbatim output.
+    """
+    idx = {h: next((i for i, l in enumerate(lines) if l.strip() == h), -1) for h in headers}
+    found = sorted(i for i in idx.values() if i >= 0)
+    blocks = {}
+    for h in headers:
+        i = idx[h]
+        if i < 0:
+            blocks[h] = None
+            continue
+        end = next((j for j in found if j > i), len(lines))
+        blocks[h] = _trim_trailing_separators(list(lines[i:end]))
+    return blocks
+
+
+def _count_tickers(lines: list[str]) -> int:
+    return sum(1 for l in lines if l and not l.startswith("###"))
+
+
+# ─────────────────────────── composition ───────────────────────────
 def _dedupe_ticker_lines(lines: list[str], seen_tickers: set) -> list[str]:
     """Deduplicate a sequence of ###caption + ticker lines, first-desk-wins.
     Skips caption+ticker pair if ticker already seen. Also dedupes exact ### duplicates.
@@ -271,96 +318,91 @@ def _dedupe_ticker_lines(lines: list[str], seen_tickers: set) -> list[str]:
 
 
 def compose(exp2_rows, exp_rows, ai_lines, swing_lines, risk: int = RISK) -> list[str]:
-    """The merged `2Swing` watchlist — desk order is contractual (user, 22 Aug 2026):
-    2Swing-exp2 (doji-retest) → 2Swing-Exp (RS-VCP) → 2Swing-AI → 2Swing (full tape).
-    Fixed 25 Aug: dedupes tickers first-desk-wins (exp2 → Exp → AI → tape) and exact ### rows to avoid 422 duplicated_symbols.
+    """The merged `2Swing` watchlist — order is contractual (user, 07 Sep 2026):
+      1️⃣ 2Swing ⭐⭐⭐   2️⃣ 2Swing ⭐⭐   3️⃣ 2Swing-AI ⭐⭐⭐   4️⃣ 2Swing-AI ⭐⭐
+      5️⃣ 2Swing ⭐       6️⃣ 2Swing-exp2 (doji-retest)  7️⃣ 2Swing-Exp (RS-VCP)
+    (Supersedes the 22 Aug 2026 order: exp2 → Exp → AI → full tape.)
+    Fixed 25 Aug: dedupes tickers first-section-wins (in the 07 Sep order)
+    and exact ### rows to avoid 422 duplicated_symbols.
     """
     now = ist_now()
     payload = [
         f"###Last updated: {now.strftime('%d.%m.%y %I:%M %p IST')}",
         f"###₹{risk} risk per stock (2Swing desk: A1 ₹5K · A2 ₹1K)",
-        "###2Swing — desks: 2Swing-exp2 → 2Swing-Exp → 2Swing-AI → 2Swing",
+        SECTION_ORDER_NOTE,
     ]
-    seen_tickers: set[str] = set()
-    seen_exact: set[str] = set(payload)
+    seen_tickers: set = set()
+    seen_exact: set = set(payload)
     sep = 0
 
-    # Desk 1: exp2
-    payload.append(eng.tv_separator(sep)); sep += 1
-    seen_exact.add(payload[-1])
-    desk1_hdr = f"###1️⃣ {DESK_EXP2_NAME} · {DESK_EXP2_DESC} · {len(exp2_rows)}"
-    payload.append(desk1_hdr); seen_exact.add(desk1_hdr)
-    if exp2_rows:
-        for ticker, caption in exp2_rows:
-            if ticker in seen_tickers:
-                continue
-            cap_line = f"###{caption}"
-            if cap_line not in seen_exact:
-                payload.append(cap_line)
-                seen_exact.add(cap_line)
-            payload.append(ticker)
-            seen_tickers.add(ticker)
-            seen_exact.add(ticker)
-    else:
-        note = "###0 doji-retest × VCP 11/12 setups right now"
-        if note not in seen_exact:
-            payload.append(note); seen_exact.add(note)
+    tape = _split_by_headers(swing_lines or [], [TAPE_HDR_3, TAPE_HDR_2, TAPE_HDR_1])
+    ai = _split_by_headers(ai_lines or [], [AI_HDR_3, AI_HDR_2])
+    tape_fallback = not any(tape[h] is not None for h in tape)
+    ai_fallback = not any(ai[h] is not None for h in ai)
 
-    # Desk 2: exp
-    sep_line = eng.tv_separator(sep); sep += 1
-    if sep_line not in seen_exact:
-        payload.append(sep_line); seen_exact.add(sep_line)
-    desk2_hdr = f"###2️⃣ {DESK_EXP_NAME} · {DESK_EXP_DESC} · {len(exp_rows)}"
-    payload.append(desk2_hdr); seen_exact.add(desk2_hdr)
-    if exp_rows:
-        for ticker, caption in exp_rows:
-            if ticker in seen_tickers:
-                continue
-            cap_line = f"###{caption}"
-            if cap_line not in seen_exact:
-                payload.append(cap_line)
-                seen_exact.add(cap_line)
-            payload.append(ticker)
-            seen_tickers.add(ticker)
-            seen_exact.add(ticker)
-    else:
-        note = "###0 RS-VCP setups right now (regime gate may be closed)"
-        if note not in seen_exact:
-            payload.append(note); seen_exact.add(note)
+    def star_section(number: str, title: str, body, empty_note: str) -> None:
+        nonlocal sep
+        sep_line = eng.tv_separator(sep); sep += 1
+        if sep_line not in seen_exact:
+            payload.append(sep_line); seen_exact.add(sep_line)
+        hdr = f"###{number} {title}"
+        payload.append(hdr); seen_exact.add(hdr)
+        if body:
+            deduped = _dedupe_ticker_lines(list(body), seen_tickers)
+            payload.extend(deduped)
+            for l in deduped:
+                seen_exact.add(l)
+        elif empty_note not in seen_exact:
+            payload.append(empty_note); seen_exact.add(empty_note)
 
-    # Desk 3: AI
-    sep_line = eng.tv_separator(sep); sep += 1
-    if sep_line not in seen_exact:
-        payload.append(sep_line); seen_exact.add(sep_line)
-    desk3_hdr = f"###3️⃣ {DESK_AI_NAME} · {_count_tickers(ai_lines)} picks"
-    payload.append(desk3_hdr); seen_exact.add(desk3_hdr)
-    if ai_lines:
-        deduped_ai = _dedupe_ticker_lines(ai_lines, seen_tickers)
-        payload.extend(deduped_ai)
-        for l in deduped_ai:
-            seen_exact.add(l)
-    else:
-        note = "###0 AI picks today (waiting on today's 2Swing main run)"
-        if note not in seen_exact:
-            payload.append(note); seen_exact.add(note)
+    # 1️⃣ 2Swing ⭐⭐⭐ — main engine 3★ picks first (user, 07 Sep 2026)
+    star_section("1️⃣", f"{DESK_MAIN_NAME} · ⭐⭐⭐ · main engine · branch main",
+                 (list(swing_lines or []) if tape_fallback else tape[TAPE_HDR_3]),
+                 "###0 2Swing ⭐⭐⭐ picks right now")
+    # 2️⃣ 2Swing ⭐⭐ — main engine 2★ picks
+    star_section("2️⃣", f"{DESK_MAIN_NAME} · ⭐⭐ · main engine · branch main",
+                 None if tape_fallback else tape[TAPE_HDR_2],
+                 "###0 2Swing ⭐⭐ picks right now")
+    # 3️⃣ 2Swing-AI ⭐⭐⭐ — AI overlay 3★ picks
+    star_section("3️⃣", f"{DESK_AI_NAME} · ⭐⭐⭐ · 🧪 AI overlay · branch main",
+                 (list(ai_lines or []) if ai_fallback else ai[AI_HDR_3]),
+                 "###0 AI ⭐⭐⭐ picks today (waiting on today's 2Swing main run)")
+    # 4️⃣ 2Swing-AI ⭐⭐ — AI overlay 2★ picks
+    star_section("4️⃣", f"{DESK_AI_NAME} · ⭐⭐ · 🧪 AI overlay · branch main",
+                 None if ai_fallback else ai[AI_HDR_2],
+                 "###0 AI ⭐⭐ picks today (waiting on today's 2Swing main run)")
+    # 5️⃣ 2Swing ⭐ — main engine 1★ picks (the rest of the tape)
+    star_section("5️⃣", f"{DESK_MAIN_NAME} · ⭐ · main engine · branch main",
+                 None if tape_fallback else tape[TAPE_HDR_1],
+                 "###0 2Swing ⭐ picks right now")
 
-    # Desk 4: main tape
-    sep_line = eng.tv_separator(sep); sep += 1
-    if sep_line not in seen_exact:
-        payload.append(sep_line); seen_exact.add(sep_line)
-    desk4_hdr = f"###4️⃣ {DESK_MAIN_NAME} · {DESK_MAIN_DESC}"
-    payload.append(desk4_hdr); seen_exact.add(desk4_hdr)
-    if swing_lines:
-        deduped_swing = _dedupe_ticker_lines(swing_lines, seen_tickers)
-        payload.extend(deduped_swing)
-    else:
-        note = "###(main tape pending — fills after the next 2Swing run)"
-        if note not in seen_exact:
-            payload.append(note)
+    def desk_section(header: str, rows, empty_note: str) -> None:
+        nonlocal sep
+        sep_line = eng.tv_separator(sep); sep += 1
+        if sep_line not in seen_exact:
+            payload.append(sep_line); seen_exact.add(sep_line)
+        payload.append(header); seen_exact.add(header)
+        if rows:
+            for ticker, caption in rows:
+                if ticker in seen_tickers:
+                    continue
+                cap_line = f"###{caption}"
+                if cap_line not in seen_exact:
+                    payload.append(cap_line); seen_exact.add(cap_line)
+                payload.append(ticker)
+                seen_tickers.add(ticker)
+                seen_exact.add(ticker)
+        elif empty_note not in seen_exact:
+            payload.append(empty_note); seen_exact.add(empty_note)
+
+    # 6️⃣ 2Swing-exp2 — doji-retest × VCP 11/12 (LOCKED)
+    desk_section(f"###6️⃣ {DESK_EXP2_NAME} · {DESK_EXP2_DESC} · {len(exp2_rows)}",
+                 exp2_rows, "###0 doji-retest × VCP 11/12 setups right now")
+    # 7️⃣ 2Swing-Exp — RS-VCP SWING (user design, EMA-ladder SL)
+    desk_section(f"###7️⃣ {DESK_EXP_NAME} · {DESK_EXP_DESC} · {len(exp_rows)}",
+                 exp_rows, "###0 RS-VCP setups right now (regime gate may be closed)")
 
     return payload
-
-
 
 
 def compose_for_account(exp2_rows, exp_rows, main_data, account_label: str) -> list[str]:
@@ -386,7 +428,7 @@ def _retire_legacy_lists(accounts) -> None:
         return
     pointer = [
         "###↪ Moved — this desk now lives INSIDE watchlist '2Swing' as a labelled section",
-        "###Order: 2Swing-exp2 → 2Swing-Exp → 2Swing — one merged list (22 Aug 2026)",
+        "###Order: 2Swing ⭐⭐⭐ → ⭐⭐ → AI ⭐⭐⭐ → AI ⭐⭐ → ⭐ → exp2 → Exp — one merged list (07 Sep 2026)",
     ]
     for wl in resp.json():
         if wl.get("name") in LEGACY_LISTS:
@@ -404,8 +446,8 @@ def _retire_legacy_lists(accounts) -> None:
 
 # ─────────────────────────────── main ───────────────────────────────
 def main() -> int:
-    print("📦 2Swing MERGED PUBLISHER — one TV list '2Swing', 3 desks")
-    print(f"   order: 1️⃣ {DESK_EXP2_NAME} → 2️⃣ {DESK_EXP_NAME} → 3️⃣ {DESK_AI_NAME} → 4️⃣ {DESK_MAIN_NAME}")
+    print("📦 2Swing MERGED PUBLISHER — one TV list '2Swing', 7 sections")
+    print("   order: 1️⃣ 2Swing ⭐⭐⭐ → 2️⃣ 2Swing ⭐⭐ → 3️⃣ 2Swing-AI ⭐⭐⭐ → 4️⃣ 2Swing-AI ⭐⭐ → 5️⃣ 2Swing ⭐ → 6️⃣ 2Swing-exp2 → 7️⃣ 2Swing-Exp (user, 07 Sep 2026)")
     print(f"   running on desk: {SELF}")
 
     print("1️⃣  Reading desk data…")
@@ -435,7 +477,8 @@ def main() -> int:
         "generatedAt": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
         "generatedAtIST": ist_now().strftime("%d.%m.%y %I:%M %p IST"),
         "watchlist": WATCHLIST,
-        "deskOrder": [DESK_EXP2_NAME, DESK_EXP_NAME, DESK_AI_NAME, DESK_MAIN_NAME],
+        "deskOrder": ["2Swing ⭐⭐⭐", "2Swing ⭐⭐", "2Swing-AI ⭐⭐⭐", "2Swing-AI ⭐⭐",
+               "2Swing ⭐", DESK_EXP2_NAME, DESK_EXP_NAME],
         "publisherBranch": SELF,
         "deskRowCounts": {DESK_EXP2_NAME: len(exp2_rows), DESK_EXP_NAME: len(exp_rows)},
         "lines": payload,
@@ -461,12 +504,10 @@ def main() -> int:
         print("4️⃣  Retiring legacy standalone lists (Account 1)…")
         _retire_legacy_lists(accounts)
         eng.send_telegram_alert(
-            f"<b>📦 2SWING — merged 3 desks in one list</b>\n"
-            f"1️⃣ {DESK_EXP2_NAME}: {len(exp2_rows)} (doji-retest × VCP 11/12)\n"
-            f"2️⃣ {DESK_EXP_NAME}: {len(exp_rows)} (RS-VCP · EMA-ladder SL)\n"
-            f"3️⃣ {DESK_AI_NAME}: {_count_tickers(ai_lines)} (main engine AI overlay)\n"
-            f"4️⃣ {DESK_MAIN_NAME}: {_count_tickers(swing_lines)} (main tape)\n"
-            f"(order kept: exp2 → Exp → AI → 2Swing)",
+            f"<b>📦 2SWING — merged list, 7 sections (order: user, 07 Sep 2026)</b>\n"
+            f"1️⃣ 2Swing ⭐⭐⭐ · 2️⃣ 2Swing ⭐⭐ (main tape: {_count_tickers(swing_lines)} total)\n"
+            f"3️⃣ AI ⭐⭐⭐ · 4️⃣ AI ⭐⭐ ({_count_tickers(ai_lines)} AI picks)\n"
+            f"5️⃣ 2Swing ⭐ · 6️⃣ {DESK_EXP2_NAME}: {len(exp2_rows)} · 7️⃣ {DESK_EXP_NAME}: {len(exp_rows)}",
             title=None,
         )
     else:
