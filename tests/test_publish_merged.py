@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-"""Unit tests for publish_merged_2swing.py — 4-desk order and 1:1 caption formats."""
+"""Unit tests for publish_merged_2swing.py — 7-section order (user, 07 Sep 2026)
+and 1:1 caption formats."""
 
 import unittest
 
@@ -53,8 +54,7 @@ class TestDeskRows(unittest.TestCase):
         self.assertTrue(caption.endswith("MUNJALAU"))
 
     def test_exp2_retest_icon_when_not_doji(self):
-        hit = dict(EXP2_HIT)
-        hit["retest"] = dict(EXP2_HIT["retest"], doji=False)
+        hit = dict(EXP2_HIT, retest={k: v for k, v in EXP2_HIT["retest"].items() if k != "doji"})
         rows = pub.build_exp2_rows({"hits": [hit]})
         self.assertIn("⭐ EMA10-RETEST", rows[0][1])
 
@@ -81,9 +81,12 @@ class TestMainDesk(unittest.TestCase):
         self.assertEqual(lines, MAIN_PAYLOAD[3:])
 
     def test_main_desk_missing_mirror(self):
-        lines = pub.main_desk_lines({"symbols": []})
+        lines = pub.main_desk_lines(None)
         self.assertEqual(len(lines), 1)
-        self.assertIn("pending", lines[0])
+        self.assertIn("no mirror yet", lines[0])
+        lines2 = pub.main_desk_lines({"something": 1})  # truthy data, no tvPayload mirror
+        self.assertEqual(len(lines2), 1)
+        self.assertIn("pending", lines2[0])
 
     def test_split_main_desk_fourth_desk_is_full_tape(self):
         ai, swing = pub.split_main_desk(MAIN_PAYLOAD[3:])
@@ -113,7 +116,75 @@ class TestMainDesk(unittest.TestCase):
 
 
 class TestCompose(unittest.TestCase):
-    def test_four_desk_order(self):
+    """Order contract (user, 07 Sep 2026):
+    1️⃣ 2Swing ⭐⭐⭐ → 2️⃣ 2Swing ⭐⭐ → 3️⃣ 2Swing-AI ⭐⭐⭐ → 4️⃣ 2Swing-AI ⭐⭐
+    → 5️⃣ 2Swing ⭐ → 6️⃣ 2Swing-exp2 → 7️⃣ 2Swing-Exp."""
+
+    TAPE = [
+        "###2Swing",
+        "###" + "🔶" * 23,
+        "###2Swing · ⭐⭐⭐",
+        "###CAP3 🟢 row", "NSE:T3",
+        "###" + "🔶" * 24,
+        "###2Swing · ⭐⭐",
+        "###CAP2 🟢 row", "NSE:T2",
+        "###" + "🔶" * 25,
+        "###2Swing · ⭐",
+        "###CAP1 🟢 row", "NSE:T1",
+    ]
+
+    AI = [
+        "###🧪 AI · stage2 + coil + dry + ≥12 + RS",
+        "###" + "🔶" * 24,
+        "###🧪 AI · ⭐⭐⭐",
+        "###AICAP3 🟢 row", "NSE:A3",
+        "###" + "🔶" * 25,
+        "###🧪 AI · ⭐⭐",
+        "###AICAP2 🟢 row", "NSE:A2",
+    ]
+
+    def test_new_seven_section_order(self):
+        payload = pub.compose([("NSE:E2", "EXP2-ROW")], [("NSE:E", "EXP-ROW")], self.AI, self.TAPE, 5000)
+        joined = "\n".join(payload)
+        i1 = joined.index("###1️⃣ 2Swing · ⭐⭐⭐")
+        i2 = joined.index("###2️⃣ 2Swing · ⭐⭐")
+        i3 = joined.index("###3️⃣ 2Swing-AI · ⭐⭐⭐")
+        i4 = joined.index("###4️⃣ 2Swing-AI · ⭐⭐")
+        i5 = joined.index("###5️⃣ 2Swing · ⭐")
+        i6 = joined.index("###6️⃣ 2Swing-exp2")
+        i7 = joined.index("###7️⃣ 2Swing-Exp")
+        self.assertTrue(i1 < i2 < i3 < i4 < i5 < i6 < i7,
+                        "order must be 2Swing 3★ → 2★ → AI 3★ → AI 2★ → 2Swing 1★ → exp2 → Exp")
+        self.assertTrue(
+            joined.index("NSE:T3") < joined.index("NSE:T2") < joined.index("NSE:A3")
+            < joined.index("NSE:A2") < joined.index("NSE:T1")
+            < joined.index("EXP2-ROW") < joined.index("EXP-ROW"),
+            "stocks must follow the 07 Sep sequence",
+        )
+        seps = [x for x in payload if x.startswith("###🔶")]
+        self.assertEqual(len(seps), len(set(seps)), "separators must be unique")
+
+    def test_dedupe_first_section_wins(self):
+        ai = self.AI + ["###" + "🔶" * 26, "###AIDUP 🟢 row", "NSE:T3"]
+        payload = pub.compose([], [], ai, list(self.TAPE), 5000)
+        # NSE:T3 exists in 1️⃣ (tape 3★) AND in AI — only the 1️⃣ copy may survive
+        self.assertEqual(payload.count("NSE:T3"), 1)
+        joined = "\n".join(payload)
+        self.assertTrue(joined.index("NSE:T3") < joined.index("###3️⃣ 2Swing-AI · ⭐⭐⭐"))
+
+    def test_empty_desk_notes(self):
+        payload = pub.compose([], [], [], [], 5000)
+        for note in ("###0 2Swing ⭐⭐⭐ picks right now",
+                     "###0 2Swing ⭐⭐ picks right now",
+                     "###0 AI ⭐⭐⭐ picks today (waiting on today's 2Swing main run)",
+                     "###0 AI ⭐⭐ picks today (waiting on today's 2Swing main run)",
+                     "###0 2Swing ⭐ picks right now",
+                     "###0 doji-retest × VCP 11/12 setups right now",
+                     "###0 RS-VCP setups right now (regime gate may be closed)"):
+            self.assertIn(note, payload)
+
+    def test_no_star_headers_fallback_verbatim(self):
+        # no '###2Swing · ⭐⭐⭐'-style split headers → whole tape in 1️⃣, whole AI in 3️⃣
         payload = pub.compose(
             [("NSE:A", "EXP2-ROW")],
             [("NSE:B", "EXP-ROW")],
@@ -122,25 +193,9 @@ class TestCompose(unittest.TestCase):
             5000,
         )
         joined = "\n".join(payload)
-        i1 = joined.index("###1️⃣ 2Swing-exp2")
-        i2 = joined.index("###2️⃣ 2Swing-Exp")
-        i3 = joined.index("###3️⃣ 2Swing-AI")
-        i4 = joined.index("###4️⃣ 2Swing")
-        self.assertTrue(i1 < i2 < i3 < i4, "order must be exp2 → Exp → AI → 2Swing")
-        self.assertTrue(
-            joined.index("EXP2-ROW") < joined.index("EXP-ROW") < joined.index("AI-ROW") < joined.index("SWING-ROW")
-        )
-        seps = [x for x in payload if x.startswith("###🔶")]
-        self.assertEqual(len(seps), len(set(seps)), "separators must be unique")
-        # the "most stocks" note marks the last desk header
-        self.assertTrue(any("###4️⃣" in x for x in payload))
-        self.assertTrue(any("most stocks" in x for x in payload))
-
-    def test_empty_desk_notes(self):
-        payload = pub.compose([], [], [], ["###2Swing", "###X"], 5000)
-        self.assertIn("###0 doji-retest × VCP 11/12 setups right now", payload)
-        self.assertIn("###0 RS-VCP setups right now (regime gate may be closed)", payload)
-        self.assertIn("###0 AI picks today (waiting on today's 2Swing main run)", payload)
+        self.assertTrue(joined.index("###SWING-ROW") < joined.index("###3️⃣ 2Swing-AI · ⭐⭐⭐"))
+        self.assertTrue(joined.index("###AI-ROW") < joined.index("###4️⃣ 2Swing-AI · ⭐⭐"))
+        self.assertTrue(joined.index("EXP2-ROW") < joined.index("EXP-ROW"))
 
     def test_compose_for_account_uses_account_sized_tape(self):
         data = {"tvPayload": MAIN_PAYLOAD}
