@@ -32,144 +32,6 @@ TRADINGVIEW_WATCHLIST_NAME = os.environ.get("TV_WATCHLIST_NAME", "2Swing")
 TV_SEPARATOR_MARK = "🔶"
 TV_SEPARATOR_LEN = 22
 
-# --- GOAT Enhancements (from Traders repo) - NON-CHOKING, scoring not filtering ---
-GOAT_ADX_THRESHOLD = int(os.environ.get("GOAT_ADX_THRESHOLD") or 18)
-GOAT_ADX_FILTER = os.environ.get("GOAT_ADX_FILTER","false").lower() in {"1","true","yes","on"}  # false for 2Swing non-choking, only scoring
-GOAT_VOLUME_RATIO_MIN = float(os.environ.get("GOAT_VOLUME_RATIO_MIN") or 1.2)  # lower for swing
-GOAT_VOLUME_FILTER = os.environ.get("GOAT_VOLUME_FILTER","false").lower() in {"1","true","yes","on"}  # scoring only
-GOAT_200DMA_FILTER = os.environ.get("GOAT_200DMA_FILTER","false").lower() in {"1","true","yes","on"}  # scoring only
-GOAT_QUALITY_FILTER = os.environ.get("GOAT_QUALITY_FILTER","true").lower() in {"1","true","yes","on"}  # enable quality scoring
-GOAT_CONVICTION_SIZING = os.environ.get("GOAT_CONVICTION_SIZING","true").lower() in {"1","true","yes","on"}
-GOAT_BASE_RISK = int(os.environ.get("GOAT_BASE_RISK") or 2000)
-GOAT_MAX_DAILY_LOSS = int(os.environ.get("GOAT_MAX_DAILY_LOSS") or 6000)
-
-try:
-    import talib as _talib
-    _TALIB_AVAILABLE = True
-except:
-    _TALIB_AVAILABLE = False
-
-def _calc_adx_fallback(high, low, close, period=14):
-    try:
-        tr = pd.DataFrame({'h-l': high-low, 'h-pc': (high-close.shift()).abs(), 'l-pc': (low-close.shift()).abs()}).max(axis=1)
-        atr = tr.ewm(alpha=1/period, adjust=False).mean()
-        up_move = high - high.shift()
-        down_move = low.shift() - low
-        plus_dm = np.where((up_move > down_move) & (up_move > 0), up_move, 0.0)
-        minus_dm = np.where((down_move > up_move) & (down_move > 0), down_move, 0.0)
-        plus_dm = pd.Series(plus_dm, index=high.index).ewm(alpha=1/period, adjust=False).mean()
-        minus_dm = pd.Series(minus_dm, index=high.index).ewm(alpha=1/period, adjust=False).mean()
-        plus_di = 100 * (plus_dm / atr)
-        minus_di = 100 * (minus_dm / atr)
-        dx = 100 * ( (plus_di - minus_di).abs() / (plus_di + minus_di).replace(0, np.nan) )
-        adx = dx.ewm(alpha=1/period, adjust=False).mean()
-        return adx
-    except:
-        return pd.Series([20]*len(close), index=close.index)
-
-def goat_calc_metrics(df):
-    """Calculate GOAT metrics from df (5y daily) - non-choking scoring"""
-    try:
-        close = df['Close']
-        high = df['High']
-        low = df['Low']
-        vol = df['Volume']
-        # ADX
-        adx_val = 20.0
-        try:
-            if _TALIB_AVAILABLE:
-                adx_s = _talib.ADX(high.values, low.values, close.values, timeperiod=14)
-                adx_val = float(adx_s[-1]) if len(adx_s)>0 and not np.isnan(adx_s[-1]) else 20.0
-            else:
-                adx_s = _calc_adx_fallback(high, low, close, 14)
-                adx_val = float(adx_s.iloc[-1]) if len(adx_s)>0 and not pd.isna(adx_s.iloc[-1]) else 20.0
-        except:
-            adx_val = 20.0
-        # Volume ratio
-        try:
-            avg_vol_20 = float(vol.tail(20).mean())
-            today_vol = float(vol.iloc[-1])
-            vol_ratio = today_vol / avg_vol_20 if avg_vol_20>0 else 1.0
-        except:
-            vol_ratio = 1.0
-        # 200DMA
-        try:
-            sma200 = float(close.rolling(200).mean().iloc[-1])
-            curr_close = float(close.iloc[-1])
-            above_200 = curr_close > sma200
-            sma20 = float(close.rolling(20).mean().iloc[-1])
-            sma50 = float(close.rolling(50).mean().iloc[-1])
-        except:
-            sma200 = curr_close
-            above_200 = True
-            sma20 = curr_close
-            sma50 = curr_close
-        # Quality placeholder (will be enhanced with yfinance later)
-        quality = 0
-        if above_200: quality+=1
-        if vol_ratio>1.2: quality+=1
-        if adx_val>18: quality+=1
-
-        return {
-            'adx': float(adx_val),
-            'vol_ratio': float(vol_ratio),
-            'above_200dma': bool(above_200),
-            'sma20': float(sma20),
-            'sma50': float(sma50),
-            'sma200': float(sma200),
-            'quality_score': int(quality)
-        }
-    except Exception as e:
-        return {'adx':20.0,'vol_ratio':1.0,'above_200dma':True,'sma20':0,'sma50':0,'sma200':0,'quality_score':0}
-
-def goat_conviction_score_2swing(item, goat_metrics, nifty_meta):
-    """Druckenmiller conviction 0-5 for swing - non-choking"""
-    score=0
-    try:
-        if int(item.get('stars',0))>=5: score+=1
-        if int(item.get('score',0))>=9: score+=1
-        if goat_metrics.get('vol_ratio',0)>1.5: score+=1
-        if goat_metrics.get('adx',0)>20: score+=1
-        if goat_metrics.get('above_200dma'): score+=1
-        if goat_metrics.get('quality_score',0)>=2: score+=1
-        if item.get('beats_nifty'): score+=1
-        if item.get('near_high'): score+=1
-    except:
-        pass
-    return min(score,5)
-
-def goat_score_2swing(item, goat_metrics):
-    """Combined GOAT score = VCP score + GOAT bonuses - keeps count same but ranks better"""
-    base = int(item.get('score',0))  # 0-11
-    bonus = 0
-    try:
-        if goat_metrics.get('adx',0) > 18: bonus+=1
-        if goat_metrics.get('adx',0) > 25: bonus+=1
-        if goat_metrics.get('vol_ratio',0) > 1.5: bonus+=1
-        if goat_metrics.get('vol_ratio',0) > 2.0: bonus+=1
-        if goat_metrics.get('above_200dma'): bonus+=1
-        if goat_metrics.get('quality_score',0)>=2: bonus+=1
-        if item.get('beats_nifty'): bonus+=1
-        if item.get('near_high'): bonus+=1
-        if item.get('coil'): bonus+=1
-        if item.get('dry'): bonus+=1
-    except:
-        pass
-    return base + bonus  # max ~20
-
-def goat_risk_for_conviction_2swing(conviction):
-    base = GOAT_BASE_RISK if GOAT_CONVICTION_SIZING else RISK_APPETITE
-    if not GOAT_CONVICTION_SIZING:
-        return base
-    if conviction <=2:
-        return int(base*0.5)
-    elif conviction==3:
-        return int(base*1.0)
-    elif conviction==4:
-        return int(base*2.0)
-    else:
-        return int(base*3.0)
-
 
 def display_stars(stars) -> str:
     """Uniform ⭐ rating (app + all repos + TV): ⭐⭐⭐ Outstanding · ⭐⭐ Good · ⭐ Average · 🔴 Reject."""
@@ -615,27 +477,8 @@ def screen_mega_vcp(symbol, df, weekly_df, nifty_meta, market_cap_cr=10000, tv_m
     ema50 = float(close.ewm(span=50, adjust=False).mean().iloc[-1])
     sl_raw, sl_label = get_ema_support_sl_with_label(curr_close, ema10, ema20, ema50)
 
-    # --- GOAT metrics (non-choking) ---
-    goat_metrics = goat_calc_metrics(df)
-    adx_val = goat_metrics['adx']
-    vol_ratio = goat_metrics['vol_ratio']
-    above_200 = goat_metrics['above_200dma']
-    quality_score = goat_metrics['quality_score']
-
-    # Conviction sizing (Druck) - base 2K but keep 5K for backward compat if disabled
-    # For swing, we keep qty based on 5K risk but also calculate goat risk
+    # Flat ₹5K risk sizing (GOAT conviction sizing removed, 07 Sep 2026 — user)
     entry, stop, sl_pts, qty = round_qty_5k_rule(curr_close, sl_raw, default_risk=RISK_APPETITE, nifty_meta=nifty_meta)
-    # Goat risk for display
-    # We will compute conviction later after stars known, but estimate now
-    goat_risk_est = GOAT_BASE_RISK
-    if GOAT_CONVICTION_SIZING:
-        # rough est: score + bonuses
-        est_conv = 3
-        if vol_ratio > 1.5: est_conv+=1
-        if adx_val > 20: est_conv+=1
-        if above_200: est_conv+=1
-        est_conv = min(est_conv,5)
-        goat_risk_est = goat_risk_for_conviction_2swing(est_conv)
 
     candle = identify_candlestick_pattern(df)
 
@@ -663,37 +506,11 @@ def screen_mega_vcp(symbol, df, weekly_df, nifty_meta, market_cap_cr=10000, tv_m
     # Minervini Tennis Ball Action: closing in top 25% of daily range
     range_pct = (curr_close - float(low.iloc[-1])) / max(0.01, (float(high.iloc[-1]) - float(low.iloc[-1])))
     is_tennis_ball = range_pct >= 0.75
+    # Stars from VCP score + coil/tennis/squat only.
+    # GOAT removed 07 Sep 2026 (user): no ADX/vol demotion, flat 5K qty.
     stars = 5 if ((score >= 9 and coil) or (candle == "SQUAT REVERSAL RECOVERY") or (score >= 8 and is_tennis_ball)) else (4 if score >= 8 else 3)
 
-    # GOAT scoring - non-choking, rank boost
-    tmp_item_for_goat = {"stars": stars, "score": score, "coil": coil, "dry": dry, "beats_nifty": beats_nifty, "near_high": near_high}
-    goat_score_val = goat_score_2swing(tmp_item_for_goat, goat_metrics)
-    conviction_val = goat_conviction_score_2swing(tmp_item_for_goat, goat_metrics, nifty_meta)
-    goat_risk_val = goat_risk_for_conviction_2swing(conviction_val)
-
-    # NON-CHOKING: never hard skip on ADX/vol/200DMA, only score demotion if extreme
-    # Extreme choppy ADX <12 -> demote 1 star but keep
-    if adx_val < 12:
-        stars = max(3, stars-1)
-    # Vol <0.8 extreme low -> demote 1 star but keep
-    if vol_ratio < 0.8:
-        stars = max(3, stars-1)
-    # If both extreme, ensure min 3
-    # 200DMA below for long swing -> demote not skip (already in goat_score)
-
     t1, t2 = compute_targets(entry, sl_pts)
-
-    # qty with conviction sizing if enabled (keep backward compat)
-    if GOAT_CONVICTION_SIZING:
-        # recalc qty with goat risk
-        try:
-            raw_qty = goat_risk_val / sl_pts if sl_pts>0 else goat_risk_est / sl_pts
-            qty_conv = max(10, int(math.floor(raw_qty / 10.0)) * 10)
-        except:
-            qty_conv = qty
-    else:
-        qty_conv = qty
-        goat_risk_val = RISK_APPETITE
 
     return {
         "symbol": nse_to_tv_ticker(symbol),
@@ -709,20 +526,12 @@ def screen_mega_vcp(symbol, df, weekly_df, nifty_meta, market_cap_cr=10000, tv_m
         "t1": t1,
         "t2": t2,
         "qty": qty,
-        "qty_conviction": qty_conv,
-        "goat_risk": goat_risk_val,
         "stars": stars,
         "candle": candle,
         "context_tag": context_tag,
         "buildup": buildup_val,
         "change_percent": round(((curr_close - float(close.iloc[-2])) / float(close.iloc[-2])) * 100, 2),
         "score": score,
-        "goat_score": goat_score_val,
-        "conviction": conviction_val,
-        "adx": round(float(adx_val),1),
-        "vol_ratio": round(float(vol_ratio),2),
-        "above_200dma": bool(above_200),
-        "quality_score": int(quality_score),
         "coil": coil,
         "dry": dry,
         "stage2": stage2,
@@ -748,8 +557,9 @@ def categorize_pattern(pattern_name: str) -> str:
         return "DOJI & SPINNING TOP"
 
 def format_watchlist_header(item, stars=None):
-    """TradingView Watchlist header with EMA ladder SL label + GOAT:
-    ⭐⭐⭐ 🟢 BUY Q 100 • SL 50 • SL ₹1335 (EMA20) • T1 ₹... • ₹1385 • HAMMER [VCP COIL] ADX18 Vol1.5x C3 R2K
+    """TradingView Watchlist header with EMA ladder SL label:
+    ⭐⭐⭐ 🟢 BUY Q 100 • SL 50 • SL ₹1335 (EMA20) • T1 ₹... • ₹1385 • HAMMER [VCP COIL]
+    (GOAT tail removed 07 Sep 2026 — user)
     """
     tag = item.get("context_tag", "[VCP COIL]")
     buildup_tag = f"⭐ {item['buildup']} • " if item.get("buildup") else ""
@@ -758,24 +568,11 @@ def format_watchlist_header(item, stars=None):
     t2 = item.get("t2")
     tgt = f" • T1 ₹ {t1} • T2 ₹ {t2}" if t1 and t2 else ""
     sl_label = item.get("sl_label") or "EMA"
-    # GOAT tail
-    goat_tail = ""
-    try:
-        adx = item.get('adx')
-        vr = item.get('vol_ratio')
-        conv = item.get('conviction')
-        grisk = item.get('goat_risk')
-        gs = item.get('goat_score')
-        dma = "200↑" if item.get('above_200dma') else "200↓"
-        if adx is not None:
-            goat_tail = f" • ADX{int(adx)} Vol{vr}x {dma} C{conv} R{grisk//1000}K G{gs}"
-    except:
-        goat_tail = ""
-    # use conviction qty if available
-    qty_disp = item.get('qty_conviction') or item.get('qty') or 0
+    # Flat 5K-risk qty (GOAT conviction qty removed 07 Sep 2026)
+    qty_disp = item.get('qty') or 0
     return (
         f"{display_stars(stars_val)} 🟢 BUY Q {qty_disp} • SL {item['sl_pts']} • SL ₹ {item['sl_price']} ({sl_label})"
-        f"{tgt} • ₹ {item['price']} • {buildup_tag}{item['candle']} {tag}{goat_tail}"
+        f"{tgt} • ₹ {item['price']} • {buildup_tag}{item['candle']} {tag}"
     )
 
 
@@ -947,60 +744,54 @@ def main():
                 print(f"⚠️ skip {s}: {type(e).__name__}: {e}")
             continue
 
-    # Clamp to 3/4/5 only, then 5★ first. GOAT non-choking: keep all, rank by goat_score
+    # Clamp to 3/4/5 only, then 5★ first. Non-choking: keep all, rank by VCP score
     for item in qualified:
         s = int(item.get("stars") or 3)
         item["stars"] = 5 if s >= 5 else (4 if s == 4 else 3)
     qualified = [it for it in qualified if it["stars"] in (5, 4, 3)]
-    # GOAT: sort by stars, goat_score, score, price - preserves count 235 but best first
-    qualified.sort(key=lambda x: (x["stars"], x.get("goat_score", x.get("score",0)), x.get("score", 0), x["price"]), reverse=True)
+    # Sort by stars, score, price — preserves count, best first (GOAT removed 07 Sep)
+    qualified.sort(key=lambda x: (x["stars"], x.get("score", 0), x["price"]), reverse=True)
     print(
         f"✅ Universe {len(symbols)} | Yahoo+history {screened} | no/short history {skipped_history} | "
-        f"crashes {crash_count} | Qualified: {len(qualified)} | GOAT non-choking"
+        f"crashes {crash_count} | Qualified: {len(qualified)} | non-choking (all kept)"
     )
 
     min_stars = int(os.environ.get("TV_MIN_STARS", "3"))
     watchlist_items = [it for it in qualified if it["stars"] >= min_stars]
     # 23 Aug 2026 (user): strict quality descent inside the 2Swing section —
     # best items at top within each ⭐ block, weakest sink to the bottom rows.
-    # GOAT v2: also sort by goat_score
+    # (GOAT score removed 07 Sep 2026 — order now: VCP score, then price)
     watchlist_items.sort(key=lambda x: (-int(x.get("stars") or 0),
-                                        -int(x.get("goat_score", x.get("score",0)) or 0),
                                         -int(x.get("score") or 0),
                                         -float(x.get("price") or 0)))
     print(
         f"⭐ Stars: 5={sum(1 for i in qualified if i['stars']==5)} "
         f"4={sum(1 for i in qualified if i['stars']==4)} "
         f"3={sum(1 for i in qualified if i['stars']==3)} "
-        f"→ TV {len(watchlist_items)} (AI block first, then 2Swing 5★→3★) GOAT sorted"
+        f"→ TV {len(watchlist_items)} (AI block first, then 2Swing 5★→3★) score sorted"
     )
 
     MAX_AI = 12
     ai_items = [it for it in qualified if it.get("ai_pick")]
     for it in ai_items:
         it["ai_stars"] = 5 if (it.get("passes_19_filters") and it.get("score", 0) >= 12 and it.get("coil")) else 4
-    ai_items.sort(key=lambda x: (x["ai_stars"], x.get("goat_score", x.get("score",0)), x.get("score", 0), x["price"]), reverse=True)
+    ai_items.sort(key=lambda x: (x["ai_stars"], x.get("score", 0), x["price"]), reverse=True)
     ai_items = ai_items[:MAX_AI]
     ai_syms = {it["clean_symbol"] for it in ai_items}
     rest_items = [it for it in watchlist_items if it["clean_symbol"] not in ai_syms]
     print(
         f"🧪 AI overlay: {len(ai_items)} (5={sum(1 for i in ai_items if i['ai_stars']==5)} "
-        f"4={sum(1 for i in ai_items if i['ai_stars']==4)}) · 2Swing rest {len(rest_items)} GOAT"
+        f"4={sum(1 for i in ai_items if i['ai_stars']==4)}) · 2Swing rest {len(rest_items)}"
     )
 
     watchlist_payload = build_watchlist_payload(ai_items, rest_items, RISK_APPETITE)
 
     def tg_line(item, stars):
-        goat_info = ""
-        try:
-            goat_info = f" ADX{int(item.get('adx',0))} V{float(item.get('vol_ratio',0)):.1f}x C{item.get('conviction',0)} G{item.get('goat_score',0)}"
-        except:
-            pass
-        qty_show = item.get('qty_conviction') or item.get('qty')
+        qty_show = item.get('qty')
         return (
             f"{display_stars(stars)} 🟢 {item['clean_symbol']} • Q {qty_show} • "
             f"SL {item['sl_pts']} • SL ₹{item['sl_price']} • T1 ₹{item.get('t1')} • T2 ₹{item.get('t2')} • "
-            f"₹{item['price']}{goat_info}"
+            f"₹{item['price']}"
         )
 
     ai_tg = [tg_line(it, it["ai_stars"]) for it in ai_items]
@@ -1024,20 +815,12 @@ def main():
     )
     output_data = {
         "lastUpdated": datetime.now().strftime("%d.%m.%y %I:%M %p IST"),
-        "scanName": "2Swing GOAT (PineScript Mega VCP + AI overlay + ADX/Vol/200DMA scoring)",
+        "scanName": "2Swing (PineScript Mega VCP + AI overlay)",
         "count": len(qualified),
         "watchlistCount": len(ai_items) + len(rest_items),
         "watchlistMinStars": min_stars,
         "aiCount": len(ai_items),
         "aiSymbols": [it["clean_symbol"] for it in ai_items],
-        "goat": {
-            "adx_threshold": GOAT_ADX_THRESHOLD,
-            "volume_min": GOAT_VOLUME_RATIO_MIN,
-            "filter_mode": "non-choking scoring only",
-            "conviction_sizing": GOAT_CONVICTION_SIZING,
-            "base_risk": GOAT_BASE_RISK,
-            "max_daily_loss": GOAT_MAX_DAILY_LOSS
-        },
         "tvPayload": watchlist_payload,
         "tvPayloadsByAccount": _per_account_mirror,
         "symbols": [
@@ -1051,8 +834,6 @@ def main():
                 "t1": item.get("t1"),
                 "t2": item.get("t2"),
                 "qty": item["qty"],
-                "qtyConviction": item.get("qty_conviction") or item.get("qty"),
-                "goatRisk": item.get("goat_risk"),
                 "stars": item.get("stars"),
                 "aiPick": bool(item.get("ai_pick")),
                 "aiStars": item.get("ai_stars") or 0,
@@ -1060,13 +841,7 @@ def main():
                 "candlePattern": item["candle"],
                 "changePercent": item["change_percent"],
                 "scanName": item["scanName"],
-                "score": item.get("score"),
-                "goatScore": item.get("goat_score"),
-                "conviction": item.get("conviction"),
-                "adx": item.get("adx"),
-                "volRatio": item.get("vol_ratio"),
-                "above200dma": item.get("above_200dma"),
-                "qualityScore": item.get("quality_score")
+                "score": item.get("score")
             }
             for item in qualified
         ]
