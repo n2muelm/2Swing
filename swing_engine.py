@@ -747,16 +747,34 @@ def build_watchlist_payload(ai_items, rest_items, risk=RISK_APPETITE):
     return payload
 
 
+def _load_preloaded_market_data() -> dict | None:
+    """08 Sep 2026 merge: if the unified run pre-fetched shared market data
+    (MARKET_DATA_FILE — ONE Yahoo download for all 3 desks), use it instead
+    of re-downloading. Standalone runs (no MARKET_DATA_FILE) behave as before."""
+    import gzip
+    import pickle
+    path = (os.environ.get("MARKET_DATA_FILE") or "").strip()
+    if not path or not os.path.exists(path):
+        return None
+    with gzip.open(path, "rb") as f:
+        return pickle.load(f)
+
+
 def main():
     print("🚀 Starting 5SwingGH — Standalone GitHub-Native VCP Scanner (19-Filter + Mega Indicator)...")
-    symbols = load_scan_universe()
-    tv_meta = {}
-    for i in range(0, len(symbols), 150):
-        tv_meta.update(fetch_tradingview_pdl_pdh(symbols[i:i + 150]))
+    _pre = _load_preloaded_market_data()
+    if _pre:
+        symbols, tv_meta, frames = _pre["symbols"], _pre["tv_meta"], _pre["frames"]
+        print(f"📦 shared market data: {len(symbols)} symbols, {len(frames)} frames (no re-download)")
+    else:
+        symbols = load_scan_universe()
+        tv_meta = {}
+        for i in range(0, len(symbols), 150):
+            tv_meta.update(fetch_tradingview_pdl_pdh(symbols[i:i + 150]))
 
-    yf_tickers = [f"{s}.NS" for s in symbols] + ["^NSEI"]
-    print(f"📥 Downloading 5-year daily history for {len(yf_tickers)} tickers in batches...")
-    frames = _download_yahoo_batched(yf_tickers, period="5y", batch_size=80)
+        yf_tickers = [f"{s}.NS" for s in symbols] + ["^NSEI"]
+        print(f"📥 Downloading 5-year daily history for {len(yf_tickers)} tickers in batches...")
+        frames = _download_yahoo_batched(yf_tickers, period="5y", batch_size=80)
 
     # Extract NIFTY market regime & relative strength metrics
     nifty_meta = {"nClose": 24500, "nSMA50": 24000, "nRet50": 1.02}
@@ -925,8 +943,11 @@ def main():
     print("📁 Saved latest_results.json successfully.")
 
     # 1. Update TradingView Custom Watchlist ('2Swing') — A1 ₹5K / A2 ₹1K
+    # 08 Sep 2026 merge: DESK_TV_PUSH=0 → the merged publisher is the sole TV writer
     accounts = _accounts_for_mirror
-    if accounts:
+    if os.environ.get("DESK_TV_PUSH", "on").strip().lower() in ("off", "0", "false", "no"):
+        print("⏸ desk TV push off (DESK_TV_PUSH) — merged publisher is the sole TV writer")
+    elif accounts:
         per_account = _per_account_mirror
         update_tradingview_final(watchlist_payload, accounts, per_account_payloads=per_account)
     else:
