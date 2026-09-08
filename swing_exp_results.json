@@ -1,15 +1,84 @@
 {
-  "generatedAt": "2026-09-08T11:23:07Z",
-  "generatedAtIST": "08.09.26 04:53 PM IST",
+  "generatedAt": "2026-09-08T11:35:53Z",
+  "generatedAtIST": "08.09.26 05:05 PM IST",
   "scanName": "2Swing-Exp · EMA10 RETEST × VCP 11+",
   "universeSize": 2593,
-  "vcpScored": 225,
+  "vcpScored": 81,
   "minScore": 11,
   "persistence": {
     "window": 20,
     "minSessions": 4,
     "persistent": []
   },
-  "hitCount": 0,
-  "hits": []
+  "hitCount": 4,
+  "hits": [
+    {
+      "symbol": "GLENMARK",
+      "score": 11,
+      "retest": {
+        "retestDate": "2026-09-07",
+        "ema10": 2437.94,
+        "ema20": 2403.25,
+        "ema50": 2330.89,
+        "low": 2420.2,
+        "close": 2451.9,
+        "lowVsEmaPct": -0.73,
+        "doji": false,
+        "lastClose": 2474.5,
+        "lastExtPct": 1.22
+      },
+      "repeatInWindow": 1
+    },
+    {
+      "symbol": "MARINE",
+      "score": 11,
+      "retest": {
+        "retestDate": "2026-09-08",
+        "ema10": 410.04,
+        "ema20": 386.29,
+        "ema50": 337.03,
+        "low": 413.8,
+        "close": 416.45,
+        "lowVsEmaPct": 0.92,
+        "doji": true,
+        "lastClose": 416.45,
+        "lastExtPct": 1.56
+      },
+      "repeatInWindow": 1
+    },
+    {
+      "symbol": "PGIL",
+      "score": 11,
+      "retest": {
+        "retestDate": "2026-09-02",
+        "ema10": 2357.75,
+        "ema20": 2325.11,
+        "ema50": 2190.08,
+        "low": 2322.1,
+        "close": 2361.6,
+        "lowVsEmaPct": -1.51,
+        "doji": true,
+        "lastClose": 2366.8,
+        "lastExtPct": 0.97
+      },
+      "repeatInWindow": 1
+    },
+    {
+      "symbol": "SIGMAADV",
+      "score": 11,
+      "retest": {
+        "retestDate": "2026-09-04",
+        "ema10": 747.47,
+        "ema20": 724.36,
+        "ema50": 647.14,
+        "low": 752.55,
+        "close": 762.4,
+        "lowVsEmaPct": 0.68,
+        "doji": true,
+        "lastClose": 777.15,
+        "lastExtPct": 3.37
+      },
+      "repeatInWindow": 1
+    }
+  ]
 }
