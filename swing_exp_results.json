@@ -1,16 +1,16 @@
 {
-  "generatedAt": "2026-09-08T10:58:34Z",
-  "generatedAtIST": "08.09.26 04:28 PM IST",
+  "generatedAt": "2026-09-08T11:11:44Z",
+  "generatedAtIST": "08.09.26 04:41 PM IST",
   "scanName": "2Swing-Exp · EMA10 RETEST × VCP 11+",
   "universeSize": 2593,
-  "vcpScored": 221,
+  "vcpScored": 228,
   "minScore": 11,
   "persistence": {
     "window": 20,
     "minSessions": 4,
     "persistent": []
   },
-  "hitCount": 26,
+  "hitCount": 27,
   "hits": [
     {
       "symbol": "ACMESOLAR",
@@ -404,40 +404,6 @@
       "repeatInWindow": 1
     },
     {
-      "symbol": "SALSTEEL",
-      "score": 11,
-      "retest": {
-        "retestDate": "2026-09-08",
-        "ema10": 78.62,
-        "ema20": 74.81,
-        "ema50": 67.59,
-        "low": 78.35,
-        "close": 79.63,
-        "lowVsEmaPct": -0.34,
-        "doji": false,
-        "lastClose": 79.63,
-        "lastExtPct": 1.29
-      },
-      "repeatInWindow": 1
-    },
-    {
-      "symbol": "SAMBHV",
-      "score": 11,
-      "retest": {
-        "retestDate": "2026-09-08",
-        "ema10": 128.52,
-        "ema20": 126.55,
-        "ema50": 121.9,
-        "low": 126.98,
-        "close": 128.67,
-        "lowVsEmaPct": -1.2,
-        "doji": false,
-        "lastClose": 128.67,
-        "lastExtPct": 0.11
-      },
-      "repeatInWindow": 1
-    },
-    {
       "symbol": "SANSERA",
       "score": 11,
       "retest": {
@@ -451,6 +417,57 @@
         "doji": false,
         "lastClose": 4033.6,
         "lastExtPct": 4.08
+      },
+      "repeatInWindow": 1
+    },
+    {
+      "symbol": "SBCL",
+      "score": 11,
+      "retest": {
+        "retestDate": "2026-09-08",
+        "ema10": 1075.91,
+        "ema20": 1028.02,
+        "ema50": 914.67,
+        "low": 1066.2,
+        "close": 1105.2,
+        "lowVsEmaPct": -0.9,
+        "doji": true,
+        "lastClose": 1105.2,
+        "lastExtPct": 2.72
+      },
+      "repeatInWindow": 1
+    },
+    {
+      "symbol": "SIGMAADV",
+      "score": 11,
+      "retest": {
+        "retestDate": "2026-09-04",
+        "ema10": 747.47,
+        "ema20": 724.36,
+        "ema50": 647.14,
+        "low": 752.55,
+        "close": 762.4,
+        "lowVsEmaPct": 0.68,
+        "doji": true,
+        "lastClose": 777.15,
+        "lastExtPct": 3.37
+      },
+      "repeatInWindow": 1
+    },
+    {
+      "symbol": "YATHARTH",
+      "score": 11,
+      "retest": {
+        "retestDate": "2026-09-08",
+        "ema10": 958.38,
+        "ema20": 929.52,
+        "ema50": 885.29,
+        "low": 953.8,
+        "close": 969.9,
+        "lowVsEmaPct": -0.48,
+        "doji": false,
+        "lastClose": 969.9,
+        "lastExtPct": 1.2
       },
       "repeatInWindow": 1
     }
