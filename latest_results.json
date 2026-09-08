@@ -1,8 +1,8 @@
 {
-  "lastUpdated": "08.09.26 11:54 AM IST",
+  "lastUpdated": "08.09.26 12:13 PM IST",
   "scanName": "2Swing (PineScript Mega VCP + AI overlay)",
-  "count": 31,
-  "watchlistCount": 31,
+  "count": 32,
+  "watchlistCount": 32,
   "watchlistMinStars": 3,
   "aiCount": 5,
   "aiSymbols": [
@@ -13,7 +13,7 @@
     "GANDHAR"
   ],
   "tvPayload": [
-    "###Last updated: 08.09.26 05:24 PM IST \u00b7 Total Stocks 31",
+    "###Last updated: 08.09.26 05:43 PM IST \u00b7 Total Stocks 32",
     "###\u20b95000 risk per stock",
     "###Order: \ud83e\uddea AI first, then 2Swing \u00b7 \u2b50\u2b50\u2b50\u2192\u2b50",
     "###\ud83d\udd36\ud83d\udd36\ud83d\udd36\ud83d\udd36\ud83d\udd36\ud83d\udd36\ud83d\udd36\ud83d\udd36\ud83d\udd36\ud83d\udd36\ud83d\udd36\ud83d\udd36\ud83d\udd36\ud83d\udd36\ud83d\udd36\ud83d\udd36\ud83d\udd36\ud83d\udd36\ud83d\udd36\ud83d\udd36\ud83d\udd36\ud83d\udd36",
@@ -72,6 +72,8 @@
     "NSE:PNBHOUSING",
     "###\u2b50\u2b50 \ud83d\udfe2 BUY Q 140 \u2022 SL 34 \u2022 SL \u20b9 1048 (EMA20) \u2022 T1 \u20b9 1150 \u2022 T2 \u20b9 1184 \u2022 \u20b9 1082",
     "NSE:SHYAMMETL",
+    "###\u2b50\u2b50 \ud83d\udfe2 BUY Q 120 \u2022 SL 40 \u2022 SL \u20b9 930 (EMA20) \u2022 T1 \u20b9 1050 \u2022 T2 \u20b9 1090 \u2022 \u20b9 970",
+    "NSE:YATHARTH",
     "###\u2b50\u2b50 \ud83d\udfe2 BUY Q 80 \u2022 SL 57 \u2022 SL \u20b9 841 (EMA20) \u2022 T1 \u20b9 1012 \u2022 T2 \u20b9 1069 \u2022 \u20b9 898",
     "NSE:UNIPARTS",
     "###\u2b50\u2b50 \ud83d\udfe2 BUY Q 350 \u2022 SL 14 \u2022 SL \u20b9 597 (EMA20) \u2022 T1 \u20b9 639 \u2022 T2 \u20b9 653 \u2022 \u20b9 611",
@@ -91,7 +93,7 @@
   ],
   "tvPayloadsByAccount": {
     "TradingView Account 1": [
-      "###Last updated: 08.09.26 05:24 PM IST \u00b7 Total Stocks 31",
+      "###Last updated: 08.09.26 05:43 PM IST \u00b7 Total Stocks 32",
       "###\u20b95000 risk per stock",
       "###Order: \ud83e\uddea AI first, then 2Swing \u00b7 \u2b50\u2b50\u2b50\u2192\u2b50",
       "###\ud83d\udd36\ud83d\udd36\ud83d\udd36\ud83d\udd36\ud83d\udd36\ud83d\udd36\ud83d\udd36\ud83d\udd36\ud83d\udd36\ud83d\udd36\ud83d\udd36\ud83d\udd36\ud83d\udd36\ud83d\udd36\ud83d\udd36\ud83d\udd36\ud83d\udd36\ud83d\udd36\ud83d\udd36\ud83d\udd36\ud83d\udd36\ud83d\udd36",
@@ -150,6 +152,8 @@
       "NSE:PNBHOUSING",
       "###\u2b50\u2b50 \ud83d\udfe2 BUY Q 140 \u2022 SL 34 \u2022 SL \u20b9 1048 (EMA20) \u2022 T1 \u20b9 1150 \u2022 T2 \u20b9 1184 \u2022 \u20b9 1082",
       "NSE:SHYAMMETL",
+      "###\u2b50\u2b50 \ud83d\udfe2 BUY Q 120 \u2022 SL 40 \u2022 SL \u20b9 930 (EMA20) \u2022 T1 \u20b9 1050 \u2022 T2 \u20b9 1090 \u2022 \u20b9 970",
+      "NSE:YATHARTH",
       "###\u2b50\u2b50 \ud83d\udfe2 BUY Q 80 \u2022 SL 57 \u2022 SL \u20b9 841 (EMA20) \u2022 T1 \u20b9 1012 \u2022 T2 \u20b9 1069 \u2022 \u20b9 898",
       "NSE:UNIPARTS",
       "###\u2b50\u2b50 \ud83d\udfe2 BUY Q 350 \u2022 SL 14 \u2022 SL \u20b9 597 (EMA20) \u2022 T1 \u20b9 639 \u2022 T2 \u20b9 653 \u2022 \u20b9 611",
@@ -168,7 +172,7 @@
       "NSE:ENGINERSIN"
     ],
     "TradingView Account 2": [
-      "###Last updated: 08.09.26 05:24 PM IST \u00b7 Total Stocks 31",
+      "###Last updated: 08.09.26 05:43 PM IST \u00b7 Total Stocks 32",
       "###\u20b91000 risk per stock",
       "###Order: \ud83e\uddea AI first, then 2Swing \u00b7 \u2b50\u2b50\u2b50\u2192\u2b50",
       "###\ud83d\udd36\ud83d\udd36\ud83d\udd36\ud83d\udd36\ud83d\udd36\ud83d\udd36\ud83d\udd36\ud83d\udd36\ud83d\udd36\ud83d\udd36\ud83d\udd36\ud83d\udd36\ud83d\udd36\ud83d\udd36\ud83d\udd36\ud83d\udd36\ud83d\udd36\ud83d\udd36\ud83d\udd36\ud83d\udd36\ud83d\udd36\ud83d\udd36",
@@ -227,6 +231,8 @@
       "NSE:PNBHOUSING",
       "###\u2b50\u2b50 \ud83d\udfe2 BUY Q 20 \u2022 SL 34 \u2022 SL \u20b9 1048 (EMA20) \u2022 T1 \u20b9 1150 \u2022 T2 \u20b9 1184 \u2022 \u20b9 1082",
       "NSE:SHYAMMETL",
+      "###\u2b50\u2b50 \ud83d\udfe2 BUY Q 20 \u2022 SL 40 \u2022 SL \u20b9 930 (EMA20) \u2022 T1 \u20b9 1050 \u2022 T2 \u20b9 1090 \u2022 \u20b9 970",
+      "NSE:YATHARTH",
       "###\u2b50\u2b50 \ud83d\udfe2 BUY Q 10 \u2022 SL 57 \u2022 SL \u20b9 841 (EMA20) \u2022 T1 \u20b9 1012 \u2022 T2 \u20b9 1069 \u2022 \u20b9 898",
       "NSE:UNIPARTS",
       "###\u2b50\u2b50 \ud83d\udfe2 BUY Q 70 \u2022 SL 14 \u2022 SL \u20b9 597 (EMA20) \u2022 T1 \u20b9 639 \u2022 T2 \u20b9 653 \u2022 \u20b9 611",
@@ -680,6 +686,25 @@
       "onWatchlist": true,
       "candlePattern": "GRAVESTONE DOJI",
       "changePercent": -0.04,
+      "scanName": "5SwingGH (19-Filter Chartink)",
+      "score": 10
+    },
+    {
+      "symbol": "YATHARTH",
+      "tvSymbol": "NSE:YATHARTH",
+      "companyName": "YATHARTH Limited",
+      "price": 970,
+      "slPrice": 930,
+      "slPts": 40,
+      "t1": 1050,
+      "t2": 1090,
+      "qty": 120,
+      "stars": 4,
+      "aiPick": false,
+      "aiStars": 0,
+      "onWatchlist": true,
+      "candlePattern": "BEARISH CANDLE",
+      "changePercent": -2.14,
       "scanName": "5SwingGH (19-Filter Chartink)",
       "score": 10
     },
