@@ -179,34 +179,22 @@ def main() -> int:
         start = (ref_date - pd.Timedelta(days=2)).strftime("%Y-%m-%d")
         print(f"🔁 DELTA MODE: cache last market day {ref_date.date()} → fetching only since "
               f"{start} (4-day overlap — {len(yf_tickers)} tickers × ~5 days instead of × 5 years)")
-        frames = se._download_yahoo_batched(yf_tickers, start=start, batch_size=50, workers=4, min_bars=2)
+        frames = se._download_yahoo_batched(yf_tickers, start=start, batch_size=50, workers=4,
+                                            min_bars=2, early_abort_rate=0.4)
         got = len(frames)
-        if got >= 0.5 * len(yf_tickers):
-            merged, stats = merge_delta(prev["frames"], frames)
-            print(f"🔁 delta merged: {stats['updated']} tickers got new bars | "
-                  f"{stats['unchanged']} unchanged | {stats['added']} added → {len(merged)} total frames")
-            if stats["updated"] == 0:
-                print("⚠️ DELTA SUSPECT: delta updated NO ticker (holiday is ok — hard throttle is not). "
-                      "Check per-batch retry logs above; if batches were mostly empty, re-run once.")
-            frames = merged
-        elif got >= 0.25 * len(yf_tickers):
-            print(f"⚠️ DELTA FAILED: only {got}/{len(yf_tickers)} tickers returned in the delta window "
-                  f"(transient rate-limit) — full 5-year fallback, MERGED into the cache "
-                  f"(the output can never be thinner than the cache it started from)")
-            full = se._download_yahoo_batched(yf_tickers, period="5y", batch_size=50, workers=4)
-            merged, stats = merge_delta(prev["frames"], full)
-            print(f"🔁 fallback merged into cache: {stats['updated']} tickers refreshed | "
-                  f"{stats['unchanged']} kept from cache | → {len(merged)} total frames")
-            frames = merged
-        else:
-            # severe throttle window: a full 5y download would fail the same way
-            # (same IP, same window) — don't burn ~3 min on a doomed download.
-            merged, stats = merge_delta(prev["frames"], frames)
-            print(f"⚠️ SEVERE THROTTLE: delta returned only {got}/{len(yf_tickers)} tickers "
-                  f"(<25%) — full fallback skipped. List is based on the cache "
-                  f"({stats['unchanged']} tickers kept) + partial delta; "
+        merged, stats = merge_delta(prev["frames"], frames)
+        if got < 0.25 * len(yf_tickers):
+            print(f"⚠️ SEVERE THROTTLE: delta refreshed only {got}/{len(yf_tickers)} tickers (<25%). "
+                  f"List is based on the cache ({stats['unchanged']} tickers kept) + partial delta — "
                   f"RE-RUN the workflow in ~15-30 min for a complete refresh.")
-            frames = merged
+        else:
+            print(f"🔁 delta merged: {stats['updated']} tickers got new bars | "
+                  f"{stats['unchanged']} unchanged | {stats['added']} added → {len(merged)} total frames "
+                  f"(delta coverage {got}/{len(yf_tickers)})")
+        if stats["updated"] == 0:
+            print("⚠️ DELTA SUSPECT: delta updated NO ticker (holiday is ok — hard throttle is not). "
+                  "Check per-batch retry logs above; if batches were mostly empty, re-run once.")
+        frames = merged
     else:
         why = prev_reason if prev is None else stale_reason
         print(f"📥 FULL MODE: {why} — downloading full 5-year history (one-time cost; "
