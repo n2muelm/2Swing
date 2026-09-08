@@ -1,8 +1,8 @@
 {
-  "generatedAt": "2026-09-08T03:20:43Z",
-  "generatedAtIST": "08.09.26 08:50 AM IST",
+  "generatedAt": "2026-09-08T04:00:07Z",
+  "generatedAtIST": "08.09.26 09:30 AM IST",
   "scanName": "2Swing-Exp · RS-VCP SWING",
-  "universeSize": 1605,
+  "universeSize": 1681,
   "sectorPrefilter": {
     "strong": [
       "Health technology",
@@ -28,35 +28,35 @@
       "Transportation"
     ],
     "skipped": [
-      "Utilities",
       "Consumer services",
       "Industrial services",
       "Communications",
+      "Utilities",
       "Miscellaneous"
     ],
     "n_sectors": 20,
     "keep_fraction": 0.75,
     "sector_median_rs_pts": {
-      "Health technology": 18.715,
-      "Electronic technology": 9.315,
-      "Distribution services": 8.068,
-      "Process industries": 6.951,
-      "Producer manufacturing": 6.011,
-      "Health services": 5.506,
-      "Non-energy minerals": 5.151,
-      "Finance": 4.972,
-      "Transportation": 3.931,
-      "Energy minerals": 3.303,
-      "Consumer durables": 2.802,
-      "Consumer non-durables": 2.708,
-      "Technology services": 1.446,
-      "Commercial services": 1.309,
-      "Retail trade": 0.462,
-      "Utilities": -1.62,
-      "Consumer services": -2.345,
-      "Industrial services": -2.549,
-      "Communications": -7.227,
-      "Miscellaneous": -13.858
+      "Health technology": 18.135,
+      "Electronic technology": 9.777,
+      "Distribution services": 8.998,
+      "Process industries": 8.946,
+      "Health services": 6.562,
+      "Producer manufacturing": 6.218,
+      "Finance": 4.307,
+      "Non-energy minerals": 3.923,
+      "Energy minerals": 3.446,
+      "Consumer durables": 2.784,
+      "Transportation": 2.312,
+      "Consumer non-durables": 1.807,
+      "Retail trade": -0.02,
+      "Technology services": -0.447,
+      "Commercial services": -0.928,
+      "Consumer services": -1.641,
+      "Industrial services": -2.721,
+      "Communications": -2.764,
+      "Utilities": -3.278,
+      "Miscellaneous": -8.076
     }
   },
   "persistence": {
