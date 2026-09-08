@@ -415,6 +415,8 @@ def compose(exp2_rows, exp_rows, ai_lines, swing_lines, risk: int = RISK) -> lis
     desk_section(f"###7️⃣ {DESK_EXP_NAME} · {DESK_EXP_DESC} · {len(exp_rows)}",
                  exp_rows, "###0 RS-VCP setups right now (regime gate may be closed)")
 
+    total_stocks = sum(1 for l in payload if l and not l.startswith("###"))
+    payload[0] = f"###Last updated: {now.strftime('%d.%m.%y %I:%M %p IST')} · Total Stocks {total_stocks}"
     return payload
 
 
