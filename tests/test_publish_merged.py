@@ -229,5 +229,35 @@ class TestCompose(unittest.TestCase):
         self.assertIn("Last updated", p[0])
         self.assertIn("· Total Stocks 3", p[0])
 
+    def test_compose_failed_desk_shows_warning(self):
+        # 08 Sep 2026 merge: a crashed desk must show a visible ⚠️ line, not a silent zero
+        p = pub.compose([], [], [], [], risk=5000, failed=["2Swing-exp2"])
+        self.assertTrue(any("⚠️ 2Swing-exp2 desk FAILED" in l for l in p))
+
+    def test_compose_failed_main_desk_shows_warning(self):
+        p = pub.compose([], [], [], [], risk=5000, failed=["2Swing"])
+        self.assertTrue(any("⚠️ 2Swing main desk FAILED" in l for l in p))
+
+    def test_load_local_desk_data_all_missing(self):
+        import tempfile
+        with tempfile.TemporaryDirectory() as d:
+            exp2, exp, main_d, failed = pub.load_local_desk_data(d)
+            self.assertIsNone(exp2)
+            self.assertEqual(sorted(failed), sorted([pub.DESK_EXP2_NAME, pub.DESK_EXP_NAME, "2Swing"]))
+
+    def test_load_local_desk_data_present(self):
+        import json, tempfile
+        with tempfile.TemporaryDirectory() as d:
+            with open(f"{d}/{pub.EXP_RESULTS_FILE}", "w") as f:
+                json.dump({"hits": []}, f)
+            with open(f"{d}/{pub.RSVCP_RESULTS_FILE}", "w") as f:
+                json.dump({"symbols": []}, f)
+            with open(f"{d}/{pub.MAIN_RESULTS_PATH}", "w") as f:
+                json.dump({"tvPayload": ["###x"]}, f)
+            exp2, exp, main_d, failed = pub.load_local_desk_data(d)
+            self.assertEqual(failed, [])
+            self.assertEqual(main_d["tvPayload"], ["###x"])
+
+
 if __name__ == "__main__":
     unittest.main()
