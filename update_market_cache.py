@@ -64,8 +64,17 @@ def heal_coverage(data):
         return None, data
     missing = [t for t in yf_tickers if t not in frames]
     heal = missing[:200]
-    print(f"🩹 market-cache heal: +{len(heal)} missing tickers (5y) before upload")
-    healed = se._download_yahoo_batched(heal, period="5y", batch_size=50, workers=4)
+    # probe first (1 batch, 50 tickers): in a hard throttle window the probe
+    # comes back ~empty and the whole heal is skipped in ~15s instead of 1.5 min
+    probe = se._download_yahoo_batched(heal[:50], period="5y", batch_size=50, workers=4)
+    if len(probe) < 10:
+        print(f"🩹 market-cache heal: probe {len(probe)}/50 — throttle window active, "
+              f"heal skipped (retry next run)")
+        return None, data
+    print(f"🩹 market-cache heal: probe ok ({len(probe)}/50) — +{len(heal)} missing tickers (5y) before upload")
+    healed = dict(probe)
+    if len(heal) > 50:
+        healed.update(se._download_yahoo_batched(heal[50:], period="5y", batch_size=50, workers=4))
     frames.update(healed)
     print(f"🩹 market-cache heal done: +{len(healed)} tickers → {len(frames)}/{total} "
           f"({len(frames) / total:.0%})")
