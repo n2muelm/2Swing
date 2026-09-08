@@ -18,6 +18,10 @@ run-name: "${{ inputs.narration || '2Swing unified — no narration given' }}"
 # recorded in <desk>.FAILED, the run continues, and the TV list + log show a
 # visible ⚠️ for that desk — never a silent zero.
 # Branches exp / exp2 are ARCHIVED (code kept, no workflows).
+# Speed (08 Sep PM): daily market_data.pkl 'market-cache' release asset — the
+# next run fetches only the missing recent days (delta, ~3-4 min total)
+# instead of full 5y (~7-9 min at US-peak throttle). Full download stays the
+# loud fallback on any cache problem.
 # ─────────────────────────────────────────────────────────────────────────────
 
 on:
@@ -134,3 +138,9 @@ jobs:
             merged_2swing_payload.json
             *.FAILED
           retention-days: 7
+
+      - name: Update market cache (release asset — next run fetches a 5-day delta, not full 5y)
+        if: always() && !cancelled()
+        env:
+          GH_TOKEN: ${{ secrets.GH_TOKEN }}
+        run: python update_market_cache.py
