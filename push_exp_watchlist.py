@@ -84,6 +84,8 @@ def build_payload(fan_rows, shakeout, roc, flag, risk=RISK_APPETITE):
     section("🎯 SHAKEOUT · Minervini TTC + demand tail", shakeout, lambda r: fmt_scan_row(r, risk, "🎯"))
     section("🚀 HIGH ROC · momentum", roc, lambda r: fmt_scan_row(r, risk, "🚀"))
     section("🚩 STRONG FLAGS · pullback to EMA", flag, lambda r: fmt_scan_row(r, risk, "🚩"))
+    total_stocks = sum(1 for l in payload if l and not l.startswith("###"))
+    payload[0] = f"###Last updated: {ist_now.strftime('%d.%m.%y %I:%M %p IST')} · Total Stocks {total_stocks}"
     return payload
 
 
