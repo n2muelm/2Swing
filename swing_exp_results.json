@@ -1,16 +1,16 @@
 {
-  "generatedAt": "2026-09-08T01:15:56Z",
-  "generatedAtIST": "08.09.26 06:45 AM IST",
+  "generatedAt": "2026-09-08T01:51:01Z",
+  "generatedAtIST": "08.09.26 07:21 AM IST",
   "scanName": "2Swing-Exp · EMA10 RETEST × VCP 11+",
   "universeSize": 2593,
-  "vcpScored": 143,
+  "vcpScored": 178,
   "minScore": 11,
   "persistence": {
     "window": 20,
     "minSessions": 4,
     "persistent": []
   },
-  "hitCount": 15,
+  "hitCount": 21,
   "hits": [
     {
       "symbol": "ACMESOLAR",
@@ -193,19 +193,109 @@
       "repeatInWindow": 2
     },
     {
-      "symbol": "PREMIERPOL",
+      "symbol": "MCX",
+      "score": 11,
+      "retest": {
+        "retestDate": "2026-09-07",
+        "ema10": 3257.76,
+        "low": 3276.9,
+        "close": 3330.2,
+        "lowVsEmaPct": 0.59,
+        "doji": false,
+        "lastClose": 3330.2,
+        "lastExtPct": 2.22
+      },
+      "repeatInWindow": 1
+    },
+    {
+      "symbol": "MEDANTA",
+      "score": 11,
+      "retest": {
+        "retestDate": "2026-09-04",
+        "ema10": 1449.26,
+        "low": 1424.3,
+        "close": 1469.8,
+        "lowVsEmaPct": -1.72,
+        "doji": false,
+        "lastClose": 1469.8,
+        "lastExtPct": 1.42
+      },
+      "repeatInWindow": 1
+    },
+    {
+      "symbol": "METROPOLIS",
+      "score": 11,
+      "retest": {
+        "retestDate": "2026-08-31",
+        "ema10": 570.86,
+        "low": 568.0,
+        "close": 582.35,
+        "lowVsEmaPct": -0.5,
+        "doji": true,
+        "lastClose": 588.7,
+        "lastExtPct": 1.54
+      },
+      "repeatInWindow": 1
+    },
+    {
+      "symbol": "MMP",
       "score": 11,
       "retest": {
         "retestDate": "2026-09-03",
-        "ema10": 89.9,
-        "low": 89.6,
-        "close": 92.35,
-        "lowVsEmaPct": -0.34,
+        "ema10": 388.8,
+        "low": 382.6,
+        "close": 395.95,
+        "lowVsEmaPct": -1.6,
         "doji": false,
-        "lastClose": 95.36,
-        "lastExtPct": 4.91
+        "lastClose": 404.15,
+        "lastExtPct": 3.21
       },
-      "repeatInWindow": 2
+      "repeatInWindow": 1
+    },
+    {
+      "symbol": "MODISONLTD",
+      "score": 11,
+      "retest": {
+        "retestDate": "2026-09-07",
+        "ema10": 456.29,
+        "low": 452.0,
+        "close": 475.6,
+        "lowVsEmaPct": -0.94,
+        "doji": false,
+        "lastClose": 475.6,
+        "lastExtPct": 4.23
+      },
+      "repeatInWindow": 1
+    },
+    {
+      "symbol": "NAZARA",
+      "score": 11,
+      "retest": {
+        "retestDate": "2026-09-03",
+        "ema10": 363.01,
+        "low": 361.35,
+        "close": 365.8,
+        "lowVsEmaPct": -0.46,
+        "doji": true,
+        "lastClose": 368.65,
+        "lastExtPct": 1.27
+      },
+      "repeatInWindow": 1
+    },
+    {
+      "symbol": "NORTHARC",
+      "score": 11,
+      "retest": {
+        "retestDate": "2026-09-04",
+        "ema10": 297.35,
+        "low": 299.15,
+        "close": 302.15,
+        "lowVsEmaPct": 0.6,
+        "doji": false,
+        "lastClose": 302.15,
+        "lastExtPct": 1.61
+      },
+      "repeatInWindow": 1
     },
     {
       "symbol": "RPEL",
@@ -223,19 +313,19 @@
       "repeatInWindow": 1
     },
     {
-      "symbol": "SUVEN",
+      "symbol": "UNIPARTS",
       "score": 11,
       "retest": {
-        "retestDate": "2026-09-03",
-        "ema10": 370.58,
-        "low": 367.75,
-        "close": 378.35,
-        "lowVsEmaPct": -0.76,
-        "doji": true,
-        "lastClose": 378.0,
-        "lastExtPct": 1.63
+        "retestDate": "2026-09-04",
+        "ema10": 864.27,
+        "low": 850.0,
+        "close": 874.05,
+        "lowVsEmaPct": -1.65,
+        "doji": false,
+        "lastClose": 874.05,
+        "lastExtPct": 1.13
       },
-      "repeatInWindow": 3
+      "repeatInWindow": 2
     }
   ]
 }
