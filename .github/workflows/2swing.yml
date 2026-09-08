@@ -1,5 +1,24 @@
-name: 2Swing Main Scan → TV Watchlist "2Swing"
-run-name: "${{ inputs.narration || '2Swing scan — no narration given' }}"
+name: 2Swing Unified — 3 desks, 1 run, 1 download (merged 08 Sep 2026)
+run-name: "${{ inputs.narration || '2Swing unified — no narration given' }}"
+
+# ─────────────────────────────────────────────────────────────────────────────
+# MERGED 08 Sep 2026 (user-ordered): one workflow, one branch (main), one run.
+# Before: 3 branches (main → exp2 → exp) chained by workflow_run triggers,
+# each branch re-downloading the full 2593 × 5-year Yahoo universe (3× load →
+# self rate-limit → silent empty data → shrunken lists) and a chain break
+# could silently skip a whole desk.
+#
+# Now:  1) ONE shared market-data fetch (market_data.pkl)
+#       2) 2Swing main swing desk        (swing_engine.py — 19-filter + 11/11 coil + AI)
+#       3) 2Swing-exp2 doji-retest desk  (doji_desk.py — LOCKED conditions, byte-identical)
+#       4) 2Swing-Exp RS-VCP desk        (rsvcp_desk.py — user design, EMA-ladder SL)
+#       5) ONE merged publish (publish_merged_2swing.py — LOCAL mode, 7 sections)
+#
+# No pauses, no switches: every desk runs on every dispatch. A desk failure is
+# recorded in <desk>.FAILED, the run continues, and the TV list + log show a
+# visible ⚠️ for that desk — never a silent zero.
+# Branches exp / exp2 are ARCHIVED (code kept, no workflows).
+# ─────────────────────────────────────────────────────────────────────────────
 
 on:
   workflow_dispatch:
@@ -9,20 +28,20 @@ on:
         required: false
         default: ""
         type: string
-      include_chartink:
-        description: "Engine 1 — pull the public Chartink Atlas widget (Swing - JohnXWick, dashboard 447848) and merge it into the 2Swing watchlist"
-        required: true
-        default: false
-        type: boolean
 
 permissions:
   contents: write
 
+concurrency:
+  group: 2swing-unified
+  cancel-in-progress: false
+
 jobs:
-  sync:
+  unified:
     runs-on: ubuntu-latest
+    timeout-minutes: 60
     steps:
-      - name: Checkout 2Swing
+      - name: Checkout 2Swing (main)
         uses: actions/checkout@v5
 
       - name: Setup Python 3.11
@@ -34,70 +53,81 @@ jobs:
       - name: Install dependencies
         run: pip install -r requirements.txt
 
-      - name: Recreate accounts.json from secret (for Chartink)
-        if: env.ACCOUNTS_JSON != ''
-        env:
-          ACCOUNTS_JSON: ${{ secrets.ACCOUNTS_JSON }}
-        run: |
-          if [ -n "$ACCOUNTS_JSON" ]; then
-            echo "$ACCOUNTS_JSON" > accounts.json
-            echo "Created accounts.json from secret"
-            cat accounts.json | head -c 500
-          else
-            echo "No ACCOUNTS_JSON, using TV_SESSIONID secrets"
-          fi
+      - name: "1/5 Shared market data — ONE Yahoo download for all 3 desks"
+        run: python fetch_market_data.py
 
-      - name: Run 2Swing Unified (Chartink + 5Swing → TV 2Swing)
+      - name: "2/5 Desk — 2Swing main swing (19-filter + 11/11 coil + AI overlay)"
         env:
           TV_WATCHLIST_NAME: "2Swing"
           TV_SESSIONID: ${{ secrets.TV_SESSIONID }}
           TV_SESSIONID_SIGN: ${{ secrets.TV_SESSIONID_SIGN }}
           TV_SESSIONID_2: ${{ secrets.TV_SESSIONID_2 }}
           TV_SESSIONID_SIGN_2: ${{ secrets.TV_SESSIONID_SIGN_2 }}
-          TV_SESSIONID_3: ${{ secrets.TV_SESSIONID_3 }}
-          TV_SESSIONID_SIGN_3: ${{ secrets.TV_SESSIONID_SIGN_3 }}
-          TV_SESSIONID_4: ${{ secrets.TV_SESSIONID_4 }}
-          TV_SESSIONID_SIGN_4: ${{ secrets.TV_SESSIONID_SIGN_4 }}
-          TV_SESSIONID_5: ${{ secrets.TV_SESSIONID_5 }}
-          TV_SESSIONID_SIGN_5: ${{ secrets.TV_SESSIONID_SIGN_5 }}
-          TV_SESSIONID_6: ${{ secrets.TV_SESSIONID_6 }}
-          TV_SESSIONID_SIGN_6: ${{ secrets.TV_SESSIONID_SIGN_6 }}
-          TV_SESSIONID_7: ${{ secrets.TV_SESSIONID_7 }}
-          TV_SESSIONID_SIGN_7: ${{ secrets.TV_SESSIONID_SIGN_7 }}
-          TV_SESSIONID_8: ${{ secrets.TV_SESSIONID_8 }}
-          TV_SESSIONID_SIGN_8: ${{ secrets.TV_SESSIONID_SIGN_8 }}
-          TV_SESSIONID_9: ${{ secrets.TV_SESSIONID_9 }}
-          TV_SESSIONID_SIGN_9: ${{ secrets.TV_SESSIONID_SIGN_9 }}
-          TV_SESSIONID_10: ${{ secrets.TV_SESSIONID_10 }}
-          TV_SESSIONID_SIGN_10: ${{ secrets.TV_SESSIONID_SIGN_10 }}
+          DEFAULT_RISK_PER_STOCK: ${{ secrets.DEFAULT_RISK_PER_STOCK }}
+          RISK_APPETITE: "5000"
+          GH_TOKEN: ${{ secrets.GH_TOKEN }}
+          STOCKS_REPO: n2muelm/Stocks
+          DESK_TV_PUSH: "0"
+        run: python run_desk.py swing_engine
+
+      - name: "3/5 Desk — 2Swing-exp2 doji-retest × VCP 11/12 (LOCKED conditions)"
+        env:
+          TV_WATCHLIST_NAME: "2Swing"
+          TV_SESSIONID: ${{ secrets.TV_SESSIONID }}
+          TV_SESSIONID_SIGN: ${{ secrets.TV_SESSIONID_SIGN }}
+          RISK_APPETITE: "5000"
+          GH_TOKEN: ${{ secrets.GH_TOKEN }}
+          STOCKS_REPO: n2muelm/Stocks
+          DESK_TV_PUSH: "0"
+        run: python run_desk.py doji_desk
+
+      - name: "4/5 Desk — 2Swing-Exp RS-VCP (user design, EMA-ladder SL)"
+        env:
+          TV_WATCHLIST_NAME: "2Swing"
+          TV_SESSIONID: ${{ secrets.TV_SESSIONID }}
+          TV_SESSIONID_SIGN: ${{ secrets.TV_SESSIONID_SIGN }}
+          RISK_APPETITE: "5000"
+          GH_TOKEN: ${{ secrets.GH_TOKEN }}
+          STOCKS_REPO: n2muelm/Stocks
+          DESK_TV_PUSH: "0"
+          EXP_RESULTS_FILE: rsvcp_results.json
+        run: python run_desk.py rsvcp_desk
+
+      - name: "5/5 Publish merged '2Swing' TV watchlist (always — desk failures stay visible)"
+        if: always()
+        env:
+          MERGED_LOCAL: "1"
+          TV_WATCHLIST_NAME: "2Swing"
+          TV_SESSIONID: ${{ secrets.TV_SESSIONID }}
+          TV_SESSIONID_SIGN: ${{ secrets.TV_SESSIONID_SIGN }}
+          TV_SESSIONID_2: ${{ secrets.TV_SESSIONID_2 }}
+          TV_SESSIONID_SIGN_2: ${{ secrets.TV_SESSIONID_SIGN_2 }}
+          RISK_APPETITE: "5000"
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
-          RISK_APPETITE: "5000"
-          ACCOUNTS_JSON: ${{ secrets.ACCOUNTS_JSON }}
-          GH_TOKEN: ${{ secrets.GH_TOKEN || secrets.GH_PAT_FOR_SECRETS || secrets.GITHUB_TOKEN }}
-          GH_PAT_FOR_SECRETS: ${{ secrets.GH_PAT_FOR_SECRETS }}
-          STOCKS_REPO: n2muelm/Stocks
-          TV_MIN_STARS: "3"
-          INCLUDE_CHARTINK: ${{ inputs.include_chartink && '1' || '0' }}
-        run: |
-          echo "TV_WATCHLIST_NAME=$TV_WATCHLIST_NAME (must be exact '2Swing' — mirror)"
-          python main.py
+          GH_TOKEN: ${{ secrets.GH_TOKEN }}
+        run: python publish_merged_2swing.py
 
-      - name: Commit results (mirror TV)
+      - name: Commit mirrors (audit trail)
+        if: always()
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
-          git add latest_results.json 2Swing_results.json chartink_results.json 2>/dev/null || true
-          git add *.json 2>/dev/null || true
-          git diff --staged --quiet || git commit -m "chore(2Swing): sync TV watchlist '2Swing' mirror [skip ci]"
-          git push origin main || echo "Nothing to push"
+          git add latest_results.json swing_exp_results.json rsvcp_results.json merged_2swing_payload.json 2>/dev/null || true
+          git add *.FAILED 2>/dev/null || true
+          git diff --staged --quiet || git commit -m "chore(2Swing unified): desk results + merged mirror [skip ci]"
+          (git pull --rebase origin main || true) && git push origin main || echo "Push skipped (race with another run)"
 
       - name: Upload results artifact
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: 2swing-results
+          name: 2swing-unified
           path: |
+            market_data.pkl
             latest_results.json
-            *_results.json
-          retention-days: 30
+            swing_exp_results.json
+            rsvcp_results.json
+            merged_2swing_payload.json
+            *.FAILED
+          retention-days: 7
