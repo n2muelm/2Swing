@@ -1,14 +1,14 @@
 {
  "locked_on": "2026-09-08",
- "note": "user: 'conditions ko save and lock kar do ab change nahi karenge' \u2014 any change = red run",
+ "note": "user: 'conditions ko save and lock kar do ab change nahi karenge' \u2014 any change = red run. 08 Sep audit: ONE metadata re-pin (lastUpdated UTC\u2192IST fix + generatedAt; no condition touched)",
  "files": {
   ".github/workflows/2swing.yml": "1ae8b21c6989ef49d745f4013f601b55f017c0ee9c30941d32fa85272dfc650b",
   ".github/workflows/ci-tests.yml": "cda09eaa2015ed8720a1eb4745c95f109b8b9dc2af987bb82ace606fbcf55741",
-  "swing_engine.py": "76816bb0bb5ba71df199581a3e391cf1a30423fadc51a27ad9c6955eed96aa4d",
+  "swing_engine.py": "2b1f036b0827ca1b74411bee0e80dbd25437fe5bc649a9e24c618109404ffa44",
   "swing_engine_original.py": "020b54a8cdd675e3c2bf7797e9356d16a2c190bd033efea9e014e602fdabbc12",
   "doji_desk.py": "7d8d958e3d67e9cb871dba73bb7d9191c493112d33db56496c0f16474491a5e6",
   "rsvcp_desk.py": "07e087b2b10f50811adb85440d8d13d76a70278647b1067da8ef60fcf4d17e56",
-  "publish_merged_2swing.py": "5fca7ce878b718b1186c593c618e085597bbba9431be12aeaad85706df2afbcb",
+  "publish_merged_2swing.py": "06457299744756e199d083cb198a20bba103310163093ec56f634638cf21c334",
   "run_desk.py": "c95adcb64ae26f867fd39287e12db90c1e14dfe584b00722bafb52db25c7f700",
   "fetch_market_data.py": "4a78d7feb3d098fe795193f4b95a05cdad96809b2ac45329726aaacea915cc01",
   "update_market_cache.py": "da62fab2a9342e419b2f738ff2e35d747214a6942c35ee4f7c6bc52b5a7c67d1",
