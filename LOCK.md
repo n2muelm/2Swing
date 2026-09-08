@@ -20,6 +20,7 @@ A silent condition change is structurally impossible now.
 | `update_market_cache.py` | Cache publish + post-publish heal (15s probe → skip if window hard; else ≤200 missing tickers) |
 | `star_rating.py` | Star/rating helpers |
 | `chartink_to_tradingview.py` | TV push mechanics (headers, sessions, sizing) |
+| `stock_database.py` | Universe loader — pools_union master watchlist (user-decree 23 Aug, rev 4, shared across swing repos) + fallbacks |
 | `requirements.txt` | Pinned deps (pandas==3.0.5, numpy==2.4.6, yfinance==1.7.0) — versions that produced the verified results |
 | `.github/workflows/2swing.yml` | The unified pipeline itself: 3 desks ALWAYS run (no pause, no switch, no if-gate on desks), one download, merged publish always, cache update always |
 | `.github/workflows/ci-tests.yml` | Test gate (must stay on) |
