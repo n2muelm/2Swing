@@ -7,13 +7,115 @@ market_data.pkl instead of each re-downloading. Before the merge each desk
 downloaded the full 2593 × 5-year universe itself (3× Yahoo load → self
 rate-limit → silent empty data → shrunken lists). Now: one download, one
 back-off ladder, one loud completeness log line.
+
+08 Sep 2026 PM (speed fix #3 — incremental cache):
+  Every run ends by publishing market_data.pkl as the 'market-cache' release
+  asset (update_market_cache.py). When a valid cache exists (last market day
+  <= 4 calendar days old, ^NSEI present, >=80% of tickers), this step
+  downloads ONLY the missing recent days (4-day overlap) and merges them into
+  the cache, instead of re-downloading the full 5-year history. Under
+  US-afternoon Yahoo rate-limit windows (Indian 3-6 PM) this is what keeps
+  the run at ~3-4 min instead of 7-9 min. Any cache problem (download fail,
+  bad pickle, stale, thin, no token) falls back to the FULL 5-year download —
+  loudly, never silently.
 """
 import gzip
+import json
 import os
 import pickle
 import sys
+import urllib.error
+import urllib.request
+
+import pandas as pd
 
 import swing_engine as se
+
+MAX_BARS = 1260              # 5y of daily bars (steady-state cache size)
+CACHE_TAG = "market-cache"
+CACHE_ASSET = "market_data.pkl"
+CACHE_REPO = "n2muelm/2Swing"
+MAX_CALENDAR_GAP_DAYS = 4    # Fri 17:30 -> Mon 17:30 = 3d (ok); Tue+ = full download
+
+
+def download_prev_pkl(token):
+    """Fetch the previous market_data.pkl from the market-cache release.
+    Returns (data|None, reason). Loud on every path."""
+    api = f"https://api.github.com/repos/{CACHE_REPO}/releases/tags/{CACHE_TAG}"
+    try:
+        req = urllib.request.Request(api)
+        req.add_header("Accept", "application/vnd.github+json")
+        if token:
+            req.add_header("Authorization", f"Bearer {token}")
+        with urllib.request.urlopen(req, timeout=30) as r:
+            rel = json.load(r)
+        asset = next(a for a in rel["assets"] if a["name"] == CACHE_ASSET)
+        dl = urllib.request.Request(asset["browser_download_url"])
+        if token:
+            dl.add_header("Authorization", f"Bearer {token}")
+        with urllib.request.urlopen(dl, timeout=300) as r:
+            blob = r.read()
+    except Exception as exc:
+        return None, f"cache download failed ({type(exc).__name__}: {exc})"
+    try:
+        data = pickle.loads(gzip.decompress(blob))
+    except Exception as exc:
+        return None, f"cache unpickle failed ({type(exc).__name__}: {exc})"
+    if not isinstance(data, dict) or not isinstance(data.get("frames"), dict):
+        return None, "cache structure invalid (no frames dict)"
+    return data, None
+
+
+def validate_prev_pkl(prev, symbols):
+    """Return a reason string if the cache is unusable, else None."""
+    frames = prev["frames"]
+    nifty = frames.get("^NSEI")
+    if nifty is None or len(nifty) < 50:
+        return "cache has no usable ^NSEI series (market clock missing)"
+    ref_date = nifty.index[-1]
+    today = pd.Timestamp.now(tz="Asia/Kolkata").normalize().tz_localize(None)
+    gap = (today - ref_date).days
+    if gap < 0:
+        return f"cache last market day {ref_date.date()} is in the future"
+    if gap > MAX_CALENDAR_GAP_DAYS:
+        return (f"cache stale — last market day {ref_date.date()} is {gap}d old "
+                f"(>{MAX_CALENDAR_GAP_DAYS}d)")
+    if len(frames) < 0.8 * len(symbols):
+        return f"cache thin — only {len(frames)}/{len(symbols)} tickers (need >=80%)"
+    return None
+
+
+def merge_delta(old_frames, new_frames, max_bars=MAX_BARS):
+    """Append-only daily-bar merge for the incremental update.
+
+    new_frames covers a short recent window incl. a 2-day overlap with the old
+    cache. Per ticker: concat(old, new) -> dedup by date keeping the NEW row ->
+    sort -> trim to max_bars. Overlap rows therefore take the fresh Yahoo
+    values (intraday bar revision / corporate-action restatement); untouched
+    history stays byte-identical. Tickers absent from the delta (holiday, no
+    data in window) are kept unchanged. New tickers with >=50 bars are added.
+    Returns (merged, stats) — stats always printed by the caller."""
+    merged = {}
+    updated = unchanged = added = 0
+    for tkr, old_df in old_frames.items():
+        new_df = new_frames.get(tkr)
+        if new_df is None or len(new_df) == 0:
+            # kept unchanged, but trimmed so the cache never grows past 5y
+            merged[tkr] = old_df.iloc[-max_bars:] if len(old_df) > max_bars else old_df
+            unchanged += 1
+            continue
+        both = pd.concat([old_df, new_df])
+        both = both[~both.index.duplicated(keep="last")].sort_index().iloc[-max_bars:]
+        merged[tkr] = both
+        if len(both) > len(old_df):
+            updated += 1
+        else:
+            unchanged += 1
+    for tkr, new_df in new_frames.items():
+        if tkr not in old_frames and len(new_df) >= 50:
+            merged[tkr] = new_df
+            added += 1
+    return merged, {"updated": updated, "unchanged": unchanged, "added": added}
 
 
 def main() -> int:
@@ -31,7 +133,35 @@ def main() -> int:
     print(f"📡 TV PDL/PDH meta: {len(tv_meta)} symbols")
 
     yf_tickers = [f"{s}.NS" for s in symbols] + ["^NSEI"]
-    frames = se._download_yahoo_batched(yf_tickers, period="5y", batch_size=50, workers=4)
+    token = os.environ.get("GH_TOKEN", "")
+
+    prev, prev_reason = download_prev_pkl(token) if token else (None, "no GH_TOKEN")
+    stale_reason = validate_prev_pkl(prev, symbols) if prev is not None else None
+
+    if prev is not None and stale_reason is None:
+        ref_date = prev["frames"]["^NSEI"].index[-1]
+        start = (ref_date - pd.Timedelta(days=2)).strftime("%Y-%m-%d")
+        print(f"🔁 DELTA MODE: cache last market day {ref_date.date()} → fetching only since "
+              f"{start} (4-day overlap — {len(yf_tickers)} tickers × ~5 days instead of × 5 years)")
+        frames = se._download_yahoo_batched(yf_tickers, start=start, batch_size=50, workers=4, min_bars=2)
+        got = len(frames)
+        if got >= 0.5 * len(yf_tickers):
+            merged, stats = merge_delta(prev["frames"], frames)
+            print(f"🔁 delta merged: {stats['updated']} tickers got new bars | "
+                  f"{stats['unchanged']} unchanged | {stats['added']} added → {len(merged)} total frames")
+            if stats["updated"] == 0:
+                print("⚠️ DELTA SUSPECT: delta updated NO ticker (holiday is ok — hard throttle is not). "
+                      "Check per-batch retry logs above; if batches were mostly empty, re-run once.")
+            frames = merged
+        else:
+            print(f"⚠️ DELTA FAILED: only {got}/{len(yf_tickers)} tickers returned in the delta window "
+                  f"(transient rate-limit) — falling back to FULL 5-year download")
+            frames = se._download_yahoo_batched(yf_tickers, period="5y", batch_size=50, workers=4)
+    else:
+        why = prev_reason if prev is None else stale_reason
+        print(f"📥 FULL MODE: {why} — downloading full 5-year history (one-time cost; "
+              f"the run's final step republishes the cache so the next run is fast)")
+        frames = se._download_yahoo_batched(yf_tickers, period="5y", batch_size=50, workers=4)
 
     with gzip.open(out, "wb") as f:
         pickle.dump({"symbols": symbols, "frames": frames, "tv_meta": tv_meta}, f)
