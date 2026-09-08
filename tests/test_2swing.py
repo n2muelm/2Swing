@@ -106,6 +106,19 @@ class SwingEngineTests(unittest.TestCase):
         # body = 100% of range → MARUBOZU
         self.assertEqual(se.identify_candlestick_pattern(row(100, 110, 100, 110)), "BULLISH MARUBOZU")
 
+    def test_format_watchlist_header_clean(self):
+        # 08 Sep 2026 (user): uncluttered — max 3 stars, no candle/buildup/tag tail
+        item = {
+            "sl_pts": 19, "sl_price": 463, "sl_label": "EMA20",
+            "t1": 520, "t2": 539, "price": 482, "qty": 260,
+            "candle": "BULLISH MARUBOZU", "buildup": "Long Buildup",
+            "context_tag": "[VCP COIL]", "stars": 5,
+        }
+        self.assertEqual(
+            se.format_watchlist_header(item),
+            "⭐⭐⭐ 🟢 BUY Q 260 • SL 19 • SL ₹ 463 (EMA20) • T1 ₹ 520 • T2 ₹ 539 • ₹ 482",
+        )
+
     def test_weak_evening_star_gate(self):
         # 08 Sep 2026 (user, OBEROIRLTY 07 Sep shape): bearish star-like last
         # candle closing below all prev-3 closes → weak → skipped.
