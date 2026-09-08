@@ -221,5 +221,13 @@ class TestCompose(unittest.TestCase):
         self.assertIn("###⭐⭐⭐ TEST 🟢 AI-row", p)
 
 
+    def test_compose_header_has_total_stocks(self):
+        # 08 Sep 2026: 'Last updated' line must carry the total stock count
+        exp2_rows = [("NSE:AAA", "c1"), ("NSE:BBB", "c2")]
+        exp_rows = [("NSE:CCC", "c3")]
+        p = pub.compose(exp2_rows, exp_rows, [], [], risk=5000)
+        self.assertIn("Last updated", p[0])
+        self.assertIn("· Total Stocks 3", p[0])
+
 if __name__ == "__main__":
     unittest.main()
