@@ -521,7 +521,7 @@ def format_watchlist_header(item, stars=None):
         f"{tgt} • ₹ {item['price']} • {buildup_tag}{item['candle']} {tag}"
     )
 
-def _download_yahoo_batched(tickers, period="5y", batch_size=50, workers=4):
+def _download_yahoo_batched(tickers, period="5y", batch_size=50, workers=4, start=None, min_bars=50):
     """Download Yahoo daily bars in chunks so a 1,000+ NSE universe fits in
     Actions. Chunks run in PARALLEL (3 workers) — identical data and filters
     to the old sequential loop, just 2-3x faster wall-clock.
@@ -540,15 +540,19 @@ def _download_yahoo_batched(tickers, period="5y", batch_size=50, workers=4):
     chunks = [tickers[i:i + batch_size] for i in range(0, total, batch_size)]
     n_batches = len(chunks)
 
+    yf_kwargs = dict(interval="1d", group_by="ticker", progress=False,
+                     threads=False, auto_adjust=False)
+    if start:
+        yf_kwargs["start"] = start
+    else:
+        yf_kwargs["period"] = period
+
     def _fetch(chunk):
         out = {}
         pending = list(chunk)
         for attempt in (1, 2):
             try:
-                data = yf.download(
-                    pending, period=period, interval="1d", group_by="ticker",
-                    progress=False, threads=False, auto_adjust=False,
-                )
+                data = yf.download(pending, **yf_kwargs)
             except Exception as exc:
                 if attempt == 2:
                     print(f"⚠️ Yahoo batch failed 2x, skipped {len(pending)}: {exc}")
@@ -560,7 +564,7 @@ def _download_yahoo_batched(tickers, period="5y", batch_size=50, workers=4):
                 try:
                     df = data if len(pending) == 1 else data[tkr]
                     df = df.dropna(subset=["Close"])
-                    if len(df) >= 50:
+                    if len(df) >= min_bars:
                         out[tkr] = df
                     else:
                         still.append(tkr)
@@ -593,7 +597,7 @@ def _download_yahoo_batched(tickers, period="5y", batch_size=50, workers=4):
     if missing:
         print(f"⚠️ Yahoo data incomplete: {len(frames)}/{total} usable ({missing} missing)")
     else:
-        print(f"📥 Yahoo done: {len(frames)} tickers with >=50 daily bars (complete)")
+        print(f"📥 Yahoo done: {len(frames)} tickers with >={min_bars} daily bars (complete)")
     return frames
 
 
