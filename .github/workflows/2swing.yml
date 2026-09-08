@@ -54,6 +54,9 @@ jobs:
         run: pip install -r requirements.txt
 
       - name: "1/5 Shared market data — ONE Yahoo download for all 3 desks"
+        env:
+          GH_TOKEN: ${{ secrets.GH_TOKEN }}
+          STOCKS_REPO: n2muelm/Stocks
         run: python fetch_market_data.py
 
       - name: "2/5 Desk — 2Swing main swing (19-filter + 11/11 coil + AI overlay)"
