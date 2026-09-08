@@ -125,6 +125,22 @@ def load_own_results() -> dict | None:
 
 
 # ───────────────────── desk row builders (1:1 caption formats) ──────────────
+def _nearest_ema_label(stop: float, ret: dict) -> str:
+    """Label the SL stop with the EMA it sits on (EMA10/20/50) — user, 08 Sep 2026."""
+    best, best_d = "EMA10", None
+    for name in ("ema10", "ema20", "ema50"):
+        try:
+            v = float(ret.get(name))
+        except (TypeError, ValueError):
+            continue
+        if v <= 0:
+            continue
+        d = abs(float(stop) - v)
+        if best_d is None or d < best_d:
+            best, best_d = name.upper(), d
+    return best
+
+
 def build_exp2_rows(data: dict | None) -> list[tuple[str, str]]:
     """Desk 1 — 2Swing-exp2. EXACT caption of the locked exp2 scanner:
     ⭐⭐⭐ 🔥 EMA10-DOJI x12 🟢 BUY Q … • SL … • SL ₹ … • T1 … • T2 … • ₹ … • EMA10 ₹… • SYM"""
@@ -142,14 +158,11 @@ def build_exp2_rows(data: dict | None) -> list[tuple[str, str]]:
             continue
         entry, stop, sl_pts, qty = eng.round_qty_5k_rule(ret["close"], ret["low"])
         t1, t2 = eng.compute_targets(entry, sl_pts)
-        kind = "DOJI" if ret.get("doji") else "RETEST"
-        icon = "🔥" if ret.get("doji") else "⭐"
-        _rep = int(h.get("repeatInWindow") or 0)
-        _bd = f" 🔁×{_rep}" if _rep >= 2 else ""
+        # 08 Sep 2026 (user): uncluttered narration — plain ⭐⭐⭐ (max 3 stars),
+        # SL labelled by the EMA it sits on, no DOJI/score clutter.
         caption = (
-            f"⭐⭐⭐ {icon} EMA10-{kind} x{h.get('score')}{_bd} 🟢 BUY Q {qty} • "
-            f"SL {sl_pts} • SL ₹ {stop} • T1 ₹ {t1} • T2 ₹ {t2} • "
-            f"₹ {entry} • EMA10 ₹{ret.get('ema10'):g} • {sym}"
+            f"⭐⭐⭐ 🟢 BUY Q {qty} • SL {sl_pts} • SL ₹ {stop} ({_nearest_ema_label(stop, ret)}) • "
+            f"T1 ₹ {t1} • T2 ₹ {t2} • ₹ {entry} • {sym}"
         )
         rows.append((eng.nse_to_tv_ticker(sym), caption))
     return rows
