@@ -742,6 +742,8 @@ def build_watchlist_payload(ai_items, rest_items, risk=RISK_APPETITE):
     payload.append("###2Swing")
     if rest_items:
         append_star_block(rest_items, "stars", "2Swing")
+    total_stocks = sum(1 for l in payload if l and not l.startswith("###"))
+    payload[0] = f"###Last updated: {ist_now.strftime('%d.%m.%y %I:%M %p IST')} · Total Stocks {total_stocks}"
     return payload
 
 
