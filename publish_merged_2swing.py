@@ -251,8 +251,8 @@ TAPE_HDR_1 = "###2Swing · ⭐"
 AI_HDR_3 = "###🧪 AI · ⭐⭐⭐"
 AI_HDR_2 = "###🧪 AI · ⭐⭐"
 
-SECTION_ORDER_NOTE = ("###2Swing — order: 2Swing ⭐⭐⭐ → 2Swing ⭐⭐ → 2Swing-AI ⭐⭐⭐ → "
-                      "2Swing-AI ⭐⭐ → 2Swing ⭐ → 2Swing-exp2 → 2Swing-Exp (user, 07 Sep 2026)")
+SECTION_ORDER_NOTE = ("###2Swing — order: 2Swing-exp2 doji-retest FIRST → 2Swing ⭐⭐⭐ → 2Swing ⭐⭐ → "
+                      "2Swing-AI ⭐⭐⭐ → 2Swing-AI ⭐⭐ → 2Swing ⭐ → 2Swing-Exp (user, 08 Sep 2026)")
 
 
 def _trim_trailing_separators(block: list[str]) -> list[str]:
@@ -318,10 +318,10 @@ def _dedupe_ticker_lines(lines: list[str], seen_tickers: set) -> list[str]:
 
 
 def compose(exp2_rows, exp_rows, ai_lines, swing_lines, risk: int = RISK) -> list[str]:
-    """The merged `2Swing` watchlist — order is contractual (user, 07 Sep 2026):
-      1️⃣ 2Swing ⭐⭐⭐   2️⃣ 2Swing ⭐⭐   3️⃣ 2Swing-AI ⭐⭐⭐   4️⃣ 2Swing-AI ⭐⭐
-      5️⃣ 2Swing ⭐       6️⃣ 2Swing-exp2 (doji-retest)  7️⃣ 2Swing-Exp (RS-VCP)
-    (Supersedes the 22 Aug 2026 order: exp2 → Exp → AI → full tape.)
+    """The merged `2Swing` watchlist — order is contractual (user, 08 Sep 2026):
+      1️⃣ 2Swing-exp2 (doji-retest)   2️⃣ 2Swing ⭐⭐⭐   3️⃣ 2Swing ⭐⭐
+      4️⃣ 2Swing-AI ⭐⭐⭐   5️⃣ 2Swing-AI ⭐⭐   6️⃣ 2Swing ⭐   7️⃣ 2Swing-Exp (RS-VCP)
+    (Supersedes the 07 Sep 2026 order, which superseded the 22 Aug 2026 one.)
     Fixed 25 Aug: dedupes tickers first-section-wins (in the 07 Sep order)
     and exact ### rows to avoid 422 duplicated_symbols.
     """
@@ -355,27 +355,6 @@ def compose(exp2_rows, exp_rows, ai_lines, swing_lines, risk: int = RISK) -> lis
         elif empty_note not in seen_exact:
             payload.append(empty_note); seen_exact.add(empty_note)
 
-    # 1️⃣ 2Swing ⭐⭐⭐ — main engine 3★ picks first (user, 07 Sep 2026)
-    star_section("1️⃣", f"{DESK_MAIN_NAME} · ⭐⭐⭐ · main engine · branch main",
-                 (list(swing_lines or []) if tape_fallback else tape[TAPE_HDR_3]),
-                 "###0 2Swing ⭐⭐⭐ picks right now")
-    # 2️⃣ 2Swing ⭐⭐ — main engine 2★ picks
-    star_section("2️⃣", f"{DESK_MAIN_NAME} · ⭐⭐ · main engine · branch main",
-                 None if tape_fallback else tape[TAPE_HDR_2],
-                 "###0 2Swing ⭐⭐ picks right now")
-    # 3️⃣ 2Swing-AI ⭐⭐⭐ — AI overlay 3★ picks
-    star_section("3️⃣", f"{DESK_AI_NAME} · ⭐⭐⭐ · 🧪 AI overlay · branch main",
-                 (list(ai_lines or []) if ai_fallback else ai[AI_HDR_3]),
-                 "###0 AI ⭐⭐⭐ picks today (waiting on today's 2Swing main run)")
-    # 4️⃣ 2Swing-AI ⭐⭐ — AI overlay 2★ picks
-    star_section("4️⃣", f"{DESK_AI_NAME} · ⭐⭐ · 🧪 AI overlay · branch main",
-                 None if ai_fallback else ai[AI_HDR_2],
-                 "###0 AI ⭐⭐ picks today (waiting on today's 2Swing main run)")
-    # 5️⃣ 2Swing ⭐ — main engine 1★ picks (the rest of the tape)
-    star_section("5️⃣", f"{DESK_MAIN_NAME} · ⭐ · main engine · branch main",
-                 None if tape_fallback else tape[TAPE_HDR_1],
-                 "###0 2Swing ⭐ picks right now")
-
     def desk_section(header: str, rows, empty_note: str) -> None:
         nonlocal sep
         sep_line = eng.tv_separator(sep); sep += 1
@@ -395,9 +374,30 @@ def compose(exp2_rows, exp_rows, ai_lines, swing_lines, risk: int = RISK) -> lis
         elif empty_note not in seen_exact:
             payload.append(empty_note); seen_exact.add(empty_note)
 
-    # 6️⃣ 2Swing-exp2 — doji-retest × VCP 11/12 (LOCKED)
-    desk_section(f"###6️⃣ {DESK_EXP2_NAME} · {DESK_EXP2_DESC} · {len(exp2_rows)}",
+    # 1️⃣ 2Swing-exp2 — doji-retest × VCP 11/12 (LOCKED) FIRST (user, 08 Sep 2026)
+    desk_section(f"###1️⃣ {DESK_EXP2_NAME} · {DESK_EXP2_DESC} · {len(exp2_rows)}",
                  exp2_rows, "###0 doji-retest × VCP 11/12 setups right now")
+    # 2️⃣ 2Swing ⭐⭐⭐ — main engine 3★ picks
+    star_section("2️⃣", f"{DESK_MAIN_NAME} · ⭐⭐⭐ · main engine · branch main",
+                 (list(swing_lines or []) if tape_fallback else tape[TAPE_HDR_3]),
+                 "###0 2Swing ⭐⭐⭐ picks right now")
+    # 3️⃣ 2Swing ⭐⭐ — main engine 2★ picks
+    star_section("3️⃣", f"{DESK_MAIN_NAME} · ⭐⭐ · main engine · branch main",
+                 None if tape_fallback else tape[TAPE_HDR_2],
+                 "###0 2Swing ⭐⭐ picks right now")
+    # 4️⃣ 2Swing-AI ⭐⭐⭐ — AI overlay 3★ picks
+    star_section("4️⃣", f"{DESK_AI_NAME} · ⭐⭐⭐ · 🧪 AI overlay · branch main",
+                 (list(ai_lines or []) if ai_fallback else ai[AI_HDR_3]),
+                 "###0 AI ⭐⭐⭐ picks today (waiting on today's 2Swing main run)")
+    # 5️⃣ 2Swing-AI ⭐⭐ — AI overlay 2★ picks
+    star_section("5️⃣", f"{DESK_AI_NAME} · ⭐⭐ · 🧪 AI overlay · branch main",
+                 None if ai_fallback else ai[AI_HDR_2],
+                 "###0 AI ⭐⭐ picks today (waiting on today's 2Swing main run)")
+    # 6️⃣ 2Swing ⭐ — main engine 1★ picks (the rest of the tape)
+    star_section("6️⃣", f"{DESK_MAIN_NAME} · ⭐ · main engine · branch main",
+                 None if tape_fallback else tape[TAPE_HDR_1],
+                 "###0 2Swing ⭐ picks right now")
+
     # 7️⃣ 2Swing-Exp — RS-VCP SWING (user design, EMA-ladder SL)
     desk_section(f"###7️⃣ {DESK_EXP_NAME} · {DESK_EXP_DESC} · {len(exp_rows)}",
                  exp_rows, "###0 RS-VCP setups right now (regime gate may be closed)")
