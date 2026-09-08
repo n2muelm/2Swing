@@ -54,6 +54,9 @@ jobs:
           python-version: "3.11"
           cache: pip
 
+      - name: "🔒 Filter lock check (conditions LOCKED 08 Sep 2026 — red run if any locked file changed)"
+        run: python3 lock_check.py
+
       - name: Install dependencies
         run: pip install -r requirements.txt
 
