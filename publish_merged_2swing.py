@@ -347,11 +347,16 @@ def _desk_file_ts(data: dict | None):
             pass
     lu = data.get("lastUpdated")
     if isinstance(lu, str):
-        try:
-            return datetime.strptime(lu.strip(), "%d.%m.%y %I:%M %p IST").replace(
-                tzinfo=timezone(timedelta(hours=5, minutes=30)))
-        except ValueError:
-            pass
+        # generatedAt (above) is preferred. lastUpdated is legacy: pre-08-Sep
+        # files may carry the UTC wall time under an IST label, so if the IST
+        # reading lands in the FUTURE, re-read it as UTC.
+        for tz in (timezone(timedelta(hours=5, minutes=30)), timezone.utc):
+            try:
+                ts = datetime.strptime(lu.strip(), "%d.%m.%y %I:%M %p IST").replace(tzinfo=tz)
+            except ValueError:
+                continue
+            if (ts - datetime.now(timezone.utc)).total_seconds() < 3600:
+                return ts
     return None
 
 
