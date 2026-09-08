@@ -15,6 +15,7 @@
   "star_rating.py": "0337cfeb7acdf3ceb78343d941d5b6c3a393e78ff69932023d834c451aaf8c9c",
   "chartink_to_tradingview.py": "11915882cbd59084510e326523557ef65c4970165b9906f490e1b539741c894d",
   "requirements.txt": "6f6b650cc72d0ce6640ceee9816cf92ce118ce2685ee07447d8d365c813ba38a",
-  "lock_check.py": "08e8bb462eddb44dc881a6534e124c710bc0e3ce9e7dfcda8140e918fefd8e04"
+  "lock_check.py": "08e8bb462eddb44dc881a6534e124c710bc0e3ce9e7dfcda8140e918fefd8e04",
+  "stock_database.py": "bad4523097870fc10f42272c72001392853b6b0b36c8d9cf9a3b956e807a33d3"
  }
 }
