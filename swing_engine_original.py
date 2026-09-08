@@ -521,7 +521,7 @@ def format_watchlist_header(item, stars=None):
         f"{tgt} • ₹ {item['price']} • {buildup_tag}{item['candle']} {tag}"
     )
 
-def _download_yahoo_batched(tickers, period="5y", batch_size=50, workers=4, start=None, min_bars=50):
+def _download_yahoo_batched(tickers, period="5y", batch_size=50, workers=4, start=None, min_bars=50, early_abort_rate=None):
     """Download Yahoo daily bars in chunks so a 1,000+ NSE universe fits in
     Actions. Chunks run in PARALLEL (3 workers) — identical data and filters
     to the old sequential loop, just 2-3x faster wall-clock.
@@ -540,6 +540,7 @@ def _download_yahoo_batched(tickers, period="5y", batch_size=50, workers=4, star
     chunks = [tickers[i:i + batch_size] for i in range(0, total, batch_size)]
     n_batches = len(chunks)
 
+    import threading
     yf_kwargs = dict(interval="1d", group_by="ticker", progress=False,
                      threads=False, auto_adjust=False)
     if start:
@@ -547,7 +548,16 @@ def _download_yahoo_batched(tickers, period="5y", batch_size=50, workers=4, star
     else:
         yf_kwargs["period"] = period
 
+    # early abort: under a hard rate-limit window each batch costs 10-30s just to
+    # come back empty. After 15 finished batches, if fewer than
+    # early_abort_rate of tickers made it, the window is too hard — stop the
+    # remaining batches immediately (caller merges what we got with its cache).
+    progress = {"got": 0, "started": 0, "aborted": False}
+    lock = threading.Lock()
+
     def _fetch(chunk):
+        if early_abort_rate is not None and progress["aborted"]:
+            return {}
         out = {}
         pending = list(chunk)
         for attempt in (1, 2):
@@ -582,6 +592,17 @@ def _download_yahoo_batched(tickers, period="5y", batch_size=50, workers=4, star
             sample = ", ".join(pending[:8])
             print(f"⚠️ {len(pending)} tickers still missing after 2 tries: "
                   f"{sample}{'…' if len(pending) > 8 else ''}")
+        if early_abort_rate is not None:
+            with lock:
+                progress["got"] += len(out)
+                progress["started"] += len(chunk)
+                if (progress["started"] >= 15 * batch_size
+                        and progress["got"] / progress["started"] < early_abort_rate
+                        and not progress["aborted"]):
+                    progress["aborted"] = True
+                    print(f"⚠️ Yahoo early abort: {progress['got']}/{progress['started']} tickers "
+                          f"(<{early_abort_rate:.0%}) after {progress['started'] // batch_size} batches — "
+                          f"rate-limit window too hard, skipping the remaining batches")
         return out
 
     frames = {}
