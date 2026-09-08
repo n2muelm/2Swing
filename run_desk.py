@@ -25,6 +25,10 @@ def main() -> int:
     module = importlib.import_module(module_name)
     try:
         rc = module.main()
+        stale_marker = f"{module_name}.FAILED"
+        if os.path.exists(stale_marker):
+            os.remove(stale_marker)
+            print(f"🧹 cleared stale {stale_marker} left by a previous failed run")
         print(f"✅ desk {module_name} done")
         return int(rc) if isinstance(rc, int) else 0
     except SystemExit as exc:
