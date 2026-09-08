@@ -76,6 +76,7 @@ DESK_MAIN_NAME = "2Swing"
 DESK_MAIN_DESC = "main engine tape — full 5★→4★→3★ (most stocks) · branch main"
 
 EXP_RESULTS_FILE = os.environ.get("EXP_RESULTS_FILE", "swing_exp_results.json")
+RSVCP_RESULTS_FILE = os.environ.get("RSVCP_RESULTS_FILE", "rsvcp_results.json")
 MAIN_RESULTS_PATH = "latest_results.json"
 
 # legacy standalone lists that are now desks inside `2Swing`
@@ -330,7 +331,28 @@ def _dedupe_ticker_lines(lines: list[str], seen_tickers: set) -> list[str]:
     return out
 
 
-def compose(exp2_rows, exp_rows, ai_lines, swing_lines, risk: int = RISK) -> list[str]:
+def load_local_desk_data(directory: str) -> tuple[dict | None, dict | None, dict | None, list]:
+    """08 Sep 2026 merge: unified run reads all three desks from LOCAL json files
+    (same run, no GitHub cross-branch reads). A missing/corrupt file means that
+    desk crashed — it lands in the returned `failed` list so the TV list and the
+    log show the failure instead of a silent zero."""
+    def _read(name: str) -> dict | None:
+        path = os.path.join(directory, name)
+        try:
+            with open(path, encoding="utf-8") as fh:
+                return json.load(fh)
+        except (FileNotFoundError, json.JSONDecodeError):
+            return None
+    exp2_data = _read(EXP_RESULTS_FILE)     # doji_desk.py (desk 1)
+    exp_data = _read(RSVCP_RESULTS_FILE)    # rsvcp_desk.py (desk 2)
+    main_data = _read(MAIN_RESULTS_PATH)    # swing_engine main desk
+    failed = [name for name, d in ((DESK_EXP2_NAME, exp2_data),
+                                   (DESK_EXP_NAME, exp_data),
+                                   ("2Swing", main_data)) if d is None]
+    return exp2_data, exp_data, main_data, failed
+
+
+def compose(exp2_rows, exp_rows, ai_lines, swing_lines, risk: int = RISK, failed: list | None = None) -> list[str]:
     """The merged `2Swing` watchlist — order is contractual (user, 08 Sep 2026):
       1️⃣ 2Swing-exp2 (doji-retest)   2️⃣ 2Swing ⭐⭐⭐   3️⃣ 2Swing ⭐⭐
       4️⃣ 2Swing-AI ⭐⭐⭐   5️⃣ 2Swing-AI ⭐⭐   6️⃣ 2Swing ⭐   7️⃣ 2Swing-Exp (RS-VCP)
@@ -338,6 +360,8 @@ def compose(exp2_rows, exp_rows, ai_lines, swing_lines, risk: int = RISK) -> lis
     Fixed 25 Aug: dedupes tickers first-section-wins (in the 07 Sep order)
     and exact ### rows to avoid 422 duplicated_symbols.
     """
+    failed = failed or []
+    failed_main = "2Swing" in failed
     now = ist_now()
     payload = [
         f"###Last updated: {now.strftime('%d.%m.%y %I:%M %p IST')}",
@@ -389,38 +413,43 @@ def compose(exp2_rows, exp_rows, ai_lines, swing_lines, risk: int = RISK) -> lis
 
     # 1️⃣ 2Swing-exp2 — doji-retest × VCP 11/12 (LOCKED) FIRST (user, 08 Sep 2026)
     desk_section(f"###1️⃣ {DESK_EXP2_NAME} · {DESK_EXP2_DESC} · {len(exp2_rows)}",
-                 exp2_rows, "###0 doji-retest × VCP 11/12 setups right now")
+                 exp2_rows,
+                 "###⚠️ 2Swing-exp2 desk FAILED this run — see Actions log (other desks are fresh)"
+                 if "2Swing-exp2" in failed else "###0 doji-retest × VCP 11/12 setups right now")
     # 2️⃣ 2Swing ⭐⭐⭐ — main engine 3★ picks
     star_section("2️⃣", f"{DESK_MAIN_NAME} · ⭐⭐⭐ · main engine · branch main",
-                 (list(swing_lines or []) if tape_fallback else tape[TAPE_HDR_3]),
-                 "###0 2Swing ⭐⭐⭐ picks right now")
+                 None if failed_main else (list(swing_lines or []) if tape_fallback else tape[TAPE_HDR_3]),
+                 "###⚠️ 2Swing main desk FAILED this run — see Actions log" if failed_main
+                 else "###0 2Swing ⭐⭐⭐ picks right now")
     # 3️⃣ 2Swing ⭐⭐ — main engine 2★ picks
     star_section("3️⃣", f"{DESK_MAIN_NAME} · ⭐⭐ · main engine · branch main",
-                 None if tape_fallback else tape[TAPE_HDR_2],
+                 None if (tape_fallback or failed_main) else tape[TAPE_HDR_2],
                  "###0 2Swing ⭐⭐ picks right now")
     # 4️⃣ 2Swing-AI ⭐⭐⭐ — AI overlay 3★ picks
     star_section("4️⃣", f"{DESK_AI_NAME} · ⭐⭐⭐ · 🧪 AI overlay · branch main",
-                 (list(ai_lines or []) if ai_fallback else ai[AI_HDR_3]),
+                 None if failed_main else (list(ai_lines or []) if ai_fallback else ai[AI_HDR_3]),
                  "###0 AI ⭐⭐⭐ picks today (waiting on today's 2Swing main run)")
     # 5️⃣ 2Swing-AI ⭐⭐ — AI overlay 2★ picks
     star_section("5️⃣", f"{DESK_AI_NAME} · ⭐⭐ · 🧪 AI overlay · branch main",
-                 None if ai_fallback else ai[AI_HDR_2],
+                 None if (tape_fallback or failed_main) else ai[AI_HDR_2],
                  "###0 AI ⭐⭐ picks today (waiting on today's 2Swing main run)")
     # 6️⃣ 2Swing ⭐ — main engine 1★ picks (the rest of the tape)
     star_section("6️⃣", f"{DESK_MAIN_NAME} · ⭐ · main engine · branch main",
-                 None if tape_fallback else tape[TAPE_HDR_1],
+                 None if (tape_fallback or failed_main) else tape[TAPE_HDR_1],
                  "###0 2Swing ⭐ picks right now")
 
     # 7️⃣ 2Swing-Exp — RS-VCP SWING (user design, EMA-ladder SL)
     desk_section(f"###7️⃣ {DESK_EXP_NAME} · {DESK_EXP_DESC} · {len(exp_rows)}",
-                 exp_rows, "###0 RS-VCP setups right now (regime gate may be closed)")
+                 exp_rows,
+                 "###⚠️ 2Swing-Exp desk FAILED this run — see Actions log (other desks are fresh)"
+                 if "2Swing-Exp" in failed else "###0 RS-VCP setups right now (regime gate may be closed)")
 
     total_stocks = sum(1 for l in payload if l and not l.startswith("###"))
     payload[0] = f"###Last updated: {now.strftime('%d.%m.%y %I:%M %p IST')} · Total Stocks {total_stocks}"
     return payload
 
 
-def compose_for_account(exp2_rows, exp_rows, main_data, account_label: str) -> list[str]:
+def compose_for_account(exp2_rows, exp_rows, main_data, account_label: str, failed: list | None = None) -> list[str]:
     ai_lines, swing_lines = split_main_desk(account_main_lines(main_data, account_label))
     return compose(exp2_rows, exp_rows, ai_lines, swing_lines, RISK)
 
@@ -466,26 +495,56 @@ def main() -> int:
     print(f"   running on desk: {SELF}")
 
     print("1️⃣  Reading desk data…")
-    own = load_own_results()
-    if SELF == "exp2":
-        exp2_data = own or fetch_branch_json("exp2", EXP_RESULTS_FILE)
-        exp_data = fetch_branch_json("exp", EXP_RESULTS_FILE)
+    LOCAL = (os.environ.get("MERGED_LOCAL") or "").strip() == "1"
+    own = None
+    failed = []
+    if LOCAL:
+        # 08 Sep 2026 merge: unified run — all three desks ran in THIS run;
+        # their JSONs are local. Missing file (desk crashed) = visible failure.
+        exp2_data, exp_data, main_data, failed = load_local_desk_data(".")
+        for name, marker in ((DESK_EXP2_NAME, "doji_desk.FAILED"),
+                             (DESK_EXP_NAME, "rsvcp_desk.FAILED"),
+                             ("2Swing", "swing_engine.FAILED")):
+            if name not in failed and os.path.exists(marker):
+                failed.append(name)
     else:
-        exp2_data = fetch_branch_json("exp2", EXP_RESULTS_FILE)
-        exp_data = own or fetch_branch_json("exp", EXP_RESULTS_FILE)
-    main_data = fetch_branch_json("main", MAIN_RESULTS_PATH)
+        own = load_own_results()
+        if SELF == "exp2":
+            exp2_data = own or fetch_branch_json("exp2", EXP_RESULTS_FILE)
+            exp_data = fetch_branch_json("exp", EXP_RESULTS_FILE)
+        else:
+            exp2_data = fetch_branch_json("exp2", EXP_RESULTS_FILE)
+            exp_data = own or fetch_branch_json("exp", EXP_RESULTS_FILE)
+        main_data = fetch_branch_json("main", MAIN_RESULTS_PATH)
 
     exp2_rows = build_exp2_rows(exp2_data)
     exp_rows = build_exp_rows(exp_data)
-    print(f"   desk 2Swing-exp2: {len(exp2_rows)} rows"
-          f" ({'fresh local' if SELF == 'exp2' and own else 'GitHub' if exp2_data else 'NO DATA'})")
-    print(f"   desk 2Swing-Exp : {len(exp_rows)} rows"
-          f" ({'fresh local' if SELF == 'exp' and own else 'GitHub' if exp_data else 'NO DATA'})")
-    print(f"   desk 2Swing     : {'mirror ok' if (main_data or {}).get('tvPayload') else 'fallback note'}")
+    if LOCAL:
+        s_exp2 = "local" if exp2_data is not None else "FAILED ⚠️"
+        s_exp = "local" if exp_data is not None else "FAILED ⚠️"
+        s_main = "local" if (main_data or {}).get("tvPayload") else "FAILED ⚠️"
+    else:
+        s_exp2 = "fresh local" if SELF == "exp2" and own else "GitHub" if exp2_data else "NO DATA"
+        s_exp = "fresh local" if SELF == "exp" and own else "GitHub" if exp_data else "NO DATA"
+        s_main = "mirror ok" if (main_data or {}).get("tvPayload") else "fallback note"
+    print(f"   desk 2Swing-exp2: {len(exp2_rows)} rows ({s_exp2})")
+    print(f"   desk 2Swing-Exp : {len(exp_rows)} rows ({s_exp})")
+    print(f"   desk 2Swing     : {s_main}")
 
     print("2️⃣  Composing merged payload…")
     ai_lines, swing_lines = split_main_desk(main_desk_lines(main_data))
-    payload = compose(exp2_rows, exp_rows, ai_lines, swing_lines, RISK)
+    if failed and len(failed) == 3:
+        payload = [
+            f"###Last updated: {ist_now().strftime('%d.%m.%y %I:%M %p IST')} · Total Stocks 0",
+            "###⚠️ ALL DESKS FAILED this run — see Actions log (2Swing). List stays empty until the next successful run.",
+        ]
+    else:
+        payload = compose(exp2_rows, exp_rows, ai_lines, swing_lines, RISK, failed=failed)
+
+    audit = (f"DESK AUDIT: {DESK_EXP2_NAME}={len(exp2_rows)} | {DESK_EXP_NAME}={len(exp_rows)} | "
+             f"main tape={_count_tickers(swing_lines)} | AI={_count_tickers(ai_lines)} | "
+             + (f"⚠️ FAILED: {', '.join(failed)}" if failed else "all desks ok"))
+    print("   " + audit)
 
     # Mirror JSON committed to THIS branch (full audit trail)
     mirror = {
@@ -496,6 +555,7 @@ def main() -> int:
                "2Swing ⭐", DESK_EXP2_NAME, DESK_EXP_NAME],
         "publisherBranch": SELF,
         "deskRowCounts": {DESK_EXP2_NAME: len(exp2_rows), DESK_EXP_NAME: len(exp_rows)},
+        "deskAudit": audit,
         "lines": payload,
     }
     with open("merged_2swing_payload.json", "w", encoding="utf-8") as fh:
@@ -510,7 +570,7 @@ def main() -> int:
         print("⚠️ no TV_SESSIONID secrets — merged push skipped (mirror JSON still committed)")
         return 0
     per_account = {
-        acc["label"]: compose_for_account(exp2_rows, exp_rows, main_data, acc["label"])
+        acc["label"]: compose_for_account(exp2_rows, exp_rows, main_data, acc["label"], failed=failed)
         for acc in accounts
     }
     ok = eng.update_tradingview_final(payload, accounts, per_account_payloads=per_account)
