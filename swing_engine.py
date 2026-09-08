@@ -609,7 +609,7 @@ def format_watchlist_header(item, stars=None):
     )
 
 
-def _download_yahoo_batched(tickers, period="5y", batch_size=80, workers=3):
+def _download_yahoo_batched(tickers, period="5y", batch_size=50, workers=4):
     """Download Yahoo daily bars in chunks so a 1,000+ NSE universe fits in
     Actions. Chunks run in PARALLEL (3 workers) — identical data and filters
     to the old sequential loop, just 2-3x faster wall-clock.
@@ -778,7 +778,7 @@ def main():
 
         yf_tickers = [f"{s}.NS" for s in symbols] + ["^NSEI"]
         print(f"📥 Downloading 5-year daily history for {len(yf_tickers)} tickers in batches...")
-        frames = _download_yahoo_batched(yf_tickers, period="5y", batch_size=80)
+        frames = _download_yahoo_batched(yf_tickers, period="5y", batch_size=50, workers=4)
 
     # Extract NIFTY market regime & relative strength metrics
     nifty_meta = {"nClose": 24500, "nSMA50": 24000, "nRet50": 1.02}
