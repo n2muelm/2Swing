@@ -247,16 +247,40 @@ class TestCompose(unittest.TestCase):
 
     def test_load_local_desk_data_present(self):
         import json, tempfile
+        from datetime import datetime, timedelta, timezone
+        fresh_iso = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+        fresh_ist = (datetime.now(timezone.utc) + timedelta(hours=5, minutes=30)).strftime("%d.%m.%y %I:%M %p IST")
         with tempfile.TemporaryDirectory() as d:
             with open(f"{d}/{pub.EXP_RESULTS_FILE}", "w") as f:
-                json.dump({"hits": []}, f)
+                json.dump({"generatedAt": fresh_iso, "hits": []}, f)
             with open(f"{d}/{pub.RSVCP_RESULTS_FILE}", "w") as f:
-                json.dump({"symbols": []}, f)
+                json.dump({"generatedAt": fresh_iso, "symbols": []}, f)
             with open(f"{d}/{pub.MAIN_RESULTS_PATH}", "w") as f:
-                json.dump({"tvPayload": ["###x"]}, f)
+                json.dump({"lastUpdated": fresh_ist, "tvPayload": ["###x"]}, f)
             exp2, exp, main_d, failed = pub.load_local_desk_data(d)
             self.assertEqual(failed, [])
             self.assertEqual(main_d["tvPayload"], ["###x"])
+
+    def test_load_local_desk_data_stale_marks_failed(self):
+        """A desk file older than STALE_AFTER_HOURS means the desk was SKIPPED
+        this run (an earlier step failed and GH Actions skipped the rest).
+        It must be marked FAILED — never published as fresh (a stale list
+        under a new 'Last updated' timestamp would be a silent regression)."""
+        import json, tempfile
+        from datetime import datetime, timedelta, timezone
+        old_iso = (datetime.now(timezone.utc) - timedelta(hours=9)).strftime("%Y-%m-%dT%H:%M:%SZ")
+        with tempfile.TemporaryDirectory() as d:
+            with open(f"{d}/{pub.EXP_RESULTS_FILE}", "w") as f:
+                json.dump({"generatedAt": old_iso, "hits": []}, f)
+            with open(f"{d}/{pub.RSVCP_RESULTS_FILE}", "w") as f:
+                json.dump({"generatedAt": old_iso, "symbols": []}, f)
+            with open(f"{d}/{pub.MAIN_RESULTS_PATH}", "w") as f:
+                json.dump({"lastUpdated": "01.01.26 12:00 AM IST", "tvPayload": ["###x"]}, f)
+            exp2, exp, main_d, failed = pub.load_local_desk_data(d)
+            self.assertIsNone(exp2)
+            self.assertIsNone(exp)
+            self.assertIsNone(main_d)
+            self.assertEqual(sorted(failed), sorted([pub.DESK_EXP2_NAME, pub.DESK_EXP_NAME, "2Swing"]))
 
 
 if __name__ == "__main__":
