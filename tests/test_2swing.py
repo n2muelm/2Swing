@@ -119,6 +119,34 @@ class SwingEngineTests(unittest.TestCase):
             "⭐⭐⭐ 🟢 BUY Q 260 • SL 19 • SL ₹ 463 (EMA20) • T1 ₹ 520 • T2 ₹ 539 • ₹ 482",
         )
 
+    def test_download_yahoo_batched_retries_silent_nan(self):
+        # 08 Sep 2026: Yahoo rate-limits often return all-NaN frames WITHOUT
+        # raising — the batched downloader must re-fetch the empty tickers
+        # instead of silently dropping half the universe.
+        import pandas as pd
+        real_yf = se.yf
+        state = {"calls": 0}
+
+        class FakeYF:
+            @staticmethod
+            def download(tickers, **kw):
+                state["calls"] += 1
+                idx = pd.date_range("2020-01-01", periods=60)
+                cols = {}
+                for t in tickers:
+                    cols[(t, "Close")] = ([float("nan")] * 60 if state["calls"] == 1
+                                          else [100.0] * 60)
+                return pd.DataFrame(cols, index=idx)
+
+        se.yf = FakeYF
+        try:
+            frames = se._download_yahoo_batched(["AAA.NS", "BBB.NS"], batch_size=10)
+        finally:
+            se.yf = real_yf
+        self.assertIn("AAA.NS", frames)
+        self.assertIn("BBB.NS", frames)
+        self.assertGreaterEqual(state["calls"], 2, "empty tickers must be retried")
+
     def test_weak_evening_star_gate(self):
         # 08 Sep 2026 (user, OBEROIRLTY 07 Sep shape): bearish star-like last
         # candle closing below all prev-3 closes → weak → skipped.
