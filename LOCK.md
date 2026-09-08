@@ -46,3 +46,13 @@ tables (universe is fetched live from n2muelm/Stocks at run time), tests.
 
 Any lock violation shows up as a RED run with `🔒🚨 FILTER LOCK VIOLATION` in
 the step "🔒 Filter lock check" — you will always see it in Actions.
+
+---
+
+## 🔓 Approved changes log (explicit user approval required — none without it)
+
+| Date | File | Change | Approval |
+|---|---|---|---|
+| 08 Sep 2026 | (all 15) | Initial lock — "conditions ko save and lock kar do ab change nahi karenge" | User order |
+| 08 Sep 2026 | all (metadata re-pin) | lastUpdated UTC→IST fix + generatedAt in publish output only — **no condition touched** | Audit, same day |
+| 09 Sep 2026 | `.github/workflows/2swing.yml` | ⛓ **Chain step added (last step, `if: success()`)**: on 2Swing success, auto-dispatch 7Vol repo's `7vol.yml` (master). No filter/condition touched. | **User order 09 Sep 2026: "hang 7Vol with 2Swing, 2Swing chale 7Vol bhi automatically chalni chahiye. do that"** |

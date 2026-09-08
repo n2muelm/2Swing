@@ -170,3 +170,24 @@ jobs:
           curl -s -X POST "https://api.telegram.org/bot${TELEGRAM_BOT_TOKEN}/sendMessage" \
             --data-urlencode "chat_id=${TELEGRAM_CHAT_ID}" \
             --data-urlencode "text=${MSG}" || echo "⚠️ Telegram alert send failed (run is still red in Actions)"
+      - name: "⛓ Chain: dispatch 7Vol (user order 09 Sep 2026 — 2Swing chale, 7Vol bhi auto-chale)"
+        if: success()
+        env:
+          GH_TOKEN: ${{ secrets.GH_TOKEN }}
+        run: |
+          if [ -z "$GH_TOKEN" ]; then
+            echo "🚨 GH_TOKEN missing — 7Vol chain CANNOT dispatch (loud failure, no silent skip)"
+            exit 1
+          fi
+          NARR="Chained from 2Swing run #$GITHUB_RUN_NUMBER • $(TZ=Asia/Kolkata date '+%d %b %I:%M %p') IST"
+          BODY=$(printf '{"ref":"master","inputs":{"narration":"%s"}}' "$NARR")
+          CODE=$(curl -s -o /tmp/chain7vol.json -w "%{http_code}" -X POST \
+            -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/vnd.github+json" \
+            "https://api.github.com/repos/n2muelm/7Vol/actions/workflows/7vol.yml/dispatches" \
+            -d "$BODY")
+          echo "7Vol dispatch HTTP $CODE"
+          if [ "$CODE" != "204" ]; then
+            echo "🚨 7Vol chain dispatch FAILED (HTTP $CODE): $(cat /tmp/chain7vol.json)"
+            exit 1
+          fi
+          echo "✅ 7Vol dispatched — 2304-symbol scan → TV '7Vol' will follow in ~2-5 min"
