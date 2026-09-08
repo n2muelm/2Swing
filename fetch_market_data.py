@@ -24,6 +24,7 @@ import json
 import os
 import pickle
 import sys
+import time
 import urllib.error
 import urllib.request
 
@@ -38,23 +39,58 @@ CACHE_REPO = "n2muelm/2Swing"
 MAX_CALENDAR_GAP_DAYS = 4    # Fri 17:30 -> Mon 17:30 = 3d (ok); Tue+ = full download
 
 
+def _get_bytes(url, token, tries=3, wait=10, accept="application/vnd.github+json"):
+    """GET a GitHub URL with retry (a brand-new release/tag can 404 for several
+    minutes on some API edges right after creation). Loud on every retry."""
+    last = None
+    for i in range(tries):
+        try:
+            req = urllib.request.Request(url)
+            req.add_header("Accept", accept)
+            if token:
+                req.add_header("Authorization", f"Bearer {token}")
+            with urllib.request.urlopen(req, timeout=120) as r:
+                return r.read()
+        except Exception as exc:
+            last = exc
+            if i < tries - 1:
+                print(f"⚠️ cache GET {url.split('/')[-1]} failed ({type(exc).__name__}) "
+                      f"— retry {i + 1}/{tries - 1} in {wait}s")
+                time.sleep(wait)
+    raise last
+
+
+def _find_release(token):
+    """Release by tag, with a second-endpoint fallback (the /releases list is a
+    different index than tag resolution and may be fresher right after creation)."""
+    api = f"https://api.github.com/repos/{CACHE_REPO}"
+    try:
+        return json.loads(_get_bytes(f"{api}/releases/tags/{CACHE_TAG}", token, tries=3, wait=20))
+    except Exception as exc:
+        print(f"⚠️ cache release-by-tag failed ({type(exc).__name__}) — trying release list")
+    try:
+        rels = json.loads(_get_bytes(f"{api}/releases?per_page=15", token, tries=2, wait=10))
+        for r in rels:
+            if r.get("tag_name") == CACHE_TAG:
+                return r
+    except Exception as exc:
+        print(f"⚠️ cache release-list also failed ({type(exc).__name__})")
+    return None
+
+
 def download_prev_pkl(token):
     """Fetch the previous market_data.pkl from the market-cache release.
     Returns (data|None, reason). Loud on every path."""
-    api = f"https://api.github.com/repos/{CACHE_REPO}/releases/tags/{CACHE_TAG}"
     try:
-        req = urllib.request.Request(api)
-        req.add_header("Accept", "application/vnd.github+json")
-        if token:
-            req.add_header("Authorization", f"Bearer {token}")
-        with urllib.request.urlopen(req, timeout=30) as r:
-            rel = json.load(r)
+        rel = _find_release(token)
+        if rel is None:
+            return None, "release 'market-cache' not found (new-tag propagation or first run)"
         asset = next(a for a in rel["assets"] if a["name"] == CACHE_ASSET)
-        dl = urllib.request.Request(asset["browser_download_url"])
-        if token:
-            dl.add_header("Authorization", f"Bearer {token}")
-        with urllib.request.urlopen(dl, timeout=300) as r:
-            blob = r.read()
+        # NOTE (08 Sep PM): browser_download_url's edge 404s persistently for this
+        # repo; the API asset endpoint 302s to a signed CDN URL and works.
+        api = f"https://api.github.com/repos/{CACHE_REPO}/releases/assets/{asset['id']}"
+        blob = _get_bytes(api, token, tries=2, wait=10,
+                          accept="application/octet-stream")
     except Exception as exc:
         return None, f"cache download failed ({type(exc).__name__}: {exc})"
     try:
