@@ -106,6 +106,26 @@ class SwingEngineTests(unittest.TestCase):
         # body = 100% of range → MARUBOZU
         self.assertEqual(se.identify_candlestick_pattern(row(100, 110, 100, 110)), "BULLISH MARUBOZU")
 
+    def test_weak_evening_star_gate(self):
+        # 08 Sep 2026 (user, OBEROIRLTY 07 Sep shape): bearish star-like last
+        # candle closing below all prev-3 closes → weak → skipped.
+        base = {
+            "Open":  [101.0, 103.0, 105.0, 105.0],
+            "High":  [103.0, 105.0, 108.0, 108.0],
+            "Low":   [100.0, 102.0, 104.0, 100.0],
+            "Close": [103.0, 105.0, 107.0, 100.5],
+        }
+        self.assertTrue(se.is_weak_evening_star(pd.DataFrame(base)))
+        # same shape but last close above prev-3 closes → not weak
+        ok = dict(base); ok["Close"] = [103.0, 105.0, 107.0, 106.0]
+        self.assertFalse(se.is_weak_evening_star(pd.DataFrame(ok)))
+        # bullish last candle (no star) → not weak
+        bull = dict(base)
+        bull["Open"] = [101.0, 103.0, 105.0, 100.0]
+        bull["Close"] = [103.0, 105.0, 107.0, 103.0]
+        bull["High"] = [103.0, 105.0, 108.0, 103.5]
+        self.assertFalse(se.is_weak_evening_star(pd.DataFrame(bull)))
+
 
 if __name__ == "__main__":
     unittest.main()
