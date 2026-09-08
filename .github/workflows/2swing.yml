@@ -147,3 +147,26 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GH_TOKEN }}
         run: python update_market_cache.py
+      - name: "Notify Telegram - Failure (exact error details)"
+        if: failure()
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+        run: |
+          if [ -z "$TELEGRAM_BOT_TOKEN" ] || [ -z "$TELEGRAM_CHAT_ID" ]; then
+            echo "Telegram not set — skipping failure alert (run is still red in Actions)"
+            exit 0
+          fi
+          ERR=$(timeout 60 gh run view "$GITHUB_RUN_ID" --log-failed 2>/dev/null | grep -vE '^\s*$' | tail -n 25)
+          [ -z "$ERR" ] && ERR="(no failed-step log captured — open the run link below)"
+          RUN_URL="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
+          MSG="❌ [2SWING] RUN FAILED"
+          MSG="$MSG
+          ⏱ $(TZ=Asia/Kolkata date '+%d %b %I:%M %p') IST
+          ⚠️ Error (failed step, last lines):
+          $ERR
+          🔗 $RUN_URL"
+          MSG="${MSG:0:3800}"
+          curl -s -X POST "https://api.telegram.org/bot${TELEGRAM_BOT_TOKEN}/sendMessage" \
+            --data-urlencode "chat_id=${TELEGRAM_CHAT_ID}" \
+            --data-urlencode "text=${MSG}" || echo "⚠️ Telegram alert send failed (run is still red in Actions)"
