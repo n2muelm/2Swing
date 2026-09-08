@@ -154,6 +154,12 @@ class SwingEngineTests(unittest.TestCase):
         p = se.build_watchlist_payload(ai, rest, risk=5000)
         self.assertIn("· Total Stocks 2", p[0])
 
+    def test_load_preloaded_market_data_missing(self):
+        # 08 Sep 2026 merge: no MARKET_DATA_FILE → None (standalone behaviour)
+        import os as _os
+        _os.environ.pop("MARKET_DATA_FILE", None)
+        self.assertIsNone(se._load_preloaded_market_data())
+
     def test_weak_evening_star_gate(self):
         # 08 Sep 2026 (user, OBEROIRLTY 07 Sep shape): bearish star-like last
         # candle closing below all prev-3 closes → weak → skipped.
