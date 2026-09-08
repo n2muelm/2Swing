@@ -179,9 +179,15 @@ def main() -> int:
         start = (ref_date - pd.Timedelta(days=2)).strftime("%Y-%m-%d")
         print(f"🔁 DELTA MODE: cache last market day {ref_date.date()} → fetching only since "
               f"{start} (4-day overlap — {len(yf_tickers)} tickers × ~5 days instead of × 5 years)")
+        # Freshness baseline = the MEDIAN ticker's last bar date, NOT NIFTY's:
+        # the index updates daily even when most tickers' fresh bars are still
+        # pending/throttled away — using NIFTY's date would abort every later
+        # run and could freeze the universe on a stale date.
+        dates = sorted(df.index[-1] for df in prev["frames"].values() if len(df) > 0)
+        fresh_ref = dates[len(dates) // 2] if dates else ref_date
         frames = se._download_yahoo_batched(yf_tickers, start=start, batch_size=50, workers=4,
                                             min_bars=2, early_abort_rate=0.4,
-                                            abort_after_date=ref_date)
+                                            abort_after_date=fresh_ref)
         got = len(frames)
         merged, stats = merge_delta(prev["frames"], frames)
         if got < 0.25 * len(yf_tickers):
