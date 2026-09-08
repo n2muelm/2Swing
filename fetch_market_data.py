@@ -116,8 +116,8 @@ def validate_prev_pkl(prev, symbols):
     if gap > MAX_CALENDAR_GAP_DAYS:
         return (f"cache stale — last market day {ref_date.date()} is {gap}d old "
                 f"(>{MAX_CALENDAR_GAP_DAYS}d)")
-    if len(frames) < 0.8 * len(symbols):
-        return f"cache thin — only {len(frames)}/{len(symbols)} tickers (need >=80%)"
+    if len(frames) < 0.7 * len(symbols):
+        return f"cache thin — only {len(frames)}/{len(symbols)} tickers (need >=70%)"
     return None
 
 
@@ -188,6 +188,19 @@ def main() -> int:
             if stats["updated"] == 0:
                 print("⚠️ DELTA SUSPECT: delta updated NO ticker (holiday is ok — hard throttle is not). "
                       "Check per-batch retry logs above; if batches were mostly empty, re-run once.")
+            # coverage heal: throttle windows strand 5-8% of tickers (S-Z small caps).
+            # Delta alone can never heal them, so each delta run re-fetches up to
+            # 400 still-missing tickers with full history → coverage ratchets
+            # 77% -> ~92% -> ~98% over 2-3 runs, then stays fast AND complete.
+            missing = [t for t in yf_tickers if t not in merged]
+            if len(merged) < 0.85 * len(yf_tickers) and missing:
+                heal = missing[:400]
+                print(f"🩹 coverage heal: cache {len(merged)}/{len(yf_tickers)} "
+                      f"({len(merged) / len(yf_tickers):.0%}) < 85% — re-fetching {len(heal)} missing tickers (5y)")
+                healed = se._download_yahoo_batched(heal, period="5y", batch_size=50, workers=4)
+                merged.update(healed)
+                print(f"🩹 coverage heal done: +{len(healed)} tickers → {len(merged)}/{len(yf_tickers)} "
+                      f"({len(merged) / len(yf_tickers):.0%})")
             frames = merged
         else:
             print(f"⚠️ DELTA FAILED: only {got}/{len(yf_tickers)} tickers returned in the delta window "
@@ -198,6 +211,19 @@ def main() -> int:
         print(f"📥 FULL MODE: {why} — downloading full 5-year history (one-time cost; "
               f"the run's final step republishes the cache so the next run is fast)")
         frames = se._download_yahoo_batched(yf_tickers, period="5y", batch_size=50, workers=4)
+
+    # ^NSEI is the market clock (NIFTY regime gates for the desks + VCP screen).
+    # Under hard throttle windows its batch can be lost — never cache a pkl
+    # without it: fetch it separately (one tiny request) with extra patience.
+    if "^NSEI" not in frames or len(frames["^NSEI"]) < 50:
+        print("🕰 ^NSEI missing/thin in main download — fetching market clock separately")
+        nifty = se._download_yahoo_batched(["^NSEI"], period="5y", batch_size=50, workers=1)
+        if "^NSEI" in nifty:
+            frames["^NSEI"] = nifty["^NSEI"]
+            print(f"🕰 ^NSEI market clock secured ({len(nifty['^NSEI'])} bars)")
+        else:
+            print("⚠️ ^NSEI still missing — NIFTY regime will use defaults (loud) — "
+                  "re-run once after ~10 min if it persists")
 
     with gzip.open(out, "wb") as f:
         pickle.dump({"symbols": symbols, "frames": frames, "tv_meta": tv_meta}, f)
