@@ -43,20 +43,26 @@ MAIN_PAYLOAD = [
 
 
 class TestDeskRows(unittest.TestCase):
-    def test_exp2_caption_matches_locked_format(self):
+    def test_exp2_caption_clean_format(self):
+        # 08 Sep 2026 (user): plain ⭐⭐⭐ (max 3), SL with (EMAxx) label, no clutter
         rows = pub.build_exp2_rows({"hits": [EXP2_HIT]})
         self.assertEqual(len(rows), 1)
         ticker, caption = rows[0]
         self.assertEqual(ticker, "NSE:MUNJALAU")
-        self.assertIn("⭐⭐⭐ 🔥 EMA10-DOJI x12", caption)
-        self.assertIn("🟢 BUY Q", caption)
-        self.assertIn("EMA10 ₹112.78", caption)
+        self.assertTrue(caption.startswith("⭐⭐⭐ 🟢 BUY Q"))
+        self.assertIn("SL ₹ 112 (EMA", caption)
+        self.assertNotIn("EMA10-DOJI", caption)
+        self.assertNotIn("🔥", caption)
+        self.assertNotIn("x12", caption)
         self.assertTrue(caption.endswith("MUNJALAU"))
 
-    def test_exp2_retest_icon_when_not_doji(self):
+    def test_exp2_doji_and_retest_same_clean_caption(self):
+        # no 🔥/⭐ DOJI-vs-RETEST marker in narration (section header says it all)
         hit = dict(EXP2_HIT, retest={k: v for k, v in EXP2_HIT["retest"].items() if k != "doji"})
         rows = pub.build_exp2_rows({"hits": [hit]})
-        self.assertIn("⭐ EMA10-RETEST", rows[0][1])
+        self.assertIn("⭐⭐⭐ 🟢 BUY Q", rows[0][1])
+        self.assertNotIn("EMA10-RETEST", rows[0][1])
+        self.assertIn("(EMA", rows[0][1])
 
     def test_exp_caption_matches_rsvcp_format(self):
         rows = pub.build_exp_rows({"signals": [EXP_SIGNAL]})
