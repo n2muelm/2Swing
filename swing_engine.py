@@ -33,6 +33,7 @@ RISK_ACCOUNT2 = int(os.environ.get("RISK_ACCOUNT2", "1000"))
 TRADINGVIEW_WATCHLIST_NAME = os.environ.get("TV_WATCHLIST_NAME", "2Swing")
 TV_SEPARATOR_MARK = "🔶"
 TV_SEPARATOR_LEN = 22
+WEAK_STAR_SKIPS = []   # 08 Sep 2026 (user): evening-star-weak symbols skipped this run
 
 
 def display_stars(stars) -> str:
@@ -382,6 +383,32 @@ def identify_candlestick_pattern(df):
 
     return "BULLISH CANDLE" if close_p > open_p else "BEARISH CANDLE"
 
+def is_weak_evening_star(df, lookback=3):
+    """08 Sep 2026 (user): distribution-weakness gate.
+
+    True when the LAST daily candle is an evening-star-like pattern (bearish
+    body with a dominant upper wick) AND it closes below the closes of ALL
+    previous `lookback` candles. Calibrated on OBEROIRLTY 07 Sep 2026
+    (O 1876 · C 1847.5 · H 1885.5 — closed at the low after the 3-day star).
+    Such names are skipped — not shown on the watchlist. Pure — testable.
+    """
+    try:
+        d = df.dropna(subset=["Open", "High", "Low", "Close"])
+        if len(d) < lookback + 1:
+            return False
+        o = float(d["Open"].iloc[-1]); c = float(d["Close"].iloc[-1])
+        h = float(d["High"].iloc[-1]); l = float(d["Low"].iloc[-1])
+        rng = h - l
+        if rng <= 0 or not (c < o):
+            return False
+        upper_wick = h - c
+        star = (upper_wick >= 0.5 * rng) and (upper_wick > abs(c - o))
+        prev_closes = (float(x) for x in d["Close"].iloc[-lookback - 1:-1])
+        return bool(star and c < min(prev_closes))
+    except Exception:
+        return False
+
+
 def screen_mega_vcp(symbol, df, weekly_df, nifty_meta, market_cap_cr=10000, tv_meta=None):
     """
     Executes the PineScript Mega VCP Minervini Composite Scoring Engine:
@@ -471,6 +498,12 @@ def screen_mega_vcp(symbol, df, weekly_df, nifty_meta, market_cap_cr=10000, tv_m
     # Entry condition (tightened, user, 07 Sep 2026): either passes all 19
     # Chartink filters OR scores 11/11 on Mega VCP with VCP coil (w1<w2<w3).
     if not (passes_19_filters or (score >= 11 and coil)):
+        return None
+
+    # Weak-evening-star gate (user, 08 Sep 2026): star-like last candle that
+    # closes below the previous 3 closes = distribution weakness → skip.
+    if is_weak_evening_star(df):
+        WEAK_STAR_SKIPS.append(symbol)
         return None
 
     sma20 = float(close.rolling(20).mean().iloc[-1])
@@ -786,6 +819,8 @@ def main():
         f"3={sum(1 for i in qualified if i['stars']==3)} "
         f"→ TV {len(watchlist_items)} (AI block first, then 2Swing 5★→3★) score sorted"
     )
+    if WEAK_STAR_SKIPS:
+        print(f"⛔ weak-evening-star skipped ({len(WEAK_STAR_SKIPS)}): {', '.join(WEAK_STAR_SKIPS)}")
 
     MAX_AI = 12
     ai_items = [it for it in qualified if it.get("ai_pick")]
