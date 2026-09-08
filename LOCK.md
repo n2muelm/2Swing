@@ -35,5 +35,12 @@ tables (universe is fetched live from n2muelm/Stocks at run time), tests.
 2. Update the pin in the SAME commit: `python3 -c "import hashlib,json; json.dump(hashlib.sha256(open('<file>','rb').read()).hexdigest())"` — or simply re-run the pin script and commit `LOCK_HASHES.json` together.
 3. Note the change in this file (what + why + user OK).
 
+## Re-pin log
+- **08 Sep 2026 (evening, audit):** `swing_engine.py` + `publish_merged_2swing.py` re-pinned —
+  ONE metadata fix: the main desk's `latest_results.json.lastUpdated` was the runner's UTC
+  wall time under an "IST" label (GH runners are UTC). No filter/score/condition byte changed.
+  The fix adds `generatedAt` (ISO UTC) and writes true IST, and the publisher's freshness
+  gate (new, same commit) verifies desk files are from THIS run.
+
 Any lock violation shows up as a RED run with `🔒🚨 FILTER LOCK VIOLATION` in
 the step "🔒 Filter lock check" — you will always see it in Actions.
