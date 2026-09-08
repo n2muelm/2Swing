@@ -19,7 +19,7 @@ import requests
 import numpy as np
 import pandas as pd
 import yfinance as yf
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, timezone
 try:
     from stock_database import get_nse_scan_symbols
 except Exception:
@@ -949,8 +949,14 @@ def main():
         if _accounts_for_mirror
         else {}
     )
+    # 08 Sep 2026 (audit fix): previous code wrote the runner's UTC wall time
+    # with an "IST" label (GH runners are UTC) — a pure metadata bug, no
+    # condition change. generatedAt (ISO UTC) is the unambiguous timestamp the
+    # merged publisher's freshness gate prefers.
+    _now_utc = datetime.now(timezone.utc)
     output_data = {
-        "lastUpdated": datetime.now().strftime("%d.%m.%y %I:%M %p IST"),
+        "generatedAt": _now_utc.strftime("%Y-%m-%dT%H:%M:%SZ"),
+        "lastUpdated": (_now_utc + timedelta(hours=5, minutes=30)).strftime("%d.%m.%y %I:%M %p IST"),
         "scanName": "2Swing (PineScript Mega VCP + AI overlay)",
         "count": len(qualified),
         "watchlistCount": len(ai_items) + len(rest_items),
