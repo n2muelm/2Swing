@@ -53,6 +53,22 @@ RISK = int(os.environ.get("RISK_APPETITE", "5000"))
 MIN_VCP_SCORE = int(os.environ.get("DOJI_MIN_SCORE", "11"))
 
 
+def _nearest_ema_label(stop: float, ret: dict) -> str:
+    """Label the SL stop with the EMA it sits on (EMA10/20/50) — user, 08 Sep 2026."""
+    best, best_d = "EMA10", None
+    for name in ("ema10", "ema20", "ema50"):
+        try:
+            v = float(ret.get(name))
+        except (TypeError, ValueError):
+            continue
+        if v <= 0:
+            continue
+        d_ = abs(float(stop) - v)
+        if best_d is None or d_ < best_d:
+            best, best_d = name.upper(), d_
+    return best
+
+
 def ist_now() -> datetime:
     return datetime.now(timezone.utc) + timedelta(hours=5, minutes=30)
 
@@ -94,6 +110,8 @@ def ema10_retest(df, lookback=5, band_low=0.02, band_hi=0.01,
         return {}
     o, h, l, c = d["Open"], d["High"], d["Low"], d["Close"]
     e10 = c.ewm(span=10, adjust=False).mean()
+    e20 = c.ewm(span=20, adjust=False).mean()
+    e50 = c.ewm(span=50, adjust=False).mean()
     n = len(d)
     # 6. extension guard (user, 22 Aug 2026): the LAST completed candle's
     #    close must not be >5% above EMA10 — no chasing after the retest.
@@ -126,6 +144,8 @@ def ema10_retest(df, lookback=5, band_low=0.02, band_hi=0.01,
         return {
             "retestDate": str(d.index[i].date()),
             "ema10": round(ema, 2),
+            "ema20": round(float(e20.iloc[-1]), 2),
+            "ema50": round(float(e50.iloc[-1]), 2),
             "low": round(low, 2),
             "close": round(close, 2),
             "lowVsEmaPct": round((low - ema) / ema * 100.0, 2),
@@ -227,13 +247,10 @@ def main() -> int:
         ret = h["retest"]
         entry, stop, sl_pts, qty = eng.round_qty_5k_rule(ret["close"], ret["low"])
         t1, t2 = eng.compute_targets(entry, sl_pts)
-        kind = "DOJI" if ret["doji"] else "RETEST"
-        icon = "🔥" if ret["doji"] else "⭐"
-        _bd = _badge_str(h.get("repeatInWindow", 0))
-        _bd = f" {_bd}" if _bd else ""
-        caption = (f"⭐⭐⭐ {icon} EMA10-{kind} x{h['score']}{_bd} 🟢 BUY Q {qty} • "
-                   f"SL {sl_pts} • SL ₹ {stop} • T1 ₹ {t1} • T2 ₹ {t2} • "
-                   f"₹ {entry} • EMA10 ₹{ret['ema10']:g} • {s}")
+        # 08 Sep 2026 (user): uncluttered narration — plain ⭐⭐⭐ (max 3 stars),
+        # SL labelled by the EMA it sits on, no DOJI/score clutter.
+        caption = (f"⭐⭐⭐ 🟢 BUY Q {qty} • SL {sl_pts} • SL ₹ {stop} ({_nearest_ema_label(stop, ret)}) • "
+                   f"T1 ₹ {t1} • T2 ₹ {t2} • ₹ {entry} • {s}")
         payload.append(f"###{caption}")
         payload.append(eng.nse_to_tv_ticker(s))
 
