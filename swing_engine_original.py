@@ -521,7 +521,8 @@ def format_watchlist_header(item, stars=None):
         f"{tgt} • ₹ {item['price']} • {buildup_tag}{item['candle']} {tag}"
     )
 
-def _download_yahoo_batched(tickers, period="5y", batch_size=50, workers=4, start=None, min_bars=50, early_abort_rate=None):
+def _download_yahoo_batched(tickers, period="5y", batch_size=50, workers=4, start=None, min_bars=50,
+                                   early_abort_rate=None, abort_after_date=None):
     """Download Yahoo daily bars in chunks so a 1,000+ NSE universe fits in
     Actions. Chunks run in PARALLEL (3 workers) — identical data and filters
     to the old sequential loop, just 2-3x faster wall-clock.
@@ -549,10 +550,13 @@ def _download_yahoo_batched(tickers, period="5y", batch_size=50, workers=4, star
         yf_kwargs["period"] = period
 
     # early abort: under a hard rate-limit window each batch costs 10-30s just to
-    # come back empty. After 15 finished batches, if fewer than
-    # early_abort_rate of tickers made it, the window is too hard — stop the
-    # remaining batches immediately (caller merges what we got with its cache).
-    progress = {"got": 0, "started": 0, "aborted": False}
+    # come back empty OR truncated (history only, no fresh bar). After 15 finished
+    # batches we stop the remaining batches immediately when either:
+    #   * < early_abort_rate of tickers returned at all (hard block), or
+    #   * < 25% of tickers returned a bar AFTER abort_after_date (stale/truncated
+    #     window — extra batches would only re-deliver bars the caller already has)
+    # The caller merges what we got with its cache, so aborting never loses data.
+    progress = {"got": 0, "started": 0, "fresh": 0, "aborted": False, "why": ""}
     lock = threading.Lock()
 
     def _fetch(chunk):
@@ -593,16 +597,28 @@ def _download_yahoo_batched(tickers, period="5y", batch_size=50, workers=4, star
             print(f"⚠️ {len(pending)} tickers still missing after 2 tries: "
                   f"{sample}{'…' if len(pending) > 8 else ''}")
         if early_abort_rate is not None:
+            fresh = 0
+            if abort_after_date is not None:
+                for t, df in out.items():
+                    if len(df) and df.index[-1] > abort_after_date:
+                        fresh += 1
             with lock:
                 progress["got"] += len(out)
+                progress["fresh"] += fresh
                 progress["started"] += len(chunk)
-                if (progress["started"] >= 15 * batch_size
-                        and progress["got"] / progress["started"] < early_abort_rate
-                        and not progress["aborted"]):
-                    progress["aborted"] = True
-                    print(f"⚠️ Yahoo early abort: {progress['got']}/{progress['started']} tickers "
-                          f"(<{early_abort_rate:.0%}) after {progress['started'] // batch_size} batches — "
-                          f"rate-limit window too hard, skipping the remaining batches")
+                if (progress["started"] >= 15 * batch_size and not progress["aborted"]):
+                    rate = progress["got"] / progress["started"]
+                    frate = progress["fresh"] / progress["started"]
+                    if rate < early_abort_rate:
+                        progress["aborted"] = True
+                        progress["why"] = f"only {rate:.0%} of tickers returned — rate-limit window too hard"
+                    elif frate < 0.25:
+                        progress["aborted"] = True
+                        progress["why"] = (f"only {progress['fresh']}/{progress['started']} tickers have a bar after "
+                                           f"{abort_after_date.date()} (stale/truncated window — holiday ok, throttle not)")
+                    if progress["aborted"]:
+                        print(f"⚠️ Yahoo early abort after {progress['started'] // batch_size} batches — "
+                              f"{progress['why']}, skipping the remaining batches")
         return out
 
     frames = {}
