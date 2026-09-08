@@ -1,0 +1,15 @@
+{
+  "generatedAt": "2026-09-08T04:26:36Z",
+  "generatedAtIST": "08.09.26 09:56 AM IST",
+  "scanName": "2Swing-Exp · EMA10 RETEST × VCP 11+",
+  "universeSize": 144,
+  "vcpScored": 15,
+  "minScore": 11,
+  "persistence": {
+    "window": 20,
+    "minSessions": 4,
+    "persistent": []
+  },
+  "hitCount": 0,
+  "hits": []
+}
