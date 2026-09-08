@@ -34,7 +34,7 @@ permissions:
 
 concurrency:
   group: 2swing-unified
-  cancel-in-progress: false
+  cancel-in-progress: true
 
 jobs:
   unified:
@@ -97,7 +97,7 @@ jobs:
         run: python run_desk.py rsvcp_desk
 
       - name: "5/5 Publish merged '2Swing' TV watchlist (always — desk failures stay visible)"
-        if: always()
+        if: always() && !cancelled()
         env:
           MERGED_LOCAL: "1"
           TV_WATCHLIST_NAME: "2Swing"
@@ -112,7 +112,7 @@ jobs:
         run: python publish_merged_2swing.py
 
       - name: Commit mirrors (audit trail)
-        if: always()
+        if: always() && !cancelled()
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
