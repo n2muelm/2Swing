@@ -1,0 +1,39 @@
+# 🔒 2Swing — CONDITIONS LOCK (08 Sep 2026)
+
+User order, 08 Sep 2026: *"ye conditions ko save and lock kar do ab change nahi
+karenge."* From this commit on, **every run starts with a lock check**
+(`lock_check.py`, first workflow step). If any file below differs by even one
+byte, the run is **REFUSED** — red, loud, nothing scans, nothing pushes.
+A silent condition change is structurally impossible now.
+
+## What is locked (sha256 pinned in `LOCK_HASHES.json`)
+
+| File | What it pins |
+|---|---|
+| `swing_engine.py` | Main 2Swing desk — 19 Chartink cash filters OR Mega-VCP 11/11 + coil (w1<w2<w3), dry-up, weekly SMA200, AI overlay (stage2+coil+dry+≥10+near 52w+RS), star logic, 5K qty rule |
+| `swing_engine_original.py` | Vendored original engine (shared helpers for desks) |
+| `doji_desk.py` | **2Swing-exp2 — DOJI-RETEST × VCP 11/12 (user-locked 22 Aug, RestorePoint2-exp2)**: VCP 11+, run-up ≥3%, EMA10 retest (band -2/+1%), hold above, doji body ≤30%/wicks ≥70%, guard ≤5% above EMA10. No weak-evening-star skip (doji-on-EMA10 = morning star, kept per user) |
+| `rsvcp_desk.py` | **2Swing-Exp — RS-VCP (user design)**: VCP 11+ · NIFTY > SMA50 regime · RS 6m > NIFTY · fresh 20d-high · EMA-ladder SL (close>EMA10→EMA20 else EMA50) |
+| `publish_merged_2swing.py` | Merged '2Swing' TV list — 7-section order, exact captions (doji: `⭐⭐⭐ 🟢 BUY Q … • SL … • SL ₹ … (EMA) • T1/T2 • ₹ • SYM`, max 3 stars, no clutter), desk-FAILED ⚠️ sections, stale-results (skipped-desk) gate, both TV accounts |
+| `run_desk.py` | Desk runner — crash → `<desk>.FAILED` + run continues (desks never hide each other) |
+| `fetch_market_data.py` | Market data: daily pkl cache + 4-day delta (early abort: hard-block <40% @15 batches, stale/truncated window <25% fresh @15 batches, median ticker date as freshness baseline), merge-never-replace, ≥70% accept, SEVERE <25% loud re-run note, ^NSEI guard |
+| `update_market_cache.py` | Cache publish + post-publish heal (15s probe → skip if window hard; else ≤200 missing tickers) |
+| `star_rating.py` | Star/rating helpers |
+| `chartink_to_tradingview.py` | TV push mechanics (headers, sessions, sizing) |
+| `requirements.txt` | Pinned deps (pandas==3.0.5, numpy==2.4.6, yfinance==1.7.0) — versions that produced the verified results |
+| `.github/workflows/2swing.yml` | The unified pipeline itself: 3 desks ALWAYS run (no pause, no switch, no if-gate on desks), one download, merged publish always, cache update always |
+| `.github/workflows/ci-tests.yml` | Test gate (must stay on) |
+| `lock_check.py` | This guard (so the guard itself can't be removed silently) |
+
+## Not locked (allowed to change, no conditions)
+`accounts.json` (TV credentials, stays in secrets), results JSONs, mirror files,
+`README/CHANGELOG/RESTORE_POINT`, `day1/`, `backups/`, `docs/`, `data/` reference
+tables (universe is fetched live from n2muelm/Stocks at run time), tests.
+
+## To change a locked file (only with explicit user approval)
+1. Make the edit.
+2. Update the pin in the SAME commit: `python3 -c "import hashlib,json; json.dump(hashlib.sha256(open('<file>','rb').read()).hexdigest())"` — or simply re-run the pin script and commit `LOCK_HASHES.json` together.
+3. Note the change in this file (what + why + user OK).
+
+Any lock violation shows up as a RED run with `🔒🚨 FILTER LOCK VIOLATION` in
+the step "🔒 Filter lock check" — you will always see it in Actions.
