@@ -37,6 +37,7 @@ tables (universe is fetched live from n2muelm/Stocks at run time), tests.
 3. Note the change in this file (what + why + user OK).
 
 ## Re-pin log
+- **08 Sep 2026 (night):** `.github/workflows/2swing.yml` re-pinned — 08 Sep (night): +Telegram failure alerts with EXACT error details (failed-step log tail, run link) — infrastructure only, zero condition change
 - **08 Sep 2026 (evening, audit):** `swing_engine.py` + `publish_merged_2swing.py` re-pinned —
   ONE metadata fix: the main desk's `latest_results.json.lastUpdated` was the runner's UTC
   wall time under an "IST" label (GH runners are UTC). No filter/score/condition byte changed.
