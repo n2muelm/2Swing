@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
-"""Unit tests for publish_merged_2swing.py — 7-section order (user, 07 Sep 2026)
-and 1:1 caption formats."""
+"""Unit tests for publish_merged_2swing.py — 7-section order (user, 08 Sep 2026:
+doji-retest FIRST) and 1:1 caption formats."""
 
 import unittest
 
@@ -116,9 +116,9 @@ class TestMainDesk(unittest.TestCase):
 
 
 class TestCompose(unittest.TestCase):
-    """Order contract (user, 07 Sep 2026):
-    1️⃣ 2Swing ⭐⭐⭐ → 2️⃣ 2Swing ⭐⭐ → 3️⃣ 2Swing-AI ⭐⭐⭐ → 4️⃣ 2Swing-AI ⭐⭐
-    → 5️⃣ 2Swing ⭐ → 6️⃣ 2Swing-exp2 → 7️⃣ 2Swing-Exp."""
+    """Order contract (user, 08 Sep 2026):
+    1️⃣ 2Swing-exp2 (doji-retest) → 2️⃣ 2Swing ⭐⭐⭐ → 3️⃣ 2Swing ⭐⭐ →
+    4️⃣ 2Swing-AI ⭐⭐⭐ → 5️⃣ 2Swing-AI ⭐⭐ → 6️⃣ 2Swing ⭐ → 7️⃣ 2Swing-Exp."""
 
     TAPE = [
         "###2Swing",
@@ -146,20 +146,20 @@ class TestCompose(unittest.TestCase):
     def test_new_seven_section_order(self):
         payload = pub.compose([("NSE:E2", "EXP2-ROW")], [("NSE:E", "EXP-ROW")], self.AI, self.TAPE, 5000)
         joined = "\n".join(payload)
-        i1 = joined.index("###1️⃣ 2Swing · ⭐⭐⭐")
-        i2 = joined.index("###2️⃣ 2Swing · ⭐⭐")
-        i3 = joined.index("###3️⃣ 2Swing-AI · ⭐⭐⭐")
-        i4 = joined.index("###4️⃣ 2Swing-AI · ⭐⭐")
-        i5 = joined.index("###5️⃣ 2Swing · ⭐")
-        i6 = joined.index("###6️⃣ 2Swing-exp2")
+        i1 = joined.index("###1️⃣ 2Swing-exp2")
+        i2 = joined.index("###2️⃣ 2Swing · ⭐⭐⭐")
+        i3 = joined.index("###3️⃣ 2Swing · ⭐⭐")
+        i4 = joined.index("###4️⃣ 2Swing-AI · ⭐⭐⭐")
+        i5 = joined.index("###5️⃣ 2Swing-AI · ⭐⭐")
+        i6 = joined.index("###6️⃣ 2Swing · ⭐")
         i7 = joined.index("###7️⃣ 2Swing-Exp")
         self.assertTrue(i1 < i2 < i3 < i4 < i5 < i6 < i7,
-                        "order must be 2Swing 3★ → 2★ → AI 3★ → AI 2★ → 2Swing 1★ → exp2 → Exp")
+                        "order must be doji → 2Swing 3★ → 2★ → AI 3★ → AI 2★ → 2Swing 1★ → Exp")
         self.assertTrue(
-            joined.index("NSE:T3") < joined.index("NSE:T2") < joined.index("NSE:A3")
-            < joined.index("NSE:A2") < joined.index("NSE:T1")
-            < joined.index("EXP2-ROW") < joined.index("EXP-ROW"),
-            "stocks must follow the 07 Sep sequence",
+            joined.index("EXP2-ROW") < joined.index("NSE:T3") < joined.index("NSE:T2")
+            < joined.index("NSE:A3") < joined.index("NSE:A2") < joined.index("NSE:T1")
+            < joined.index("EXP-ROW"),
+            "stocks must follow the 08 Sep sequence (doji first)",
         )
         seps = [x for x in payload if x.startswith("###🔶")]
         self.assertEqual(len(seps), len(set(seps)), "separators must be unique")
@@ -167,10 +167,20 @@ class TestCompose(unittest.TestCase):
     def test_dedupe_first_section_wins(self):
         ai = self.AI + ["###" + "🔶" * 26, "###AIDUP 🟢 row", "NSE:T3"]
         payload = pub.compose([], [], ai, list(self.TAPE), 5000)
-        # NSE:T3 exists in 1️⃣ (tape 3★) AND in AI — only the 1️⃣ copy may survive
+        # NSE:T3 exists in 2️⃣ (tape 3★) AND in AI — only the 2️⃣ copy may survive
         self.assertEqual(payload.count("NSE:T3"), 1)
         joined = "\n".join(payload)
-        self.assertTrue(joined.index("NSE:T3") < joined.index("###3️⃣ 2Swing-AI · ⭐⭐⭐"))
+        self.assertTrue(joined.index("NSE:T3") < joined.index("###4️⃣ 2Swing-AI · ⭐⭐⭐"))
+
+    def test_dedupe_doji_section_wins_over_tape(self):
+        # doji is 1️⃣ now — a symbol in BOTH doji and the main tape must appear
+        # only once, in the doji section (first-section-wins).
+        payload = pub.compose([("NSE:T3", "DOJI-ROW")], [], [], list(self.TAPE), 5000)
+        self.assertEqual(payload.count("NSE:T3"), 1)
+        joined = "\n".join(payload)
+        self.assertTrue(joined.index("NSE:T3") < joined.index("###2️⃣ 2Swing · ⭐⭐⭐"),
+                        "doji copy must come first")
+        self.assertIn("DOJI-ROW", joined)
 
     def test_empty_desk_notes(self):
         payload = pub.compose([], [], [], [], 5000)
@@ -193,8 +203,9 @@ class TestCompose(unittest.TestCase):
             5000,
         )
         joined = "\n".join(payload)
-        self.assertTrue(joined.index("###SWING-ROW") < joined.index("###3️⃣ 2Swing-AI · ⭐⭐⭐"))
-        self.assertTrue(joined.index("###AI-ROW") < joined.index("###4️⃣ 2Swing-AI · ⭐⭐"))
+        self.assertTrue(joined.index("###SWING-ROW") < joined.index("###4️⃣ 2Swing-AI · ⭐⭐⭐"))
+        self.assertTrue(joined.index("###AI-ROW") < joined.index("###5️⃣ 2Swing-AI · ⭐⭐"))
+        self.assertTrue(joined.index("EXP2-ROW") < joined.index("###2️⃣ 2Swing · ⭐⭐⭐"))
         self.assertTrue(joined.index("EXP2-ROW") < joined.index("EXP-ROW"))
 
     def test_compose_for_account_uses_account_sized_tape(self):
