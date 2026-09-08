@@ -2,7 +2,7 @@
  "locked_on": "2026-09-08",
  "note": "user: 'conditions ko save and lock kar do ab change nahi karenge' \u2014 any change = red run. 08 Sep audit: ONE metadata re-pin (lastUpdated UTC\u2192IST fix + generatedAt; no condition touched)",
  "files": {
-  ".github/workflows/2swing.yml": "1ae8b21c6989ef49d745f4013f601b55f017c0ee9c30941d32fa85272dfc650b",
+  ".github/workflows/2swing.yml": "cecebf2f3ec16eb65e30fe2b0eef60682a252163ad9f1f0dcb1b385d3826ac30",
   ".github/workflows/ci-tests.yml": "cda09eaa2015ed8720a1eb4745c95f109b8b9dc2af987bb82ace606fbcf55741",
   "swing_engine.py": "2b1f036b0827ca1b74411bee0e80dbd25437fe5bc649a9e24c618109404ffa44",
   "swing_engine_original.py": "020b54a8cdd675e3c2bf7797e9356d16a2c190bd033efea9e014e602fdabbc12",
