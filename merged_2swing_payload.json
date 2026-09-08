@@ -1,6 +1,6 @@
 {
-  "generatedAt": "2026-09-07T18:52:51Z",
-  "generatedAtIST": "08.09.26 12:22 AM IST",
+  "generatedAt": "2026-09-08T01:15:58Z",
+  "generatedAtIST": "08.09.26 06:45 AM IST",
   "watchlist": "2Swing",
   "deskOrder": [
     "2Swing ⭐⭐⭐",
@@ -13,11 +13,11 @@
   ],
   "publisherBranch": "exp2",
   "deskRowCounts": {
-    "2Swing-exp2": 0,
+    "2Swing-exp2": 15,
     "2Swing-Exp": 0
   },
   "lines": [
-    "###Last updated: 08.09.26 12:22 AM IST",
+    "###Last updated: 08.09.26 06:45 AM IST",
     "###₹5000 risk per stock (2Swing desk: A1 ₹5K · A2 ₹1K)",
     "###2Swing — order: 2Swing ⭐⭐⭐ → 2Swing ⭐⭐ → 2Swing-AI ⭐⭐⭐ → 2Swing-AI ⭐⭐ → 2Swing ⭐ → 2Swing-exp2 → 2Swing-Exp (user, 07 Sep 2026)",
     "###🔶🔶🔶🔶🔶🔶🔶🔶🔶🔶🔶🔶🔶🔶🔶🔶🔶🔶🔶🔶🔶🔶",
@@ -100,8 +100,19 @@
     "###5️⃣ 2Swing · ⭐ · main engine · branch main",
     "###0 2Swing ⭐ picks right now",
     "###🔶🔶🔶🔶🔶🔶🔶🔶🔶🔶🔶🔶🔶🔶🔶🔶🔶🔶🔶🔶🔶🔶🔶🔶🔶🔶🔶",
-    "###6️⃣ 2Swing-exp2 · 🔥 DOJI-RETEST × VCP 11/12 · branch exp2 (LOCKED) · 0",
-    "###0 doji-retest × VCP 11/12 setups right now",
+    "###6️⃣ 2Swing-exp2 · 🔥 DOJI-RETEST × VCP 11/12 · branch exp2 (LOCKED) · 15",
+    "###⭐⭐⭐ 🔥 EMA10-DOJI x11 🔁×3 🟢 BUY Q 500 • SL 10 • SL ₹ 368 • T1 ₹ 398 • T2 ₹ 408 • ₹ 378 • EMA10 ₹370.58 • SUVEN",
+    "NSE:SUVEN",
+    "###⭐⭐⭐ ⭐ EMA10-RETEST x11 🔁×2 🟢 BUY Q 80 • SL 58 • SL ₹ 1521 • T1 ₹ 1695 • T2 ₹ 1753 • ₹ 1579 • EMA10 ₹1527.56 • KRN",
+    "NSE:KRN",
+    "###⭐⭐⭐ ⭐ EMA10-RETEST x11 🟢 BUY Q 500 • SL 10 • SL ₹ 394 • T1 ₹ 424 • T2 ₹ 434 • ₹ 404 • EMA10 ₹394.43 • ACMESOLAR",
+    "NSE:ACMESOLAR",
+    "###⭐⭐⭐ ⭐ EMA10-RETEST x11 🟢 BUY Q 1000 • SL 5 • SL ₹ 888 • T1 ₹ 903 • T2 ₹ 908 • ₹ 893 • EMA10 ₹892.3 • ANTHEM",
+    "NSE:ANTHEM",
+    "###⭐⭐⭐ ⭐ EMA10-RETEST x11 🟢 BUY Q 2500 • SL 2 • SL ₹ 131 • T1 ₹ 137 • T2 ₹ 139 • ₹ 133 • EMA10 ₹129.83 • EDELWEISS",
+    "NSE:EDELWEISS",
+    "###⭐⭐⭐ ⭐ EMA10-RETEST x11 🟢 BUY Q 70 • SL 71 • SL ₹ 1704 • T1 ₹ 1917 • T2 ₹ 1988 • ₹ 1775 • EMA10 ₹1689.64 • RPEL",
+    "NSE:RPEL",
     "###🔶🔶🔶🔶🔶🔶🔶🔶🔶🔶🔶🔶🔶🔶🔶🔶🔶🔶🔶🔶🔶🔶🔶🔶🔶🔶🔶🔶",
     "###7️⃣ 2Swing-Exp · RS-VCP SWING · user design · EMA-ladder SL · branch exp · 0",
     "###0 RS-VCP setups right now (regime gate may be closed)"

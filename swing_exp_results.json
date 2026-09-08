@@ -1,72 +1,241 @@
 {
-  "generatedAt": "2026-09-07T18:52:50Z",
-  "generatedAtIST": "08.09.26 12:22 AM IST",
-  "scanName": "2Swing-Exp · RS-VCP SWING",
-  "universeSize": 1384,
-  "sectorPrefilter": {
-    "strong": [
-      "Health technology",
-      "Distribution services",
-      "Electronic technology",
-      "Process industries"
-    ],
-    "allowed": [
-      "Commercial services",
-      "Consumer durables",
-      "Consumer non-durables",
-      "Distribution services",
-      "Electronic technology",
-      "Energy minerals",
-      "Finance",
-      "Health services",
-      "Health technology",
-      "Non-energy minerals",
-      "Process industries",
-      "Producer manufacturing",
-      "Retail trade",
-      "Technology services",
-      "Transportation"
-    ],
-    "skipped": [
-      "Miscellaneous",
-      "Industrial services",
-      "Utilities",
-      "Communications",
-      "Consumer services"
-    ],
-    "n_sectors": 20,
-    "keep_fraction": 0.75,
-    "sector_median_rs_pts": {
-      "Health technology": 16.153,
-      "Distribution services": 11.446,
-      "Electronic technology": 10.352,
-      "Process industries": 6.217,
-      "Producer manufacturing": 6.152,
-      "Non-energy minerals": 4.665,
-      "Retail trade": 4.331,
-      "Finance": 4.307,
-      "Health services": 3.86,
-      "Transportation": 2.874,
-      "Technology services": 2.506,
-      "Consumer non-durables": 2.179,
-      "Energy minerals": 1.95,
-      "Commercial services": -0.005,
-      "Consumer durables": -0.242,
-      "Miscellaneous": -1.184,
-      "Industrial services": -2.323,
-      "Utilities": -2.486,
-      "Communications": -3.408,
-      "Consumer services": -4.806
-    }
-  },
+  "generatedAt": "2026-09-08T01:15:56Z",
+  "generatedAtIST": "08.09.26 06:45 AM IST",
+  "scanName": "2Swing-Exp · EMA10 RETEST × VCP 11+",
+  "universeSize": 2593,
+  "vcpScored": 143,
+  "minScore": 11,
   "persistence": {
     "window": 20,
     "minSessions": 4,
     "persistent": []
   },
-  "regime": "off",
-  "minScore": 11,
-  "slMode": "ema_ladder",
-  "signalCount": 0,
-  "signals": []
+  "hitCount": 15,
+  "hits": [
+    {
+      "symbol": "ACMESOLAR",
+      "score": 11,
+      "retest": {
+        "retestDate": "2026-09-01",
+        "ema10": 394.43,
+        "low": 394.25,
+        "close": 403.7,
+        "lowVsEmaPct": -0.04,
+        "doji": false,
+        "lastClose": 418.0,
+        "lastExtPct": 4.42
+      },
+      "repeatInWindow": 1
+    },
+    {
+      "symbol": "AEROFLEX",
+      "score": 11,
+      "retest": {
+        "retestDate": "2026-09-04",
+        "ema10": 526.48,
+        "low": 527.1,
+        "close": 537.45,
+        "lowVsEmaPct": 0.12,
+        "doji": true,
+        "lastClose": 537.45,
+        "lastExtPct": 2.08
+      },
+      "repeatInWindow": 2
+    },
+    {
+      "symbol": "ANTHEM",
+      "score": 11,
+      "retest": {
+        "retestDate": "2026-08-31",
+        "ema10": 892.3,
+        "low": 888.0,
+        "close": 893.05,
+        "lowVsEmaPct": -0.48,
+        "doji": false,
+        "lastClose": 934.05,
+        "lastExtPct": 1.87
+      },
+      "repeatInWindow": 1
+    },
+    {
+      "symbol": "AUROPHARMA",
+      "score": 11,
+      "retest": {
+        "retestDate": "2026-09-04",
+        "ema10": 1649.23,
+        "low": 1622.6,
+        "close": 1653.1,
+        "lowVsEmaPct": -1.61,
+        "doji": false,
+        "lastClose": 1653.1,
+        "lastExtPct": 0.23
+      },
+      "repeatInWindow": 1
+    },
+    {
+      "symbol": "BALRAMCHIN",
+      "score": 11,
+      "retest": {
+        "retestDate": "2026-09-04",
+        "ema10": 679.85,
+        "low": 682.5,
+        "close": 690.6,
+        "lowVsEmaPct": 0.39,
+        "doji": false,
+        "lastClose": 711.55,
+        "lastExtPct": 3.78
+      },
+      "repeatInWindow": 1
+    },
+    {
+      "symbol": "CHENNPETRO",
+      "score": 11,
+      "retest": {
+        "retestDate": "2026-09-07",
+        "ema10": 1407.15,
+        "low": 1417.0,
+        "close": 1430.2,
+        "lowVsEmaPct": 0.7,
+        "doji": false,
+        "lastClose": 1430.2,
+        "lastExtPct": 1.64
+      },
+      "repeatInWindow": 2
+    },
+    {
+      "symbol": "COMSYN",
+      "score": 11,
+      "retest": {
+        "retestDate": "2026-09-01",
+        "ema10": 287.46,
+        "low": 290.0,
+        "close": 304.35,
+        "lowVsEmaPct": 0.88,
+        "doji": true,
+        "lastClose": 301.3,
+        "lastExtPct": 2.45
+      },
+      "repeatInWindow": 1
+    },
+    {
+      "symbol": "DCBBANK",
+      "score": 11,
+      "retest": {
+        "retestDate": "2026-09-07",
+        "ema10": 216.11,
+        "low": 218.05,
+        "close": 221.31,
+        "lowVsEmaPct": 0.9,
+        "doji": true,
+        "lastClose": 221.31,
+        "lastExtPct": 2.41
+      },
+      "repeatInWindow": 1
+    },
+    {
+      "symbol": "DIVISLAB",
+      "score": 11,
+      "retest": {
+        "retestDate": "2026-09-07",
+        "ema10": 9109.13,
+        "low": 9119.5,
+        "close": 9315.0,
+        "lowVsEmaPct": 0.11,
+        "doji": false,
+        "lastClose": 9315.0,
+        "lastExtPct": 2.26
+      },
+      "repeatInWindow": 1
+    },
+    {
+      "symbol": "EDELWEISS",
+      "score": 11,
+      "retest": {
+        "retestDate": "2026-09-07",
+        "ema10": 129.83,
+        "low": 130.51,
+        "close": 132.72,
+        "lowVsEmaPct": 0.52,
+        "doji": false,
+        "lastClose": 132.72,
+        "lastExtPct": 2.22
+      },
+      "repeatInWindow": 1
+    },
+    {
+      "symbol": "ICIL",
+      "score": 11,
+      "retest": {
+        "retestDate": "2026-09-04",
+        "ema10": 438.94,
+        "low": 436.3,
+        "close": 449.8,
+        "lowVsEmaPct": -0.6,
+        "doji": false,
+        "lastClose": 449.8,
+        "lastExtPct": 2.47
+      },
+      "repeatInWindow": 1
+    },
+    {
+      "symbol": "KRN",
+      "score": 11,
+      "retest": {
+        "retestDate": "2026-09-04",
+        "ema10": 1527.56,
+        "low": 1521.2,
+        "close": 1578.7,
+        "lowVsEmaPct": -0.42,
+        "doji": false,
+        "lastClose": 1578.7,
+        "lastExtPct": 3.35
+      },
+      "repeatInWindow": 2
+    },
+    {
+      "symbol": "PREMIERPOL",
+      "score": 11,
+      "retest": {
+        "retestDate": "2026-09-03",
+        "ema10": 89.9,
+        "low": 89.6,
+        "close": 92.35,
+        "lowVsEmaPct": -0.34,
+        "doji": false,
+        "lastClose": 95.36,
+        "lastExtPct": 4.91
+      },
+      "repeatInWindow": 2
+    },
+    {
+      "symbol": "RPEL",
+      "score": 11,
+      "retest": {
+        "retestDate": "2026-09-02",
+        "ema10": 1689.64,
+        "low": 1704.2,
+        "close": 1774.6,
+        "lowVsEmaPct": 0.86,
+        "doji": false,
+        "lastClose": 1807.2,
+        "lastExtPct": 3.86
+      },
+      "repeatInWindow": 1
+    },
+    {
+      "symbol": "SUVEN",
+      "score": 11,
+      "retest": {
+        "retestDate": "2026-09-03",
+        "ema10": 370.58,
+        "low": 367.75,
+        "close": 378.35,
+        "lowVsEmaPct": -0.76,
+        "doji": true,
+        "lastClose": 378.0,
+        "lastExtPct": 1.63
+      },
+      "repeatInWindow": 3
+    }
+  ]
 }
