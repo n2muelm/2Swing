@@ -147,6 +147,13 @@ class SwingEngineTests(unittest.TestCase):
         self.assertIn("BBB.NS", frames)
         self.assertGreaterEqual(state["calls"], 2, "empty tickers must be retried")
 
+    def test_build_watchlist_payload_total_stocks(self):
+        # 08 Sep 2026: 'Last updated' line must carry the total stock count
+        ai = [{"clean_symbol": "AAA", "ai_stars": 3, "sl_pts": 5, "sl_price": 95, "price": 100}]
+        rest = [{"clean_symbol": "BBB", "stars": 4, "sl_pts": 10, "sl_price": 490, "price": 500}]
+        p = se.build_watchlist_payload(ai, rest, risk=5000)
+        self.assertIn("· Total Stocks 2", p[0])
+
     def test_weak_evening_star_gate(self):
         # 08 Sep 2026 (user, OBEROIRLTY 07 Sep shape): bearish star-like last
         # candle closing below all prev-3 closes → weak → skipped.
