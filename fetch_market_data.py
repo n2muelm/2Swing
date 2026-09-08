@@ -26,12 +26,12 @@ def main() -> int:
         return 1
 
     tv_meta = {}
-    for i in range(0, len(symbols), 150):
-        tv_meta.update(se.fetch_tradingview_pdl_pdh(symbols[i:i + 150]))
+    for i in range(0, len(symbols), 250):
+        tv_meta.update(se.fetch_tradingview_pdl_pdh(symbols[i:i + 250]))
     print(f"📡 TV PDL/PDH meta: {len(tv_meta)} symbols")
 
     yf_tickers = [f"{s}.NS" for s in symbols] + ["^NSEI"]
-    frames = se._download_yahoo_batched(yf_tickers, period="5y", batch_size=80)
+    frames = se._download_yahoo_batched(yf_tickers, period="5y", batch_size=50, workers=4)
 
     with gzip.open(out, "wb") as f:
         pickle.dump({"symbols": symbols, "frames": frames, "tv_meta": tv_meta}, f)
