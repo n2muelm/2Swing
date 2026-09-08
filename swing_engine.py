@@ -612,8 +612,11 @@ def format_watchlist_header(item, stars=None):
 def _download_yahoo_batched(tickers, period="5y", batch_size=80, workers=3):
     """Download Yahoo daily bars in chunks so a 1,000+ NSE universe fits in
     Actions. Chunks run in PARALLEL (3 workers) — identical data and filters
-    to the old sequential loop, just 2-3x faster wall-clock. A failed chunk
-    is retried once, then skipped (same tolerance as before)."""
+    to the old sequential loop, just 2-3x faster wall-clock.
+    08 Sep 2026 (data-integrity fix): Yahoo rate-limiting often returns
+    all-NaN frames WITHOUT raising, so a batch is retried (10s/20s backoff)
+    whenever any of its tickers come back empty — not only on exceptions.
+    Up to 3 attempts per batch; final missing tickers are logged loudly."""
     import time
     from concurrent.futures import ThreadPoolExecutor, as_completed
 
@@ -622,28 +625,43 @@ def _download_yahoo_batched(tickers, period="5y", batch_size=80, workers=3):
     n_batches = len(chunks)
 
     def _fetch(chunk):
-        for attempt in (1, 2):
+        out = {}
+        pending = list(chunk)
+        for attempt in (1, 2, 3):
             try:
                 data = yf.download(
-                    chunk, period=period, interval="1d", group_by="ticker",
+                    pending, period=period, interval="1d", group_by="ticker",
                     progress=False, threads=False, auto_adjust=False,
                 )
-                break
             except Exception as exc:
-                if attempt == 2:
-                    print(f"⚠️ Yahoo batch failed twice, skipped: {exc}")
-                    return {}
-                print(f"⚠️ Yahoo batch failed ({exc}) — retrying once...")
-                time.sleep(3)
-        out = {}
-        for tkr in chunk:
-            try:
-                df = data if len(chunk) == 1 else data[tkr]
-                df = df.dropna(subset=["Close"])
-                if len(df) >= 50:
-                    out[tkr] = df
-            except Exception:
+                if attempt == 3:
+                    print(f"⚠️ Yahoo batch failed 3x, skipped {len(pending)}: {exc}")
+                    return out
+                time.sleep(3 * attempt)
                 continue
+            still = []
+            for tkr in pending:
+                try:
+                    df = data if len(pending) == 1 else data[tkr]
+                    df = df.dropna(subset=["Close"])
+                    if len(df) >= 50:
+                        out[tkr] = df
+                    else:
+                        still.append(tkr)
+                except Exception:
+                    continue
+            if not still:
+                pending = []
+                break
+            if attempt < 3:
+                print(f"⚠️ Yahoo batch: {len(still)}/{len(pending)} tickers empty "
+                      f"(rate-limit?) — retry {attempt} after {10 * attempt}s")
+                time.sleep(10 * attempt)
+                pending = still
+        if pending:
+            sample = ", ".join(pending[:8])
+            print(f"⚠️ {len(pending)} tickers still missing after 3 tries: "
+                  f"{sample}{'…' if len(pending) > 8 else ''}")
         return out
 
     frames = {}
@@ -655,7 +673,11 @@ def _download_yahoo_batched(tickers, period="5y", batch_size=80, workers=3):
                 frames.update(fut.result())
             except Exception:
                 continue
-    print(f"📥 Yahoo done: {len(frames)} tickers with >=50 daily bars")
+    missing = total - len(frames)
+    if missing:
+        print(f"⚠️ Yahoo data incomplete: {len(frames)}/{total} usable ({missing} missing)")
+    else:
+        print(f"📥 Yahoo done: {len(frames)} tickers with >=50 daily bars (complete)")
     return frames
 
 
