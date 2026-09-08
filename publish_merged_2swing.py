@@ -331,21 +331,62 @@ def _dedupe_ticker_lines(lines: list[str], seen_tickers: set) -> list[str]:
     return out
 
 
+STALE_AFTER_HOURS = 3.0  # a desk that ran in THIS run wrote its JSON seconds ago
+
+
+def _desk_file_ts(data: dict | None):
+    """Timestamp of a desk results file (UTC-aware). generatedAt (ISO UTC) or
+    lastUpdated ('08.09.26 12:49 PM IST'). None if absent/unparseable."""
+    if not data:
+        return None
+    ga = data.get("generatedAt")
+    if isinstance(ga, str):
+        try:
+            return datetime.fromisoformat(ga.replace("Z", "+00:00"))
+        except ValueError:
+            pass
+    lu = data.get("lastUpdated")
+    if isinstance(lu, str):
+        try:
+            return datetime.strptime(lu.strip(), "%d.%m.%y %I:%M %p IST").replace(
+                tzinfo=timezone(timedelta(hours=5, minutes=30)))
+        except ValueError:
+            pass
+    return None
+
+
 def load_local_desk_data(directory: str) -> tuple[dict | None, dict | None, dict | None, list]:
     """08 Sep 2026 merge: unified run reads all three desks from LOCAL json files
     (same run, no GitHub cross-branch reads). A missing/corrupt file means that
-    desk crashed — it lands in the returned `failed` list so the TV list and the
-    log show the failure instead of a silent zero."""
-    def _read(name: str) -> dict | None:
-        path = os.path.join(directory, name)
+    desk crashed; a file OLDER than STALE_AFTER_HOURS means the desk was SKIPPED
+    this run (an earlier step failed — GH Actions skips the remaining steps).
+    Both land in the returned `failed` list so the TV list and the log show the
+    failure instead of pushing a stale list under a fresh 'Last updated'."""
+    def _read(fname: str) -> dict | None:
+        path = os.path.join(directory, fname)
         try:
             with open(path, encoding="utf-8") as fh:
                 return json.load(fh)
         except (FileNotFoundError, json.JSONDecodeError):
             return None
-    exp2_data = _read(EXP_RESULTS_FILE)     # doji_desk.py (desk 1)
-    exp_data = _read(RSVCP_RESULTS_FILE)    # rsvcp_desk.py (desk 2)
-    main_data = _read(MAIN_RESULTS_PATH)    # swing_engine main desk
+
+    def _fresh(label: str, data: dict | None) -> dict | None:
+        ts = _desk_file_ts(data)
+        if ts is None:
+            print(f"   ⚠️ {label}: results file has no parseable timestamp — "
+                  f"treated as SKIPPED (a stale list will NOT be pushed)")
+            return None
+        age_h = (datetime.now(timezone.utc) - ts).total_seconds() / 3600.0
+        if age_h > STALE_AFTER_HOURS:
+            print(f"   ⚠️ {label}: results file is {age_h:.1f}h old — desk SKIPPED this run "
+                  f"(an earlier step failed). Marked FAILED: the TV list will show the "
+                  f"⚠️ line, not a stale list under a fresh timestamp.")
+            return None
+        return data
+
+    exp2_data = _fresh(DESK_EXP2_NAME, _read(EXP_RESULTS_FILE))   # doji_desk.py (desk 1)
+    exp_data = _fresh(DESK_EXP_NAME, _read(RSVCP_RESULTS_FILE))   # rsvcp_desk.py (desk 2)
+    main_data = _fresh("2Swing main", _read(MAIN_RESULTS_PATH))   # swing_engine main desk
     failed = [name for name, d in ((DESK_EXP2_NAME, exp2_data),
                                    (DESK_EXP_NAME, exp_data),
                                    ("2Swing", main_data)) if d is None]
