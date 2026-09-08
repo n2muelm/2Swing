@@ -189,7 +189,7 @@ def main() -> int:
                 print("⚠️ DELTA SUSPECT: delta updated NO ticker (holiday is ok — hard throttle is not). "
                       "Check per-batch retry logs above; if batches were mostly empty, re-run once.")
             frames = merged
-        else:
+        elif got >= 0.25 * len(yf_tickers):
             print(f"⚠️ DELTA FAILED: only {got}/{len(yf_tickers)} tickers returned in the delta window "
                   f"(transient rate-limit) — full 5-year fallback, MERGED into the cache "
                   f"(the output can never be thinner than the cache it started from)")
@@ -197,6 +197,15 @@ def main() -> int:
             merged, stats = merge_delta(prev["frames"], full)
             print(f"🔁 fallback merged into cache: {stats['updated']} tickers refreshed | "
                   f"{stats['unchanged']} kept from cache | → {len(merged)} total frames")
+            frames = merged
+        else:
+            # severe throttle window: a full 5y download would fail the same way
+            # (same IP, same window) — don't burn ~3 min on a doomed download.
+            merged, stats = merge_delta(prev["frames"], frames)
+            print(f"⚠️ SEVERE THROTTLE: delta returned only {got}/{len(yf_tickers)} tickers "
+                  f"(<25%) — full fallback skipped. List is based on the cache "
+                  f"({stats['unchanged']} tickers kept) + partial delta; "
+                  f"RE-RUN the workflow in ~15-30 min for a complete refresh.")
             frames = merged
     else:
         why = prev_reason if prev is None else stale_reason
