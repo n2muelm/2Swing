@@ -592,12 +592,10 @@ def categorize_pattern(pattern_name: str) -> str:
         return "DOJI & SPINNING TOP"
 
 def format_watchlist_header(item, stars=None):
-    """TradingView Watchlist header with EMA ladder SL label:
-    ⭐⭐⭐ 🟢 BUY Q 100 • SL 50 • SL ₹1335 (EMA20) • T1 ₹... • ₹1385 • HAMMER [VCP COIL]
-    (GOAT tail removed 07 Sep 2026 — user)
+    """TradingView Watchlist header — uncluttered (user, 08 Sep 2026):
+    ⭐⭐⭐ 🟢 BUY Q 100 • SL 50 • SL ₹ 1335 (EMA20) • T1 ₹... • T2 ₹... • ₹ 1385
+    Max 3 stars; no candle/buildup/tag tail (GOAT tail removed 07 Sep 2026).
     """
-    tag = item.get("context_tag", "[VCP COIL]")
-    buildup_tag = f"⭐ {item['buildup']} • " if item.get("buildup") else ""
     stars_val = stars if stars is not None else item.get("stars", item.get("ema_stars", 3))
     t1 = item.get("t1")
     t2 = item.get("t2")
@@ -607,7 +605,7 @@ def format_watchlist_header(item, stars=None):
     qty_disp = item.get('qty') or 0
     return (
         f"{display_stars(stars_val)} 🟢 BUY Q {qty_disp} • SL {item['sl_pts']} • SL ₹ {item['sl_price']} ({sl_label})"
-        f"{tgt} • ₹ {item['price']} • {buildup_tag}{item['candle']} {tag}"
+        f"{tgt} • ₹ {item['price']}"
     )
 
 
