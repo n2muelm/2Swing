@@ -614,9 +614,13 @@ def _download_yahoo_batched(tickers, period="5y", batch_size=80, workers=3):
     Actions. Chunks run in PARALLEL (3 workers) — identical data and filters
     to the old sequential loop, just 2-3x faster wall-clock.
     08 Sep 2026 (data-integrity fix): Yahoo rate-limiting often returns
-    all-NaN frames WITHOUT raising, so a batch is retried (10s/20s backoff)
-    whenever any of its tickers come back empty — not only on exceptions.
-    Up to 3 attempts per batch; final missing tickers are logged loudly."""
+    all-NaN frames WITHOUT raising, so a batch is retried whenever any of
+    its tickers come back empty — not only on exceptions.
+    08 Sep 2026 PM (speed fix): ladder capped at 2 attempts / ONE 15s
+    backoff — the old 3-attempt 10s/20s ladder added ~5.5 min of pure
+    sleeping per run under hard rate-limit windows (shared Actions IPs);
+    one 15s retry recovers the usual transient empties at half the wait.
+    Final missing tickers are still logged loudly."""
     import time
     from concurrent.futures import ThreadPoolExecutor, as_completed
 
@@ -627,17 +631,17 @@ def _download_yahoo_batched(tickers, period="5y", batch_size=80, workers=3):
     def _fetch(chunk):
         out = {}
         pending = list(chunk)
-        for attempt in (1, 2, 3):
+        for attempt in (1, 2):
             try:
                 data = yf.download(
                     pending, period=period, interval="1d", group_by="ticker",
                     progress=False, threads=False, auto_adjust=False,
                 )
             except Exception as exc:
-                if attempt == 3:
-                    print(f"⚠️ Yahoo batch failed 3x, skipped {len(pending)}: {exc}")
+                if attempt == 2:
+                    print(f"⚠️ Yahoo batch failed 2x, skipped {len(pending)}: {exc}")
                     return out
-                time.sleep(3 * attempt)
+                time.sleep(3)
                 continue
             still = []
             for tkr in pending:
@@ -653,14 +657,14 @@ def _download_yahoo_batched(tickers, period="5y", batch_size=80, workers=3):
             if not still:
                 pending = []
                 break
-            if attempt < 3:
+            if attempt < 2:
                 print(f"⚠️ Yahoo batch: {len(still)}/{len(pending)} tickers empty "
-                      f"(rate-limit?) — retry {attempt} after {10 * attempt}s")
-                time.sleep(10 * attempt)
+                      f"(rate-limit?) — 1 retry after 15s")
+                time.sleep(15)
                 pending = still
         if pending:
             sample = ", ".join(pending[:8])
-            print(f"⚠️ {len(pending)} tickers still missing after 3 tries: "
+            print(f"⚠️ {len(pending)} tickers still missing after 2 tries: "
                   f"{sample}{'…' if len(pending) > 8 else ''}")
         return out
 
