@@ -445,6 +445,8 @@ def build_2swing_watchlist_symbols(
                 )
             final_list.append(f"###{row['tvwl_line']}")
         final_list.append(tv_symbol)
+    total_stocks = sum(1 for l in final_list if not l.startswith("###"))
+    final_list[0] = f"{final_list[0]} · Total Stocks {total_stocks}"
     return final_list
 
 
