@@ -22,6 +22,18 @@ def make_frame(start, n, close0=100.0, step=1.0):
     }, index=idx)
 
 
+def _last_market_day():
+    """Most recent weekday <= today (IST) — the newest bar date the market
+    could have. Used instead of hard-coded dates so these tests never rot
+    with the calendar (09 Sep 2026: hard-coded 2026-09-08 fixture failed
+    once IST rolled to 09 Sep)."""
+    from zoneinfo import ZoneInfo
+    today = pd.Timestamp.now(tz=ZoneInfo("Asia/Kolkata")).normalize().tz_localize(None)
+    while today.dayofweek >= 5:
+        today -= pd.Timedelta(days=1)
+    return today
+
+
 class TestMergeDelta(unittest.TestCase):
     def test_normal_delta_appends_new_days(self):
         old = {"A.NS": make_frame("2026-08-20", 7)}          # ends Aug 28
@@ -82,20 +94,27 @@ class TestMergeDelta(unittest.TestCase):
 
 
 class TestValidatePrevPkl(unittest.TestCase):
-    def _prev(self, last_day="2026-09-08", n_tickers=100):
-        nifty = make_frame("2026-06-01", 70)
-        nifty = nifty[nifty.index <= pd.Timestamp(last_day)]
+    def _prev(self, last_day=None, n_tickers=100):
+        if last_day is None:
+            last_day = _last_market_day()
+        # 70 business days ENDING at last_day (previously a fixed-start frame
+        # whose end date drifted stale as the calendar moved)
+        idx = pd.bdate_range(end=pd.Timestamp(last_day), periods=70)
+        nifty = pd.DataFrame({
+            "Open": [100.0] * 70, "High": [100.0] * 70, "Low": [100.0] * 70,
+            "Close": [100.0 + i for i in range(70)], "Volume": [1e6] * 70,
+        }, index=idx)
         frames = {"^NSEI": nifty}
         for i in range(n_tickers):
             frames[f"T{i}.NS"] = make_frame("2026-06-01", 70)
         return {"frames": frames, "symbols": [f"T{i}" for i in range(n_tickers)]}
 
     def test_fresh_cache_valid(self):
-        prev = self._prev("2026-09-08")
+        prev = self._prev()   # last bar = most recent market day (<= 2d old)
         self.assertIsNone(fmd.validate_prev_pkl(prev, prev["symbols"]))
 
     def test_stale_cache_rejected(self):
-        prev = self._prev("2026-09-01")   # 7d old vs "today" 2026-09-08
+        prev = self._prev(_last_market_day() - pd.Timedelta(days=7))   # 7d old
         reason = fmd.validate_prev_pkl(prev, prev["symbols"])
         self.assertIsNotNone(reason)
         self.assertIn("stale", reason)
