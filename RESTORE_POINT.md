@@ -1,3 +1,13 @@
+# RestorePoint3 — 2Swing (09 Sep 2026)
+
+User-requested restore point (09 Sep 2026) — family snapshot alongside 1Pre/2Swing/3Nifty/7Vol. Native VCP engine + Chartink merge — verified working (previous: RestorePoint2, 16 Aug).
+
+## How to roll back
+```bash
+git fetch --all --tags
+git reset --hard RestorePoint3
+```
+
 # RestorePoint2 — 2Swing (16 Aug 2026)
 
 Verified-working snapshot.
