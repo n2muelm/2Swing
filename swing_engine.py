@@ -726,6 +726,99 @@ def _download_yahoo_batched(tickers, period="5y", batch_size=50, workers=4, star
     return frames
 
 
+class NSEBlocked(Exception):
+    """NSE is refusing requests from this network (403) — stop hammering."""
+
+
+def _nse_session():
+    """Browser-like session + warm-up so NSE's CDN (Akamai) serves us."""
+    s = requests.Session()
+    s.headers.update({
+        "User-Agent": ("Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 "
+                       "(KHTML, like Gecko) Chrome/119.0.0.0 Safari/537.36"),
+        "Accept": "application/json, text/plain, */*",
+        "Accept-Language": "en-US,en;q=0.9",
+        "Referer": "https://www.nseindia.com/",
+        "Connection": "keep-alive",
+    })
+    for _ in range(3):
+        try:
+            if s.get("https://www.nseindia.com/", timeout=15).status_code != 403:
+                break
+        except Exception:
+            pass
+        time.sleep(2)
+    return s
+
+
+def fetch_nse_history(symbol, start, end, session=None):
+    """NSE official daily OHLCV for ONE symbol (fills Yahoo coverage gaps).
+    Returns DataFrame[date-indexed: Open,High,Low,Close,Volume] or None.
+    Raises NSEBlocked on 403 so the caller can stop hammering a blocked network.
+    Loud on every failure — never silent (engine convention)."""
+    s = session or _nse_session()
+    r = s.get("https://www.nseindia.com/api/historical/cm/equity",
+              params={"symbol": symbol, "series": "EQ",
+                      "from": start.strftime("%d-%m-%Y"), "to": end.strftime("%d-%m-%Y")},
+              timeout=20)
+    if r.status_code == 403:
+        print(f"  ⚠️ NSE fallback: 403 for {symbol} (network blocked by NSE CDN?)")
+        raise NSEBlocked(symbol)
+    r.raise_for_status()
+    quotes = (r.json() or {}).get("quotes") or []
+    if not quotes:
+        print(f"  ⚠️ NSE fallback: no quotes for {symbol} (BSE-only or delisted?)")
+        return None
+    import datetime as _dt
+    rows = []
+    for q in quotes:
+        d = _dt.datetime.strptime(q["date"], "%d-%b-%Y").date()
+        rows.append((d, float(q["open"]), float(q["high"]), float(q["low"]),
+                     float(q["close"]), int(q.get("totalTradedVolume") or 0)))
+    df = pd.DataFrame(rows, columns=["date", "Open", "High", "Low", "Close", "Volume"])
+    return df.set_index("date").sort_index()
+
+
+def nse_gap_fill(frames, tickers, start, end, min_bars=252, label="NSE"):
+    """Yahoo keeps dropping small/mid-cap NSE tickers ('No data found, symbol may
+    be delisted') even for fully active stocks — verified 14 Sep: RNFI, SIMCA,
+    TANKUP, SSEGL, TEJA, SHETHJI all absent from Yahoo, present on NSE.
+    This fills ONLY Yahoo's gaps from NSE official history (Yahoo stays primary).
+    Conditions/filters untouched — data plumbing only. Loud, never crashes:
+    if NSE is blocked the engine simply continues Yahoo-only as before."""
+    missing = [t for t in tickers if t not in frames]
+    if not missing:
+        return frames
+    print(f"\U0001F501 {label} gap-fill: Yahoo had no data for {len(missing)} ticker(s) — trying NSE official history…")
+    import datetime as _dt
+    session = None
+    recovered = 0
+    for t in missing:
+        sym = t.split(":")[-1].split(".")[0]
+        if sym.startswith("^") or sym in ("NSEI", "BANKNIFTY", "SENSEX", "FINNIFTY", "MIDCPNIFTY"):
+            continue
+        if session is None:
+            session = _nse_session()
+        try:
+            df = fetch_nse_history(sym, start, end, session=session)
+        except NSEBlocked:
+            print(f"\U0001F6A8 {label} gap-fill: NSE blocked from this network — stopping fallback "
+                  f"(remaining gaps stay Yahoo-empty; re-run when network allows NSE)")
+            break
+        except Exception as exc:
+            print(f"  ⚠️ {label} gap-fill: {t}: {type(exc).__name__}: {exc}")
+            continue
+        if df is not None and len(df) >= min_bars:
+            frames[t] = df
+            recovered += 1
+            print(f"  \u2705 {label} gap-fill: {t} recovered ({len(df)} bars)")
+        else:
+            print(f"  ⚠️ {label} gap-fill: {t}: still no usable data")
+        time.sleep(0.6)
+    print(f"\U0001F501 {label} gap-fill done: {recovered}/{len(missing)} recovered")
+    return frames
+
+
 def load_scan_universe():
     """n2muelm/Stocks Indian master (resolved NSE codes). Fallback: hardcoded 79."""
     symbols = []
@@ -820,6 +913,14 @@ def main():
         yf_tickers = [f"{s}.NS" for s in symbols] + ["^NSEI"]
         print(f"📥 Downloading 5-year daily history for {len(yf_tickers)} tickers in batches...")
         frames = _download_yahoo_batched(yf_tickers, period="5y", batch_size=50, workers=4)
+        # 15-Sep (user-approved): NSE official history gap-fill for Yahoo-missing
+        # symbols (delisted-lag tickers like RNFI/SIMCA/TANKUP/TEAMTECH). Data
+        # plumbing only — every filter/condition below is byte-identical.
+        import datetime as _dt
+        _today = _dt.date.today()
+        frames = nse_gap_fill(frames, yf_tickers,
+                              start=_today - _dt.timedelta(days=5 * 365), end=_today,
+                              min_bars=252)
 
     # Extract NIFTY market regime & relative strength metrics
     nifty_meta = {"nClose": 24500, "nSMA50": 24000, "nRet50": 1.02}
