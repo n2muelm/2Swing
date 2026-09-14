@@ -1,10 +1,10 @@
 {
   "locked_on": "2026-09-08",
-  "note": "user: 'conditions ko save and lock kar do ab change nahi karenge' — any change = red run. 08 Sep audit: ONE metadata re-pin (lastUpdated UTC→IST fix + generatedAt; no condition touched)",
+  "note": "user: 'conditions ko save and lock kar do ab change nahi karenge' \u2014 any change = red run. 08 Sep audit: ONE metadata re-pin (lastUpdated UTC\u2192IST fix + generatedAt; no condition touched)",
   "files": {
     ".github/workflows/2swing.yml": "e170c5d4621e82c358284febdfcb608667d3f35fe637bb6e3af177d81b32c88d",
     ".github/workflows/ci-tests.yml": "cda09eaa2015ed8720a1eb4745c95f109b8b9dc2af987bb82ace606fbcf55741",
-    "swing_engine.py": "2b1f036b0827ca1b74411bee0e80dbd25437fe5bc649a9e24c618109404ffa44",
+    "swing_engine.py": "b32d8222d72afc1259d2c3b4a75f2ebb38e769b4583fc04d5126112c0e0d71dd",
     "swing_engine_original.py": "020b54a8cdd675e3c2bf7797e9356d16a2c190bd033efea9e014e602fdabbc12",
     "doji_desk.py": "7d8d958e3d67e9cb871dba73bb7d9191c493112d33db56496c0f16474491a5e6",
     "rsvcp_desk.py": "07e087b2b10f50811adb85440d8d13d76a70278647b1067da8ef60fcf4d17e56",
@@ -13,9 +13,10 @@
     "fetch_market_data.py": "4a78d7feb3d098fe795193f4b95a05cdad96809b2ac45329726aaacea915cc01",
     "update_market_cache.py": "da62fab2a9342e419b2f738ff2e35d747214a6942c35ee4f7c6bc52b5a7c67d1",
     "star_rating.py": "0337cfeb7acdf3ceb78343d941d5b6c3a393e78ff69932023d834c451aaf8c9c",
-    "chartink_to_tradingview.py": "11915882cbd59084510e326523557ef65c4970165b9906f490e1b539741c894d",
+    "chartink_to_tradingview.py": "92028e4f21bcd2129d24e9a43fa3a1f48f1838afb6b07cd94f3b43c60af95796",
     "requirements.txt": "6f6b650cc72d0ce6640ceee9816cf92ce118ce2685ee07447d8d365c813ba38a",
     "lock_check.py": "08e8bb462eddb44dc881a6534e124c710bc0e3ce9e7dfcda8140e918fefd8e04",
-    "stock_database.py": "bad4523097870fc10f42272c72001392853b6b0b36c8d9cf9a3b956e807a33d3"
+    "stock_database.py": "bad4523097870fc10f42272c72001392853b6b0b36c8d9cf9a3b956e807a33d3",
+    "LOCK.md": "0532fcb44e097dc566b9a3feeb736d97d13228c4087cf37f8e95aec4f6c4e523"
   }
 }

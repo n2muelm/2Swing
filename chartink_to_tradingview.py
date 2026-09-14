@@ -120,7 +120,18 @@ def load_config() -> dict:
     if os.path.exists(ACCOUNTS_FILE):
         with open(ACCOUNTS_FILE) as f:
             cfg = json.load(f)
+        # 15-Sep fix (plumbing only — no condition touched): accounts.json may be
+        # the plain ARRAY form ([{label, session_id, sessionid_sign, ...}, ...])
+        # — wrap into dict form + normalise keys (label->name,
+        # sessionid_sign->session_id_sign) so push_to_account can use it.
+        if isinstance(cfg, list):
+            cfg = {"accounts": cfg}
         cfg.setdefault("chartink", {})
+        for _a in cfg.setdefault("accounts", []):
+            if not isinstance(_a, dict):
+                continue
+            _a.setdefault("name", _a.get("label", "TV account"))
+            _a.setdefault("session_id_sign", _a.get("sessionid_sign", ""))
         cfg["chartink"].setdefault("dashboard_id", "447848")
         cfg["chartink"].setdefault("widget_name", "Swing - JohnXWick")
         cfg.setdefault("default_exchange", DEFAULT_EXCHANGE)
