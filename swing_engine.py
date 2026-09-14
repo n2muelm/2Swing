@@ -731,41 +731,75 @@ class NSEBlocked(Exception):
     """NSE is refusing requests from this network (403) — stop hammering."""
 
 
+# NSE session — mirrors the 3Nifty-proven warm-up (option-chain page first,
+# then home; fresh cookies after a rejected request). 15-Sep: laptop got
+# 503 x3 from the historical endpoint with the old homepage-only warm-up
+# while 3Nifty's session worked the same evening — so this copies that exact
+# pattern (page-first warm-up, cookie reset + back-off + 3 attempts).
+_NSE_WARM_URLS = (
+    "https://www.nseindia.com/option-chain",
+    "https://www.nseindia.com",
+)
+
+
+def _nse_warmup(s):
+    for url in _NSE_WARM_URLS:
+        try:
+            r = s.get(url, timeout=15)
+            if r.status_code in (200, 304):
+                return True
+        except Exception:
+            pass
+    return False
+
+
 def _nse_session():
-    """Browser-like session + warm-up so NSE's CDN (Akamai) serves us."""
+    import requests
     s = requests.Session()
     s.headers.update({
         "User-Agent": ("Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 "
-                       "(KHTML, like Gecko) Chrome/119.0.0.0 Safari/537.36"),
-        "Accept": "application/json, text/plain, */*",
+                       "(KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36"),
+        "Accept": "application/json,text/plain,*/*",
         "Accept-Language": "en-US,en;q=0.9",
-        "Referer": "https://www.nseindia.com/",
+        "Accept-Encoding": "gzip, deflate",
         "Connection": "keep-alive",
+        "Referer": "https://www.nseindia.com/option-chain",
     })
-    for _ in range(3):
-        try:
-            if s.get("https://www.nseindia.com/", timeout=15).status_code != 403:
-                break
-        except Exception:
-            pass
-        time.sleep(2)
+    _nse_warmup(s)
     return s
 
 
 def fetch_nse_history(symbol, start, end, session=None):
-    """NSE official daily OHLCV for ONE symbol (fills Yahoo coverage gaps).
-    Returns DataFrame[date-indexed: Open,High,Low,Close,Volume] or None.
-    Raises NSEBlocked on 403 so the caller can stop hammering a blocked network.
-    Loud on every failure — never silent (engine convention)."""
+    """NSE official daily OHLCV for ONE symbol. DataFrame[date: O/H/L/C/V] or None.
+    Raises NSEBlocked on 403. 503/429 (CDN throttle) -> 3Nifty-proven fresh-cookie
+    re-warm-up + back-off, 3 attempts. Loud on failure."""
+    import requests as _rq
     s = session or _nse_session()
-    r = s.get("https://www.nseindia.com/api/historical/cm/equity",
-              params={"symbol": symbol, "series": "EQ",
-                      "from": start.strftime("%d-%m-%Y"), "to": end.strftime("%d-%m-%Y")},
-              timeout=20)
-    if r.status_code == 403:
-        print(f"  ⚠️ NSE fallback: 403 for {symbol} (network blocked by NSE CDN?)")
-        raise NSEBlocked(symbol)
-    r.raise_for_status()
+    r = None
+    for attempt in range(3):
+        try:
+            r = s.get("https://www.nseindia.com/api/historical/cm/equity",
+                      params={"symbol": symbol, "series": "EQ",
+                              "from": start.strftime("%d-%m-%Y"),
+                              "to": end.strftime("%d-%m-%Y")},
+                      timeout=12)
+        except _rq.RequestException as exc:
+            raise RuntimeError(f"NSE {symbol}: network {type(exc).__name__}")
+        if r.status_code == 403:
+            print(f"  ⚠️ NSE fallback: 403 for {symbol} (network blocked by NSE CDN?)")
+            raise NSEBlocked(symbol)
+        if r.status_code == 200:
+            break
+        if attempt < 2:
+            print(f"  ⚠️ NSE fallback: {symbol}: HTTP {r.status_code} (attempt {attempt + 1}/3) — re-warming session…")
+            try:
+                s.cookies.clear()
+            except Exception:
+                pass
+            _nse_warmup(s)
+            time.sleep(2 + 2 * attempt)
+    else:
+        raise RuntimeError(f"NSE {symbol}: HTTP {r.status_code} after 3 attempts")
     quotes = (r.json() or {}).get("quotes") or []
     if not quotes:
         print(f"  ⚠️ NSE fallback: no quotes for {symbol} (BSE-only or delisted?)")
