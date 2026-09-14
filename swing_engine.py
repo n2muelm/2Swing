@@ -191,6 +191,7 @@ def update_tradingview_final(watchlist_payload, accounts, per_account_payloads=N
             headers = build_tradingview_headers(session, account)
             watchlist = get_or_create_custom_watchlist(session, headers, account)
             if not watchlist:
+                print(f"\u274c {account_label}: could not find/create watchlist '{TRADINGVIEW_WATCHLIST_NAME}' (auth or API issue)")
                 continue
 
             watchlist_id = watchlist.get("id")
@@ -1136,7 +1137,12 @@ def main():
         print("⏸ desk TV push off (DESK_TV_PUSH) — merged publisher is the sole TV writer")
     elif accounts:
         per_account = _per_account_mirror
-        update_tradingview_final(watchlist_payload, accounts, per_account_payloads=per_account)
+        _tv_ok = update_tradingview_final(watchlist_payload, accounts, per_account_payloads=per_account)
+        # 15 Sep 2026 (user rule: NO silent skips): if the TV push failed for
+        # every account, this run must FAIL loudly — the watchlist would
+        # silently stay stale (happened 14 Sep 23:42: push failed, run showed SUCCESS).
+        if not _tv_ok:
+            raise SystemExit("\U0001F6A8 2SWING: TradingView push FAILED for all accounts — see \u274c lines above. Run marked FAILED (no silent skip).")
     else:
         print("⚠️ TradingView update skipped: TV_SESSIONID secret not set in environment.")
 
