@@ -793,12 +793,14 @@ def fetch_nse_history(symbol, start, end, session=None):
             break
         if attempt < 2:
             print(f"  ⚠️ NSE fallback: {symbol}: HTTP {r.status_code} (attempt {attempt + 1}/3) — re-warming session…")
+            if attempt == 0 and r.status_code == 503:
+                print(f"    [diag] cookies={sorted(s.cookies.keys())[:6]} body={r.text[:120]!r}")
             try:
                 s.cookies.clear()
             except Exception:
                 pass
             _nse_warmup(s)
-            time.sleep(2 + 2 * attempt)
+            time.sleep(3 + 5 * attempt)
     else:
         raise RuntimeError(f"NSE {symbol}: HTTP {r.status_code} after 3 attempts")
     quotes = (r.json() or {}).get("quotes") or []
