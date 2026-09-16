@@ -902,9 +902,9 @@ def load_scan_universe():
 
 def build_watchlist_payload(ai_items, rest_items, risk=RISK_APPETITE):
     """TradingView payload with per-account risk sizing (A1 ₹5K / A2 ₹1K)."""
-    ist_now = datetime.now() + timedelta(hours=5, minutes=30)
+    ist_now = datetime.now(timezone.utc) + timedelta(hours=5, minutes=30)
     payload = [
-        f"###Last updated: {ist_now.strftime('%d.%m.%y %I:%M %p IST')}",
+        f"###Last updated: {ist_now.strftime('%d.%m.%y %H:%M IST')}",
         f"###₹{risk} risk per stock",
         "###Order: 🧪 AI first, then 2Swing · ⭐⭐⭐→⭐",
     ]
@@ -938,7 +938,7 @@ def build_watchlist_payload(ai_items, rest_items, risk=RISK_APPETITE):
     if rest_items:
         append_star_block(rest_items, "stars", "2Swing")
     total_stocks = sum(1 for l in payload if l and not l.startswith("###"))
-    payload[0] = f"###Last updated: {ist_now.strftime('%d.%m.%y %I:%M %p IST')} · Total Stocks {total_stocks}"
+    payload[0] = f"###Last updated: {ist_now.strftime('%d.%m.%y %H:%M IST')} · Total Stocks {total_stocks}"
     return payload
 
 
@@ -1114,7 +1114,7 @@ def main():
     _now_utc = datetime.now(timezone.utc)
     output_data = {
         "generatedAt": _now_utc.strftime("%Y-%m-%dT%H:%M:%SZ"),
-        "lastUpdated": (_now_utc + timedelta(hours=5, minutes=30)).strftime("%d.%m.%y %I:%M %p IST"),
+        "lastUpdated": (_now_utc + timedelta(hours=5, minutes=30)).strftime("%d.%m.%y %H:%M IST"),
         "scanName": "2Swing (PineScript Mega VCP + AI overlay)",
         "count": len(qualified),
         "watchlistCount": len(ai_items) + len(rest_items),

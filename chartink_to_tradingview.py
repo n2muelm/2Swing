@@ -360,7 +360,7 @@ def format_tvwl_line(action: str, qty: int, sl_points: float, sl_price: float, p
 
 def tradingview_sync_time_section() -> str:
     ist_now = datetime.now(timezone.utc) + timedelta(hours=5, minutes=30)
-    return f"###Last updated: {ist_now.strftime('%d.%m.%y %I:%M %p IST')}"
+    return f"###Last updated: {ist_now.strftime('%d.%m.%y %H:%M IST')}"
 
 
 def _yf_download_quiet(pending, yf_kwargs):
@@ -635,7 +635,7 @@ def main():
         print(f"[chartink] ERROR: {e}")
         send_telegram_message(
             f"❌ Chartink -> TradingView sync FAILED\n"
-            f"{run_started.strftime('%d %b %Y, %I:%M %p')}\n\n"
+            f"{run_started.strftime('%d %b %Y, %H:%M')}\n\n"
             f"Could not fetch Chartink scan '{widget_name}':\n{e}"
         )
         return
@@ -644,7 +644,7 @@ def main():
         print("[chartink] No symbols matched the scan right now. Exiting.")
         send_telegram_message(
             f"ℹ️ Chartink -> TradingView sync\n"
-            f"{run_started.strftime('%d %b %Y, %I:%M %p')}\n\n"
+            f"{run_started.strftime('%d %b %Y, %H:%M')}\n\n"
             f"'{widget_name}' returned 0 symbols today - nothing was pushed."
         )
         return
@@ -661,7 +661,7 @@ def main():
         print("[tradingview] No enabled accounts configured in accounts.json. Nothing to push.")
         send_telegram_message(
             f"⚠️ Chartink -> TradingView sync\n"
-            f"{run_started.strftime('%d %b %Y, %I:%M %p')}\n\n"
+            f"{run_started.strftime('%d %b %Y, %H:%M')}\n\n"
             f"'{widget_name}' found {len(nse_codes)} symbols, but no enabled TradingView "
             f"accounts are configured, so nothing was pushed."
         )
