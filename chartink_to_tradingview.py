@@ -341,11 +341,6 @@ def get_ema_support_sl(price: float, ema10: float, ema20: float, ema50: float, b
         sl = price * 0.985
     return sl
 
-    # Ensure minimum 1.5% stop distance so position size doesn't overflow
-    if (price - sl) / price < 0.015:
-        sl = price * 0.985
-    return sl
-
 
 def conservative_long_rounding(price: float, sl_price: float, risk: float) -> tuple[float, float, float, int]:
     sl_points = math.ceil(abs(float(price) - float(sl_price)))
@@ -353,9 +348,12 @@ def conservative_long_rounding(price: float, sl_price: float, risk: float) -> tu
     return price, sl_price, sl_points, qty
 
 
-def format_tvwl_line(action: str, qty: int, sl_points: float, sl_price: float, price: float, buildup: str = None) -> str:
-    """TVWLFORMAT: compact label used in TradingView watchlists."""
-    candle = "DOJI" if int(sl_points) % 2 == 0 else "HAMMER"
+def format_tvwl_line(action: str, qty: int, sl_points: float, sl_price: float, price: float, candle: str, buildup: str = None) -> str:
+    """TVWLFORMAT: compact label used in TradingView watchlists.
+
+    `candle` is a real last-bar classification (DOJI / BULL / BEAR) computed in
+    get_swing_trade_rows - not a fake value derived from SL-point parity.
+    """
     tag = f"⭐ {buildup} • {candle} [VCP COIL]" if buildup else f"{candle} [VCP COIL]"
     return f"⭐⭐ {action_dot(action)} {action.upper()} Q {int(qty)} • SL {int(sl_points)} • SL ₹ {int(sl_price)} • ₹ {int(price)} • {tag}"
 
@@ -363,6 +361,24 @@ def format_tvwl_line(action: str, qty: int, sl_points: float, sl_price: float, p
 def tradingview_sync_time_section() -> str:
     ist_now = datetime.now(timezone.utc) + timedelta(hours=5, minutes=30)
     return f"###Last updated: {ist_now.strftime('%d.%m.%y %I:%M %p IST')}"
+
+
+def _yf_download_quiet(pending, yf_kwargs):
+    """yf.download wrapper that suppresses yfinance's noisy
+    '$TICKER.NS: No data found, symbol may be delisted' stderr spam
+    (false positives for valid NSE tickers it can't resolve) while still
+    surfacing real errors/warnings to stderr."""
+    import io, contextlib, sys
+    buf = io.StringIO()
+    with contextlib.redirect_stderr(buf):
+        data = yf.download(pending, **yf_kwargs)
+    for line in buf.getvalue().splitlines():
+        low = line.lower()
+        if "no data found" in low or "may be delisted" in low:
+            continue
+        if line.strip():
+            print(line, file=sys.stderr)
+    return data
 
 
 def get_swing_trade_rows(tv_symbols: list[str]) -> dict[str, dict]:
@@ -382,7 +398,7 @@ def get_swing_trade_rows(tv_symbols: list[str]) -> dict[str, dict]:
         yahoo_symbols.append(yahoo)
         tv_to_yahoo[tv_symbol] = yahoo
 
-    data = yf.download(yahoo_symbols, period="15d", interval="1d", group_by="ticker", progress=False, threads=True)
+    data = _yf_download_quiet(yahoo_symbols, dict(period="15d", interval="1d", group_by="ticker", progress=False, threads=True))
     rows = {}
     for tv_symbol, yahoo in tv_to_yahoo.items():
         try:
@@ -419,6 +435,16 @@ def get_swing_trade_rows(tv_symbols: list[str]) -> dict[str, dict]:
             elif c0 < o0 and c0 < c1 and vol_expansion and c0 < ema10 and ema10 < ema20:
                 buildup_val = "Short Buildup"
 
+            h0 = float(df['High'].iloc[-1]) if 'High' in df.columns else c0
+            l0 = float(df['Low'].iloc[-1]) if 'Low' in df.columns else c0
+            rng = h0 - l0
+            if rng <= 0:
+                candle_val = "DOJI"
+            else:
+                body = abs(c0 - o0)
+                br = body / rng
+                candle_val = "DOJI" if br <= 0.2 else ("BULL" if c0 > o0 else "BEAR")
+
             rows[tv_symbol] = {
                 "symbol": tv_symbol,
                 "clean_symbol": tv_symbol.split(":", 1)[-1],
@@ -430,7 +456,8 @@ def get_swing_trade_rows(tv_symbols: list[str]) -> dict[str, dict]:
                 "sl": sl_points,
                 "qty": qty,
                 "buildup": buildup_val,
-                "tvwl_line": format_tvwl_line("BUY", qty, sl_points, sl_price, price, buildup_val),
+                "candle": candle_val,
+                "tvwl_line": format_tvwl_line("BUY", qty, sl_points, sl_price, price, candle_val, buildup_val),
             }
         except Exception as e:
             print(f"[market-data] Failed for {tv_symbol}: {e}")
@@ -452,7 +479,7 @@ def build_2swing_watchlist_symbols(
                 row["qty"] = floor_qty_to_10(risk / sl_points)
                 row["tvwl_line"] = format_tvwl_line(
                     row.get("action", "BUY"), row["qty"], row["sl"],
-                    row["sl_price"], row["price"], row.get("buildup"),
+                    row["sl_price"], row["price"], row.get("candle"), row.get("buildup"),
                 )
             final_list.append(f"###{row['tvwl_line']}")
         final_list.append(tv_symbol)

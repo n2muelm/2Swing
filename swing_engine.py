@@ -611,6 +611,25 @@ def format_watchlist_header(item, stars=None):
     )
 
 
+
+def _yf_download_quiet(pending, yf_kwargs):
+    """yf.download wrapper that suppresses yfinance's noisy
+    '$TICKER.NS: No data found, symbol may be delisted' stderr spam
+    (false positives for valid NSE tickers it can't resolve) while still
+    surfacing real errors/warnings to stderr."""
+    import io, contextlib, sys
+    buf = io.StringIO()
+    with contextlib.redirect_stderr(buf):
+        data = yf.download(pending, **yf_kwargs)
+    for line in buf.getvalue().splitlines():
+        low = line.lower()
+        if "no data found" in low or "may be delisted" in low:
+            continue
+        if line.strip():
+            print(line, file=sys.stderr)
+    return data
+
+
 def _download_yahoo_batched(tickers, period="5y", batch_size=50, workers=4, start=None, min_bars=50,
                                    early_abort_rate=None, abort_after_date=None):
     """Download Yahoo daily bars in chunks so a 1,000+ NSE universe fits in
@@ -656,7 +675,7 @@ def _download_yahoo_batched(tickers, period="5y", batch_size=50, workers=4, star
         pending = list(chunk)
         for attempt in (1, 2):
             try:
-                data = yf.download(pending, **yf_kwargs)
+                data = _yf_download_quiet(pending, yf_kwargs)
             except Exception as exc:
                 if attempt == 2:
                     print(f"⚠️ Yahoo batch failed 2x, skipped {len(pending)}: {exc}")
