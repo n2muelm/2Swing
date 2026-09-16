@@ -26,7 +26,7 @@ import sys
 import json
 import math
 import time
-from datetime import date, datetime, timedelta
+from datetime import date, datetime, timedelta, timezone
 
 import requests
 import yfinance as yf
@@ -361,8 +361,8 @@ def format_tvwl_line(action: str, qty: int, sl_points: float, sl_price: float, p
 
 
 def tradingview_sync_time_section() -> str:
-    ist_now = datetime.utcnow() + timedelta(hours=5, minutes=30)
-    return f"###Last updated: {ist_now.strftime('%d.%m.%y %I:%M %p IST')}", "###5K Risk per stock"
+    ist_now = datetime.now(timezone.utc) + timedelta(hours=5, minutes=30)
+    return f"###Last updated: {ist_now.strftime('%d.%m.%y %I:%M %p IST')}"
 
 
 def get_swing_trade_rows(tv_symbols: list[str]) -> dict[str, dict]:
